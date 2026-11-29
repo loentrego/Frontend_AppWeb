@@ -2,7 +2,7 @@
 (() => {
   'use strict';
 
-  const API_LOGIN = 'https://app.loentrego.com/api/login';
+  const API_LOGIN = '/api/login';   // mismo dominio (app.loentrego.com): la sesión queda en una cookie segura
 
   // Sin cuentas de prueba: comercios y repartidores entran con su cuenta real a través de la API.
   const DEMO_LOGINS = {};
@@ -88,14 +88,15 @@
       const respuesta = await fetch(API_LOGIN, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ usuario, password }),
+        credentials: 'same-origin',
+        body: JSON.stringify({ usuario, password, sitio: 'app' }),
       });
 
       const datos = await respuesta.json();
 
       if (respuesta.ok && datos.rol) {
-        if (datos.token) localStorage.setItem('auth_token', datos.token);
-        go(`Pages/Pages-${datos.rol.toLowerCase()}.html`);
+        localStorage.setItem('auth_token', 'sesion');
+        go(datos.destino ? datos.destino.replace(/^\//, '') : `Pages/Pages-${datos.rol.toLowerCase()}.html`);
       } else {
         setLoginError(datos.mensaje || 'Usuario o contraseña incorrectos');
         shakeForm();

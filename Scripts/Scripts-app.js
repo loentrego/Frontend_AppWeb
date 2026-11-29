@@ -191,7 +191,8 @@
     'reset-demo': () => { store.reset(); toast('Datos de prueba restablecidos'); },
     logout: () => {
       localStorage.removeItem('auth_token');
-      window.location.href = '../index.html';
+      const ir = () => { window.location.href = '../index.html'; };
+      if (/(^|\.)loentrego\.com$/.test(location.hostname)) fetch('/api/salir', { method: 'POST', credentials: 'same-origin' }).finally(ir); else ir();
     },
   };
   const on = (name, fn) => { actions[name] = fn; };
