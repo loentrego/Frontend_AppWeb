@@ -44,8 +44,8 @@
   }
 
   function render({ newId = null, animate = false } = {}) {
-    // Solo los pedidos de este comercio (el admin ve también los de otros)
-    const all = store.all().filter((o) => (o.comercio || 'Tienda Central') === 'Tienda Central');
+    // Los pedidos de este comercio (la API solo le entrega los suyos)
+    const all = store.all();
     // Stats y contadores
     const counts = Object.fromEntries(Object.keys(FILTROS).map((k) => [k, all.filter(FILTROS[k]).length]));
     const stats = { total: all.length, curso: counts.por_recoger + counts.curso, entregado: counts.entregado };

@@ -9,7 +9,8 @@
   const { $, $$, ZONAS, ESTADOS, FINALES, MOTIVOS, money, formatPhone, escapeHTML, mapsUrl,
           store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, on } = window.LE;
 
-  const COMERCIO = { nombre: 'Tienda Central', direccion: 'Cra 13 #45-20, Chapinero', zona: 'bogota', telefono: '3152004567' };
+  // Sin datos fijos: el comercio de cada pedido (nombre, dirección y teléfono) llegará con el pedido desde la API
+  const COMERCIO = { nombre: 'el comercio', direccion: '', zona: '', telefono: '' };
 
   // Filtros
   const enCurso = (o) => o.estado === 'recogido' || o.estado === 'en_camino';
