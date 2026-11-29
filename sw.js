@@ -5,7 +5,7 @@
 //  · API (app.loentrego.com/api) y peticiones que no son GET: nunca se cachean.
 //
 // Al cambiar archivos importantes, sube CACHE_VERSION para limpiar la caché vieja.
-const CACHE_VERSION = 'v19';
+const CACHE_VERSION = 'v20';
 const CACHE = `loentrego-app-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -63,7 +63,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   const sameOrigin = url.origin === self.location.origin;
   const isFont = FONT_HOSTS.includes(url.hostname);
-  if (!sameOrigin && !isFont) return; // API y terceros: directo a la red
+  if (!sameOrigin && !isFont) return; // terceros: directo a la red
+  // La API y los formularios de registro nunca se guardan: siempre lo último del servidor
+  if (sameOrigin && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/registro/'))) return;
 
   if (request.mode === 'navigate') {
     event.respondWith(networkFirst(request));

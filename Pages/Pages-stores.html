@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261122r">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261122r">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261129a">
 <link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261122r">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -32,11 +32,11 @@
         <div class="app-header-brand">
           <span class="brand-mark isotipo" aria-hidden="true"></span>
           <div>
-            <p class="eyebrow">Comercio · Chapinero</p>
-            <h1 class="app-title">Tienda Central</h1>
+            <p class="eyebrow">Comercio</p>
+            <h1 class="app-title" data-yo="nombre"></h1>
           </div>
         </div>
-        <button type="button" class="avatar-btn" data-action="open-sheet" data-target="sheet-account" aria-label="Abrir mi cuenta" aria-haspopup="dialog">TC</button>
+        <button type="button" class="avatar-btn" data-action="open-sheet" data-target="sheet-account" aria-label="Abrir mi cuenta" aria-haspopup="dialog" data-yo="iniciales"></button>
       </header>
 
       <div class="stats">
@@ -165,18 +165,18 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
       <div class="account-header">
-        <span class="account-avatar" aria-hidden="true">TC</span>
+        <span class="account-avatar" aria-hidden="true" data-yo="iniciales"></span>
         <div>
-          <h2 class="account-name" id="account-name">Tienda Central</h2>
-          <p class="account-role">Comercio · Chapinero</p>
+          <h2 class="account-name" id="account-name" data-yo="nombre"></h2>
+          <p class="account-role" data-yo="usuario"></p>
         </div>
       </div>
       <dl class="detail-list">
-        <div class="detail-row"><div><dt>Dirección de recogida</dt><dd>Cra 13 #45-20, Chapinero, Bogotá</dd></div>
+        <div class="detail-row"><div><dt>Dirección de recogida</dt><dd data-yo="direccion">—</dd></div>
           <button type="button" class="edit-btn" data-action="edit-field" aria-label="Editar dirección"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
-        <div class="detail-row"><div><dt>Celular</dt><dd>315 200 4567</dd></div>
+        <div class="detail-row"><div><dt>Celular</dt><dd data-yo="celular"></dd></div>
           <button type="button" class="edit-btn" data-action="edit-field" aria-label="Editar celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
-        <div class="detail-row"><div><dt>Correo</dt><dd>tiendacentral@correo.com</dd></div>
+        <div class="detail-row"><div><dt>Correo</dt><dd data-yo="correo"></dd></div>
           <button type="button" class="edit-btn" data-action="edit-field" aria-label="Editar correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
       </dl>
 
@@ -199,7 +199,7 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261129b"></script>
+<script src="../Scripts/Scripts-app.js?v=20261129c"></script>
 <script src="../Scripts/Scripts-stores.js?v=20261122r"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>

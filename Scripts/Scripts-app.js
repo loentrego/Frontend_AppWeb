@@ -12,6 +12,29 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
+  // ---------- Sesión ----------
+  // En app.loentrego.com se pregunta al servidor quién entró (GET /api/yo, cookie de sesión).
+  // Sin sesión vuelve al login; si es de otro rol, va a su propia pantalla. En GitHub Pages: modo prueba.
+  const REAL = /(^|\.)loentrego\.com$/.test(location.hostname);
+  const ROL_PAGINA = /Pages-repartidor/.test(location.pathname) ? 'repartidor' : 'comercio';
+  const PAGINA = { repartidor: 'Pages-repartidor.html', comercio: 'Pages-stores.html' };
+  const iniciales = (n) => String(n || '').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+  const celularBonito = (v) => String(v || '').replace(/\D/g, '').replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+  const YO = REAL
+    ? (document.documentElement.style.visibility = 'hidden',
+      fetch('/api/yo', { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((yo) => {
+          if (yo.rol !== ROL_PAGINA) { location.replace(PAGINA[yo.rol] || '../index.html'); return new Promise(() => {}); }
+          return yo;
+        })
+        .catch(() => { location.replace('../index.html'); return new Promise(() => {}); }))
+    : Promise.resolve({ nombre: ROL_PAGINA === 'repartidor' ? 'Repartidor de prueba' : 'Comercio de prueba', usuario: 'prueba', celular: '', correo: '' });
+  document.addEventListener('DOMContentLoaded', () => YO.then((yo) => {
+    const v = { nombre: yo.nombre, iniciales: iniciales(yo.nombre), usuario: '@' + yo.usuario, celular: celularBonito(yo.celular) || '—', correo: yo.correo || '—' };
+    $$('[data-yo]').forEach((el) => { if (v[el.dataset.yo] !== undefined) el.textContent = v[el.dataset.yo]; });
+    document.documentElement.style.visibility = '';
+  }));
+
   // ---------- Catálogos ----------
   // Zonas y tarifas: mismas que publica la web (Frontend_MainWeb)
   const ZONAS = {
@@ -63,6 +86,7 @@
 
   const store = {
     all() {
+      if (REAL) return [];   // los pedidos reales llegan con su parte de la API; nada de este navegador
       try {
         const raw = localStorage.getItem(KEY);
         if (raw) {

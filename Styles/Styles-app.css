@@ -24,6 +24,7 @@
 /* ============ ZONA DE MARCA ============ */
 .app-hero {
   padding: var(--space-lg) var(--space-lg) calc(var(--space-lg) + 26px);
+  padding-top: calc(var(--space-lg) + env(safe-area-inset-top, 0px));   /* iPhone: no quedar bajo la hora y la batería */
 }
 .app-header {
   display: flex;
