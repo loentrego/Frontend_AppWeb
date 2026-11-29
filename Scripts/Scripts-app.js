@@ -42,6 +42,12 @@
     funza: { nombre: 'Funza', tarifa: 10000 },
     soacha: { nombre: 'Soacha', tarifa: 10000 },
   };
+  // En el servidor: las áreas activas de la base con su tarifa (las de arriba son solo para GitHub Pages)
+  const ZONAS_LISTAS = !REAL ? Promise.resolve() : fetch('/api/publico/info?sitio=app').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d || !Array.isArray(d.areas) || !d.areas.length) return;
+    Object.keys(ZONAS).forEach((k) => delete ZONAS[k]);
+    d.areas.forEach((a) => { ZONAS['a' + a.id] = { nombre: a.nombre, tarifa: Number(a.tarifa) || 0 }; });
+  }).catch(() => {});
 
   // Ciclo de vida del pedido. `paso` = posición en la mini-ruta (0..3)
   const ESTADOS = {
@@ -50,13 +56,16 @@
     en_camino:    { label: 'En camino',    paso: 2, tono: 'move' },
     entregado:    { label: 'Entregado',    paso: 3, tono: 'ok' },
     no_entregado: { label: 'No entregado', paso: -1, tono: 'fail' },
+    cancelado:    { label: 'Cancelado',    paso: -1, tono: 'fail' },
   };
   const FLUJO = ['por_recoger', 'recogido', 'en_camino', 'entregado'];
-  const FINALES = ['entregado', 'no_entregado'];
+  const FINALES = ['entregado', 'no_entregado', 'cancelado'];
+  const FALLIDOS = ['no_entregado', 'cancelado'];
 
+  // Mismos motivos que la base (motivo_evento); "otro" exige escribir qué pasó
   const MOTIVOS = {
     no_contesta: 'No contesta',
-    direccion: 'Dirección errada',
+    direccion_errada: 'Dirección errada',
     rechazado: 'Rechazó el pedido',
     ausente: 'No había nadie',
     otro: 'Otro motivo',
@@ -84,9 +93,47 @@
   // Pedidos guardados con el formato viejo (LE-1042) pasan a 3 letras + 7 números (LOE-0001042)
   const migrarCodigo = (o) => (o && /^LE-\d+$/.test(o.codigo) ? { ...o, codigo: 'LOE-' + o.codigo.slice(3).padStart(7, '0') } : o);
 
+  // ---------- Pedidos reales (app.loentrego.com) ----------
+  // La lista vive en memoria y se pide a la API: GET /api/comercio/pedidos o /api/repartidor/pedidos.
+  // Cada cambio va a la API y la respuesta (lo que quedó en la base) reemplaza al pedido en la lista.
+  const API_ROL = ROL_PAGINA;   // 'comercio' | 'repartidor'
+  let CACHE = [];
+  const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' }) : null);
+  function aUI(p) {
+    const h = [['por_recoger', hora(p.creado)]];
+    if (p.en_camino_en) h.push(['recogido', hora(p.en_camino_en)], ['en_camino', hora(p.en_camino_en)]);
+    if (FINALES.includes(p.estado)) h.push([p.estado, hora(p.cerrado_en)]);
+    return {
+      ...p, historial: h, nombre: p.destinatario_nombre, telefono: p.destinatario_telefono, zona: '',
+      motivo: p.novedad ? p.novedad.motivo : null, nota: p.novedad ? p.novedad.nota : null,
+    };
+  }
+  async function apiPedir(metodo, ruta, cuerpo) {
+    const res = await fetch(ruta, { method: metodo, credentials: 'same-origin', headers: cuerpo ? { 'Content-Type': 'application/json' } : {}, body: cuerpo ? JSON.stringify(cuerpo) : undefined });
+    const j = await res.json().catch(() => ({}));
+    if (res.status === 401) { location.replace('../index.html'); throw new Error('Tu sesión terminó'); }
+    if (!res.ok) { const e = new Error(j.mensaje || `Error ${res.status}`); e.campos = j.campos || {}; e.estado = res.status; throw e; }
+    return j;
+  }
+  const avisar = () => document.dispatchEvent(new CustomEvent('le:orders', { detail: CACHE }));
+  const poner = (p) => { const o = aUI(p); const i = CACHE.findIndex((x) => x.id === o.id); if (i >= 0) CACHE[i] = o; else CACHE.unshift(o); avisar(); return o; };
+  async function cargar() {
+    CACHE = (await apiPedir('GET', `/api/${API_ROL}/pedidos`)).pedidos.map(aUI);
+    avisar();
+  }
+
   const store = {
+    real: REAL,
+    cargar,
+    // Comercio
+    async crear(d) { return poner(await apiPedir('POST', '/api/comercio/pedidos', d)); },
+    async cotizar(direccion, municipio) { return apiPedir('POST', '/api/comercio/cotizar', { direccion, municipio }); },
+    async cancelar(id) { return poner(await apiPedir('POST', `/api/comercio/pedidos/${id}/cancelar`)); },
+    // Repartidor
+    async cambiarEstado(id, estado, extra = {}) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/estado`, { estado, ...extra })); },
+    async novedad(id, motivo, nota) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/novedad`, { motivo, nota })); },
     all() {
-      if (REAL) return [];   // los pedidos reales llegan con su parte de la API; nada de este navegador
+      if (REAL) return CACHE.slice();
       try {
         const raw = localStorage.getItem(KEY);
         if (raw) {
@@ -127,6 +174,13 @@
     },
   };
 
+  // En el servidor: primera carga al saber quién entró, y luego cada 30 s mientras la app esté a la vista
+  if (REAL) {
+    YO.then(() => cargar().catch((e) => toast(e.message, 'error')));
+    setInterval(() => { if (!document.hidden) cargar().catch(() => {}); }, 30000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) cargar().catch(() => {}); });
+  }
+
   // Otra pestaña (p. ej. el repartidor) cambió los pedidos
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) document.dispatchEvent(new CustomEvent('le:orders', { detail: store.all() }));
@@ -140,7 +194,7 @@
 
   // Mini-ruta de 4 paradas: por recoger → recogido → en camino → entregado
   function trackHTML(o) {
-    const fail = o.estado === 'no_entregado';
+    const fail = FALLIDOS.includes(o.estado);
     const reached = fail
       ? Math.max(0, ...(o.historial || []).map(([e]) => ESTADOS[e]?.paso ?? 0))
       : ESTADOS[o.estado]?.paso ?? 0;
@@ -158,13 +212,13 @@
   // Línea de tiempo vertical (detalle del pedido)
   function timelineHTML(o) {
     const hist = Object.fromEntries((o.historial || []).map(([e, h]) => [e, h]));
-    const steps = o.estado === 'no_entregado'
-      ? [...FLUJO.slice(0, 3).filter((e) => hist[e]), 'no_entregado']
+    const steps = FALLIDOS.includes(o.estado)
+      ? [...FLUJO.slice(0, 3).filter((e) => hist[e]), o.estado]
       : FLUJO;
     return `<ol class="timeline">${steps.map((e) => {
       const done = Boolean(hist[e]);
-      const cls = e === 'no_entregado' ? 'fail' : done ? 'done' : 'todo';
-      const extra = e === 'no_entregado' && o.motivo ? ` · ${MOTIVOS[o.motivo] || ''}` : '';
+      const cls = FALLIDOS.includes(e) ? 'fail' : done ? 'done' : 'todo';
+      const extra = e === 'no_entregado' && o.motivo ? ` · ${MOTIVOS[o.motivo] || ''}${o.nota ? ` (${escapeHTML(o.nota)})` : ''}` : '';
       return `<li class="tl-step ${cls}"><span class="tl-dot" aria-hidden="true"></span>
         <span class="tl-label">${ESTADOS[e].label}${extra}</span>
         <span class="tl-time">${done ? hist[e] : '—'}</span></li>`;
@@ -247,7 +301,7 @@
   document.addEventListener('DOMContentLoaded', () => $$('.filters').forEach(bindFades));
 
   window.LE = {
-    $, $$, ZONAS, ESTADOS, FLUJO, FINALES, MOTIVOS,
+    $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO,
     money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl,
     store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on,
   };

@@ -6,11 +6,17 @@
 // Al tocar un pedido se abre su hoja con todas las acciones.
 (() => {
   'use strict';
-  const { $, $$, ZONAS, ESTADOS, FINALES, MOTIVOS, money, formatPhone, escapeHTML, mapsUrl,
+  const { $, $$, ZONAS, ESTADOS, FINALES, MOTIVOS, REAL, money, formatPhone, escapeHTML, mapsUrl,
           store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, on } = window.LE;
 
   // Sin datos fijos: el comercio de cada pedido (nombre, dirección y teléfono) llegará con el pedido desde la API
   const COMERCIO = { nombre: 'el comercio', direccion: '', zona: '', telefono: '' };
+  const comercioDe = (o) => (o.comercio
+    ? { nombre: o.comercio, direccion: [o.comercio_direccion, o.comercio_detalle].filter(Boolean).join(' · '), zona: '', telefono: o.comercio_celular || '' }
+    : COMERCIO);
+  // En el servidor un pedido puede tener dos repartidores: el que recoge (zona del comercio) y el que entrega
+  // (zona del destino). Cada uno solo puede hacer su parte.
+  const meToca = (o) => (!REAL ? { recoger: true, entregar: true } : { recoger: !!o.me_toca_recoger, entregar: !!o.me_toca_entregar });
 
   // Filtros
   const enCurso = (o) => o.estado === 'recogido' || o.estado === 'en_camino';
@@ -34,7 +40,9 @@
 
   // Qué hace el repartidor en cada estado
   const PASO = {
-    por_recoger: { accion: 'Recoger en', a: 'recogido', swipe: 'Desliza: ya lo recogí', ok: 'Pedido recogido' },
+    por_recoger: REAL
+      ? { accion: 'Recoger en', a: 'en_camino', swipe: 'Desliza: ya lo recogí', ok: 'Recogido · en camino' }
+      : { accion: 'Recoger en', a: 'recogido', swipe: 'Desliza: ya lo recogí', ok: 'Pedido recogido' },
     recogido:    { accion: 'Entregar a', a: 'en_camino', swipe: 'Desliza: salir a entregar', ok: 'En camino al cliente' },
     en_camino:   { accion: 'Entregar a', a: 'entregado', swipe: 'Desliza: entregado', ok: '¡Entregado!' },
   };
@@ -66,7 +74,8 @@
   function jobHTML(o) {
     const recoger = o.estado === 'por_recoger';
     const hint = FINALES.includes(o.estado) ? (o.estado === 'entregado' ? 'Entregado' : 'Novedad reportada')
-      : recoger ? `Recoger en ${COMERCIO.nombre}` : 'Entregar al cliente';
+      : recoger ? (meToca(o).recoger ? `Recoger en ${comercioDe(o).nombre}` : `Lo recoge ${o.repartidor_recoge || 'otro repartidor'}`)
+      : meToca(o).entregar ? 'Entregar al cliente' : `Pásalo a ${o.repartidor_entrega || 'otro repartidor'}`;
     const cobro = o.cobro > 0 ? `<span class="job-amount">${money(o.cobro)}</span>` : '<span class="job-amount paid">Pagado</span>';
     return `
       <li>
@@ -74,7 +83,7 @@
           <span class="job-main">
             <span class="job-hint">${hint}</span>
             <span class="job-name">${escapeHTML(o.nombre)}</span>
-            <span class="job-sub">${escapeHTML(o.direccion)} · ${ZONAS[o.zona]?.nombre || ''}</span>
+            <span class="job-sub">${escapeHTML(o.direccion)}${ZONAS[o.zona] ? ' · ' + ZONAS[o.zona].nombre : ''}</span>
           </span>
           <span class="job-side">${cobro}<span class="job-code">${o.codigo}</span></span>
           <span class="job-track">${trackHTML(o)}${statusPill(o.estado)}</span>
@@ -84,7 +93,7 @@
 
   function render({ animate = false } = {}) {
     // Solo los pedidos asignados a este repartidor (el admin puede reasignarlos)
-    const all = store.all().filter((o) => (o.repartidor || 'r1') === 'r1');
+    const all = REAL ? store.all() : store.all().filter((o) => (o.repartidor || 'r1') === 'r1');
     renderHero(all);
     const counts = Object.fromEntries(Object.keys(FILTROS).map((k) => [k, all.filter(FILTROS[k]).length]));
     $$('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
@@ -96,7 +105,7 @@
     const cobrado = all.filter((o) => o.estado === 'entregado').reduce((s, o) => s + (o.cobro || 0), 0);
     const [t, sub] = VACIOS[filtro];
     $('#empty-title').textContent = t;
-    $('#empty-sub').textContent = filtro === 'pendientes' && cobrado ? `Entrega ${money(cobrado)} en efectivo a ${COMERCIO.nombre}.` : sub;
+    $('#empty-sub').textContent = filtro === 'pendientes' && cobrado ? `Tienes ${money(cobrado)} en efectivo para entregar al liquidar.` : sub;
 
     if (animate) window.LoEntregoMotion?.listChanged($$('.job-item', list));
     if (currentId && $('#sheet-job').dataset.state === 'open') renderJob(currentId);
@@ -106,17 +115,25 @@
   function renderJob(id) {
     const o = store.get(id);
     if (!o) return;
-    const paso = PASO[o.estado];
     const recoger = o.estado === 'por_recoger';
-    const destino = recoger ? COMERCIO : o;
-    const tel = recoger ? COMERCIO.telefono : o.telefono;
+    const toca = meToca(o);
+    // Si esta parte no le toca (la hace el otro repartidor), solo ve la información, sin el botón de deslizar
+    const mio = recoger ? toca.recoger : toca.entregar;
+    const paso = mio ? PASO[o.estado] : null;
+    const com = comercioDe(o);
+    const destino = recoger ? com : o;
+    const tel = recoger ? com.telefono : o.telefono;
     const finalizado = FINALES.includes(o.estado);
+    const aviso = !finalizado && !mio
+      ? (recoger ? `Este pedido lo recoge ${escapeHTML(o.repartidor_recoge || 'otro repartidor')} y te lo pasa para que lo entregues.`
+        : `Lo entrega ${escapeHTML(o.repartidor_entrega || 'otro repartidor')}${o.repartidor_entrega_celular ? ` (${formatPhone(o.repartidor_entrega_celular)})` : ''}: pásaselo.`)
+      : '';
 
     $('#job-detail').innerHTML = `
       <div class="ticket">
         <div>${statusPill(o.estado)}<span class="ticket-code">${o.codigo}</span></div>
-        <p class="ticket-kicker">${paso ? paso.accion : (o.estado === 'entregado' ? 'Entregado a' : 'No entregado a')}</p>
-        <h2 class="ticket-name" id="job-name">${escapeHTML(recoger ? COMERCIO.nombre : o.nombre)}</h2>
+        <p class="ticket-kicker">${paso ? paso.accion : finalizado ? (ESTADOS[o.estado]?.label || '') + ' ·' : recoger ? 'Recoger en' : 'Entregar a'}</p>
+        <h2 class="ticket-name" id="job-name">${escapeHTML(recoger ? com.nombre : o.nombre)}</h2>
         <p class="ticket-amount"><span>${o.cobro > 0 ? (recoger ? 'Cobrarás al entregar' : 'Cobrar al cliente') : 'Pedido ya pagado'}</span> <strong>${o.cobro > 0 ? money(o.cobro) : 'No cobrar'}</strong></p>
       </div>
 
@@ -126,17 +143,18 @@
         ${!recoger && o.notas ? `<p class="job-note">${escapeHTML(o.notas)}</p>` : ''}
       </div>
 
+      ${aviso ? `<p class="job-note">${aviso}</p>` : ''}
       ${finalizado ? '' : `
       <div class="quick-actions">
         <a class="quick" href="tel:+57${tel}">${icon.phone}<span>Llamar</span></a>
         <a class="quick" href="${mapsUrl(destino)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>
       </div>
-      <div class="swipe" data-to="${paso.a}">
+      ${paso ? `<div class="swipe" data-to="${paso.a}">
         <span class="swipe-fill" aria-hidden="true"></span>
         <span class="swipe-label">${paso.swipe}</span>
         <button type="button" class="swipe-knob" aria-label="${paso.swipe.replace('Desliza: ', 'Confirmar: ')}">${icon.arrow}</button>
-      </div>
-      ${o.estado === 'en_camino' ? '<button type="button" class="btn btn-ghost btn-block fail-btn" data-action="open-fail">No se pudo entregar</button>' : ''}`}
+      </div>` : ''}
+      ${o.estado === 'en_camino' && toca.entregar ? '<button type="button" class="btn btn-ghost btn-block fail-btn" data-action="open-fail">No se pudo entregar</button>' : ''}`}
 
       <span class="sheet-section-label">Seguimiento</span>
       <div class="detail-list">${timelineHTML(o)}</div>
@@ -145,11 +163,11 @@
       <dl class="detail-list">
         <div class="detail-row"><div><dt>Recibe</dt><dd>${escapeHTML(o.nombre)}</dd></div></div>
         <div class="detail-row"><div><dt>Celular</dt><dd><a href="tel:+57${o.telefono}">${formatPhone(o.telefono)}</a></dd></div></div>
-        <div class="detail-row"><div><dt>Dirección de entrega</dt><dd>${escapeHTML(o.direccion)} · ${ZONAS[o.zona]?.nombre || ''}</dd></div></div>
-        ${o.estado === 'no_entregado' ? `<div class="detail-row"><div><dt>Motivo</dt><dd>${MOTIVOS[o.motivo] || '—'}</dd></div></div>` : ''}
+        <div class="detail-row"><div><dt>Dirección de entrega</dt><dd>${escapeHTML(o.direccion)}${ZONAS[o.zona] ? ' · ' + ZONAS[o.zona].nombre : ''}</dd></div></div>
+        ${o.motivo ? `<div class="detail-row"><div><dt>${o.estado === 'no_entregado' ? 'Motivo' : 'Última novedad'}</dt><dd>${MOTIVOS[o.motivo] || '—'}${o.nota ? ' · ' + escapeHTML(o.nota) : ''}</dd></div></div>` : ''}
       </dl>`;
 
-    if (!finalizado) bindSwipe($('#job-detail .swipe'), o);
+    if (!finalizado && paso) bindSwipe($('#job-detail .swipe'), o);
   }
 
   function openJob(id) {
@@ -195,7 +213,11 @@
   }
 
   async function advance(order, estado) {
-    const o = store.setEstado(order.id, estado);
+    let o;
+    if (REAL) {
+      try { o = await store.cambiarEstado(order.id, estado); }
+      catch (e) { toast(e.message, 'error'); renderJob(order.id); return; }
+    } else o = store.setEstado(order.id, estado);
     if (!o) return;
     if (estado === 'entregado') {
       closeSheet($('#sheet-job'));
@@ -213,8 +235,12 @@
     const o = store.get(currentId);
     $('#fail-sub').textContent = `${o.codigo} · ${o.nombre}. Le avisaremos al comercio.`;
     $('#reason-options').innerHTML = Object.entries(MOTIVOS).map(([k, v]) => `
-      <label class="reason"><input type="radio" name="motivo" value="${k}"><span>${v}</span></label>`).join('');
+      <label class="reason"><input type="radio" name="motivo" value="${k}"><span>${v}</span></label>`).join('')
+      + `<textarea class="field-input reason-nota" name="nota" rows="2" maxlength="300" placeholder="Cuéntanos qué pasó (obligatorio si es “Otro motivo”)"></textarea>`
+      + (REAL ? '<button type="button" class="btn btn-ghost btn-block" id="fail-retry" disabled>Solo reportar · sigo intentando</button>' : '');
     $('#fail-submit').disabled = true;
+    // La hoja del pedido está más abajo en la página y quedaría encima: se cierra antes de abrir esta
+    closeSheet($('#sheet-job'));
     openSheet('sheet-fail');
   }
 
@@ -232,10 +258,30 @@
   document.addEventListener('DOMContentLoaded', () => {
     render();
     const form = $('#fail-form');
-    form.addEventListener('change', () => { $('#fail-submit').disabled = !form.motivo.value; });
+    const listoFail = () => {
+      const m = form.motivo.value, falta = !m || (m === 'otro' && !form.nota.value.trim());
+      $('#fail-submit').disabled = falta;
+      if ($('#fail-retry')) $('#fail-retry').disabled = falta;
+    };
+    form.addEventListener('change', listoFail);
+    form.addEventListener('input', listoFail);
+    // Intento fallido: queda la novedad y el pedido sigue en camino
+    form.addEventListener('click', (e) => {
+      if (e.target.id !== 'fail-retry' || !currentId) return;
+      store.novedad(currentId, form.motivo.value, form.nota.value.trim() || null)
+        .then((o) => { closeSheet($('#sheet-fail')); toast(`Novedad registrada · ${o.codigo} sigue en camino`); })
+        .catch((err) => toast(err.message, 'error'));
+    });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       if (!currentId || !form.motivo.value) return;
+      if (REAL) {
+        $('#fail-submit').disabled = true;
+        store.cambiarEstado(currentId, 'no_entregado', { motivo: form.motivo.value, nota: form.nota.value.trim() || null })
+          .then((o) => { closeSheet($('#sheet-fail')); closeSheet($('#sheet-job')); toast(`No entregado · ${o.codigo}`, 'error'); })
+          .catch((err) => { listoFail(); toast(err.message, 'error'); });
+        return;
+      }
       const o = store.setEstado(currentId, 'no_entregado', { motivo: form.motivo.value });
       closeSheet($('#sheet-fail'));
       closeSheet($('#sheet-job'));

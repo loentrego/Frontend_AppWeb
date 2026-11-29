@@ -2,7 +2,7 @@
 // Usa el núcleo compartido (Scripts-app.js → window.LE).
 (() => {
   'use strict';
-  const { $, $$, ZONAS, ESTADOS, FINALES, MOTIVOS, money, parseMoney, formatPhone, isPhoneCO, escapeHTML,
+  const { $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, FALLIDOS, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML,
           store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, on } = window.LE;
 
   let filtro = 'todos';
@@ -15,7 +15,7 @@
     por_recoger: (o) => o.estado === 'por_recoger',
     curso: enCurso,
     entregado: (o) => o.estado === 'entregado',
-    no_entregado: (o) => o.estado === 'no_entregado',
+    no_entregado: (o) => FALLIDOS.includes(o.estado),
   };
   const VACIOS = {
     todos: ['Aún no tienes pedidos hoy', 'Toca “Nuevo pedido” para crear el primero.'],
@@ -35,7 +35,7 @@
         <button type="button" class="order-item" data-action="open-order" data-id="${o.id}" data-estado="${o.estado}" aria-haspopup="dialog">
           <span class="order-info">
             <span class="order-name">${escapeHTML(o.nombre)}</span>
-            <span class="order-sub">${escapeHTML(o.direccion)} · ${ZONAS[o.zona]?.nombre || ''}</span>
+            <span class="order-sub">${escapeHTML(o.direccion)}${ZONAS[o.zona] ? ' · ' + ZONAS[o.zona].nombre : ''}</span>
           </span>
           <span class="order-side">${cobro}<span class="order-code">${o.codigo}</span></span>
           <span class="order-track">${trackHTML(o)}${statusPill(o.estado)}</span>
@@ -86,10 +86,11 @@
       <span class="sheet-section-label">Entrega</span>
       <dl class="detail-list">
         <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección')}</div>
-        <div class="detail-row"><div><dt>Zona</dt><dd>${ZONAS[o.zona]?.nombre || '—'} · envío ${money(ZONAS[o.zona]?.tarifa)}</dd></div></div>
+        <div class="detail-row"><div><dt>Envío</dt><dd>${ZONAS[o.zona] ? ZONAS[o.zona].nombre + ' · ' : ''}${money(o.tarifa ?? ZONAS[o.zona]?.tarifa)}</dd></div></div>
         <div class="detail-row"><div><dt>Celular de quien recibe</dt><dd><a href="tel:+57${o.telefono}">${formatPhone(o.telefono)}</a></dd></div>${editBtn('celular')}</div>
         <div class="detail-row"><div><dt>Notas</dt><dd>${escapeHTML(o.notas) || 'Sin notas'}</dd></div>${editBtn('notas')}</div>
-        ${o.estado === 'no_entregado' ? `<div class="detail-row"><div><dt>Motivo</dt><dd>${MOTIVOS[o.motivo] || '—'}</dd></div></div>` : ''}
+        ${o.estado === 'no_entregado' ? `<div class="detail-row"><div><dt>Motivo</dt><dd>${MOTIVOS[o.motivo] || '—'}${o.nota ? ' · ' + escapeHTML(o.nota) : ''}</dd></div></div>` : ''}
+        ${o.repartidor_entrega ? `<div class="detail-row"><div><dt>Repartidor</dt><dd>${escapeHTML(o.repartidor_entrega)}</dd></div></div>` : ''}
       </dl>
 
       <div class="pdf-card">
@@ -98,8 +99,8 @@
         <button type="button" class="btn btn-primary pdf-download-btn" data-action="download-guide">Descargar</button>
       </div>
 
-      <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>Eliminar pedido</button>
-      ${puedeEliminar ? '' : '<p class="btn-hint">Solo se puede eliminar antes de que lo recojan.</p>'}`;
+      <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
+      ${puedeEliminar ? '' : `<p class="btn-hint">Solo se puede ${REAL ? 'cancelar' : 'eliminar'} antes de que lo recojan.</p>`}`;
   }
 
   function openOrder(id) {
@@ -112,7 +113,13 @@
     if (!('confirm' in btn.dataset)) {
       btn.dataset.confirm = '';
       btn.textContent = 'Toca de nuevo para confirmar';
-      setTimeout(() => { delete btn.dataset.confirm; btn.textContent = 'Eliminar pedido'; }, 3000);
+      setTimeout(() => { delete btn.dataset.confirm; btn.textContent = REAL ? 'Cancelar pedido' : 'Eliminar pedido'; }, 3000);
+      return;
+    }
+    if (REAL) {
+      btn.disabled = true;
+      store.cancelar(currentId).then(() => { closeSheet($('#sheet-order')); toast('Pedido cancelado'); })
+        .catch((e) => { btn.disabled = false; toast(e.message, 'error'); });
       return;
     }
     store.remove(currentId);
@@ -144,14 +151,38 @@
     $('#zone-options').innerHTML = Object.entries(ZONAS).map(([k, z], i) => `
       <div class="zone-option">
         <input type="radio" name="zona" id="z-${k}" value="${k}"${i === 0 ? ' checked' : ''}>
-        <label for="z-${k}"><b>${z.nombre}</b><small>${money(z.tarifa)}</small></label>
+        <label for="z-${k}"><b>${z.nombre}</b>${REAL ? '' : `<small>${money(z.tarifa)}</small>`}</label>
       </div>`).join('');
   }
 
+  // Tarifa real: la calcula el servidor con la dirección (área del comercio y área del destino: la más alta)
+  let cotizada = null, cotizando = 0;
+  function cotizar(form) {
+    if (!REAL) return;
+    const dir = form.direccion.value.trim(), z = ZONAS[form.zona.value];
+    cotizada = null; updateSummary(form);
+    if (dir.length < 6 || !z) return;
+    const n = ++cotizando;
+    $('#sum-tarifa').textContent = 'Calculando…';
+    store.cotizar(dir, z.nombre).then((c) => {
+      if (n !== cotizando) return;
+      cotizada = c.tarifa; marcarCampo(form.direccion, ''); updateSummary(form);
+    }).catch((e) => {
+      if (n !== cotizando) return;
+      marcarCampo(form.direccion, (e.campos && e.campos.direccion) || e.message); updateSummary(form);
+    });
+  }
+  function marcarCampo(input, msg) {
+    const field = input.closest('.field'); if (!field) return;
+    field.dataset.state = msg ? 'error' : '';
+    input.setAttribute('aria-invalid', String(Boolean(msg)));
+    const hint = $('.field-hint', field); if (hint) hint.textContent = msg || '';
+  }
+
   function updateSummary(form) {
-    const z = ZONAS[form.zona.value] || ZONAS.bogota;
+    const z = ZONAS[form.zona.value] || Object.values(ZONAS)[0] || { nombre: '—', tarifa: 0 };
     $('#sum-zona').textContent = z.nombre;
-    $('#sum-tarifa').textContent = money(z.tarifa);
+    $('#sum-tarifa').textContent = REAL ? (cotizada === null ? '—' : money(cotizada)) : money(z.tarifa);
     $('#sum-cobro').textContent = money(parseMoney(form.cobro.value));
   }
 
@@ -175,6 +206,24 @@
     label.textContent = 'Creando…';
 
     const d = Object.fromEntries(new FormData(form));
+    if (REAL) {
+      const listo = () => { btn.removeAttribute('aria-busy'); label.textContent = 'Crear pedido'; };
+      store.crear({
+        destinatario_nombre: d.nombre.trim(), destinatario_telefono: d.telefono.replace(/\D/g, ''), direccion: d.direccion.trim(),
+        municipio: ZONAS[d.zona]?.nombre || '', notas: d.notas.trim(), cobro: parseMoney(d.cobro),
+      }).then((o) => {
+        listo(); closeSheet($('#sheet-new')); resetForm(form); cotizada = null; updateSummary(form);
+        if (filtro !== 'todos' && filtro !== 'por_recoger') setFilter('todos');
+        render({ newId: o.id });
+        toast(`Pedido ${o.codigo} creado · envío ${money(o.tarifa)}`);
+      }).catch((e) => {
+        listo();
+        const mapa = { nombre: 'nombre', telefono: 'telefono', direccion: 'direccion' };
+        Object.entries(e.campos || {}).forEach(([k, v]) => { const i = form.elements[mapa[k] || k]; if (i && i.closest) marcarCampo(i, v); });
+        toast(e.message, 'error');
+      });
+      return;
+    }
     setTimeout(() => { // simula la latencia de la API
       const o = store.add({
         nombre: d.nombre.trim(), direccion: d.direccion.trim(), zona: d.zona,
@@ -204,12 +253,15 @@
   document.addEventListener('le:orders', () => render());
 
   // ---------- Inicio ----------
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
+    await ZONAS_LISTAS;
     renderZones();
     render();
 
     const form = $('#order-form');
     updateSummary(form);
+    form.addEventListener('change', (e) => { if (e.target.name === 'zona') cotizar(form); });
+    form.direccion.addEventListener('blur', () => cotizar(form));
     form.addEventListener('submit', (e) => { e.preventDefault(); handleCreate(form); });
     form.addEventListener('change', () => updateSummary(form));
     form.addEventListener('focusout', (e) => {
