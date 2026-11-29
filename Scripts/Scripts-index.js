@@ -4,12 +4,8 @@
 
   const API_LOGIN = 'https://app.loentrego.com/api/login';
 
-  // ⚠️ TEMPORAL: cuentas de prueba mientras no hay backend.
-  // Entran sin llamar a la API. QUITAR al conectar los endpoints.
-  const DEMO_LOGINS = {
-    demo: { password: 'demo123', rol: 'stores' },           // comercio
-    repartidor: { password: 'reparto123', rol: 'repartidor' }, // repartidor
-  };
+  // Sin cuentas de prueba: comercios y repartidores entran con su cuenta real a través de la API.
+  const DEMO_LOGINS = {};
 
   const ui = {
     form: document.getElementById('login-form'),
