@@ -17,6 +17,7 @@
   gap: var(--space-xl);
   min-height: 42%;
   padding: var(--space-xl) var(--space-lg) calc(var(--space-xl) + 28px);
+  padding-top: calc(var(--space-xl) + env(safe-area-inset-top, 0px));   /* iPhone: el logo empieza debajo de la hora y la batería */
 }
 
 .login-logo {
@@ -119,6 +120,6 @@
 
 /* Pantallas muy bajitas (celular horizontal): franja más compacta */
 @media (max-height: 520px) {
-  .login-hero { min-height: 0; gap: var(--space-md); padding-top: var(--space-lg); }
+  .login-hero { min-height: 0; gap: var(--space-md); padding-top: calc(var(--space-lg) + env(safe-area-inset-top, 0px)); }
 }
 
