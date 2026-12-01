@@ -520,3 +520,13 @@
 /* Tarjeta verde: etiqueta y número centrados */
 .stat-total { align-items: center; justify-content: center; text-align: center; gap: 2px; }
 @media (max-width: 360px) { .stat-total { gap: var(--space-sm); } }
+@media (min-width: 560px) and (min-height: 700px) {
+  .app { height: 100dvh; }
+  .app-hero { padding-left: max(var(--space-lg), calc((100% - 540px) / 2)); padding-right: max(var(--space-lg), calc((100% - 540px) / 2)); }
+}
+/* Pantallas anchas: las hojas son un panel centrado (la X queda cerca del contenido) */
+@media (min-width: 760px) and (min-height: 700px) {
+  .sheet-overlay { justify-content: center; }
+  .sheet { max-width: 640px; padding-left: var(--space-xl); padding-right: var(--space-xl); }
+  .sheet-overlay .ticket ~ .sheet-close, .has-ticket .sheet-close { right: calc(var(--space-xl) + 10px); }
+}

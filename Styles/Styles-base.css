@@ -409,3 +409,10 @@ textarea.field-input { padding: var(--space-sm) var(--space-md); min-height: 84p
 }
 .isotipo-xs { width: 16px; }
 .is-animating *, .is-animating *::before, .is-animating *::after { transition: none !important; }
+
+/* ===== Tableta y computador: pantalla completa, sin marco de celular =====
+   El contenido ya se centra solo (máx. ~540 px); la franja de marca ocupa todo el ancho. */
+@media (min-width: 560px) and (min-height: 700px) {
+  body { display: block; padding: 0; background: var(--bg-page); }
+  .device { width: 100%; height: 100dvh; min-height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }
+}
