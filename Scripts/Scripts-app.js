@@ -49,18 +49,22 @@
     d.areas.forEach((a) => { ZONAS['a' + a.id] = { nombre: a.nombre, tarifa: Number(a.tarifa) || 0 }; });
   }).catch(() => {});
 
-  // Ciclo de vida del pedido. `paso` = posición en la mini-ruta (0..3)
+  // Ciclo de vida del pedido (cadena de custodia). `paso` = posición en la mini-ruta (0..4)
   const ESTADOS = {
     por_recoger:  { label: 'Por recoger',  paso: 0, tono: 'wait' },
     recogido:     { label: 'Recogido',     paso: 1, tono: 'move' },
-    en_camino:    { label: 'En camino',    paso: 2, tono: 'move' },
-    entregado:    { label: 'Entregado',    paso: 3, tono: 'ok' },
-    no_entregado: { label: 'No entregado', paso: -1, tono: 'fail' },
+    en_bodega:    { label: 'En bodega',    paso: 2, tono: 'wait' },
+    en_reparto:   { label: 'En reparto',   paso: 3, tono: 'move' },
+    devolucion:   { label: 'Devolución',   paso: 3, tono: 'fail' },
+    entregado:    { label: 'Entregado',    paso: 4, tono: 'ok' },
+    no_entregado: { label: 'Devuelto al comercio', paso: -1, tono: 'fail' },
     cancelado:    { label: 'Cancelado',    paso: -1, tono: 'fail' },
   };
-  const FLUJO = ['por_recoger', 'recogido', 'en_camino', 'entregado'];
+  const FLUJO = ['por_recoger', 'recogido', 'en_bodega', 'en_reparto', 'entregado'];
   const FINALES = ['entregado', 'no_entregado', 'cancelado'];
   const FALLIDOS = ['no_entregado', 'cancelado'];
+  // Guía de 10 dígitos en bloques, como un celular: 100 000 0008
+  const formatGuia = (g) => (/^\d{10}$/.test(String(g)) ? `${String(g).slice(0, 3)} ${String(g).slice(3, 6)} ${String(g).slice(6)}` : String(g || ''));
 
   // Mismos motivos que la base (motivo_evento); "otro" exige escribir qué pasó
   const MOTIVOS = {
@@ -68,6 +72,7 @@
     direccion_errada: 'Dirección errada',
     rechazado: 'Rechazó el pedido',
     ausente: 'No había nadie',
+    reprogramado: 'Pidió otro día',
     otro: 'Otro motivo',
   };
 
@@ -101,7 +106,10 @@
   const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' }) : null);
   function aUI(p) {
     const h = [['por_recoger', hora(p.creado)]];
-    if (p.en_camino_en) h.push(['recogido', hora(p.en_camino_en)], ['en_camino', hora(p.en_camino_en)]);
+    if (p.recogido_en) h.push(['recogido', hora(p.recogido_en)]);
+    if (p.en_bodega_en) h.push(['en_bodega', hora(p.en_bodega_en)]);
+    if (p.en_camino_en) h.push(['en_reparto', hora(p.en_camino_en)]);
+    if (p.estado === 'devolucion' && p.novedad) h.push(['devolucion', hora(p.novedad.ocurrido)]);
     if (FINALES.includes(p.estado)) h.push([p.estado, hora(p.cerrado_en)]);
     return {
       ...p, historial: h, nombre: p.destinatario_nombre, telefono: p.destinatario_telefono, zona: '',
@@ -129,6 +137,10 @@
     async crear(d) { return poner(await apiPedir('POST', '/api/comercio/pedidos', d)); },
     async cotizar(direccion, municipio) { return apiPedir('POST', '/api/comercio/cotizar', { direccion, municipio }); },
     async cancelar(id) { return poner(await apiPedir('POST', `/api/comercio/pedidos/${id}/cancelar`)); },
+    // Entregar al repartidor: ver a quién y cuántos, y confirmar con un toque
+    async verRepartidor(codigo) { return apiPedir('GET', `/api/comercio/repartidor?codigo=${encodeURIComponent(codigo)}`); },
+    async entregarARepartidor(codigo) { const r = await apiPedir('POST', '/api/comercio/entregar', { codigo }); await cargar(); return r; },
+    async carnet() { return apiPedir('GET', '/api/repartidor/carnet'); },
     // Repartidor
     async cambiarEstado(id, estado, extra = {}) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/estado`, { estado, ...extra })); },
     async novedad(id, motivo, nota) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/novedad`, { motivo, nota })); },
@@ -151,8 +163,8 @@
     get(id) { return this.all().find((o) => o.id === id); },
     add(order) {
       const list = this.all();
-      const n = Math.max(1039, ...list.map((o) => parseInt(String(o.codigo).split('-')[1], 10) || 0)) + 1;
-      const full = { id: 'p' + Date.now(), codigo: 'LOE-' + String(n).padStart(7, '0'), estado: 'por_recoger', historial: [['por_recoger', now()]], ...order };
+      const n = String(100000000 + list.length + 1), dv = (10 - [...n].reverse().reduce((s, c, i) => { let d = Number(c); if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; } return s + d; }, 0) % 10) % 10;
+      const full = { id: 'p' + Date.now(), codigo: n + dv, estado: 'por_recoger', historial: [['por_recoger', now()]], ...order };
       list.unshift(full);
       this.save(list);
       return full;
@@ -192,7 +204,7 @@
     return `<span class="status-pill" data-tono="${e.tono}">${e.label}</span>`;
   }
 
-  // Mini-ruta de 4 paradas: por recoger → recogido → en camino → entregado
+  // Mini-ruta de 5 paradas: por recoger → recogido → en bodega → en reparto → entregado
   function trackHTML(o) {
     const fail = FALLIDOS.includes(o.estado);
     const reached = fail
@@ -201,10 +213,11 @@
     const nodes = FLUJO.map((_, i) => {
       let cls = i <= reached ? 'done' : '';
       if (!fail && i === reached && o.estado !== 'entregado') cls += ' current';
-      if (fail && i === 3) cls = 'fail';
+      const ult = FLUJO.length - 1;
+      if ((fail && i === ult) || (o.estado === 'devolucion' && i === reached)) cls = 'fail';
       return `<span class="track-node ${cls}" style="--i:${i}"></span>`;
     }).join('');
-    return `<span class="track" data-estado="${o.estado}" style="--progress:${reached / 3}" aria-hidden="true">
+    return `<span class="track" data-estado="${o.estado}" style="--progress:${reached / (FLUJO.length - 1)}" aria-hidden="true">
       <span class="track-fill"></span>${nodes}
     </span>`;
   }
@@ -213,12 +226,12 @@
   function timelineHTML(o) {
     const hist = Object.fromEntries((o.historial || []).map(([e, h]) => [e, h]));
     const steps = FALLIDOS.includes(o.estado)
-      ? [...FLUJO.slice(0, 3).filter((e) => hist[e]), o.estado]
-      : FLUJO;
+      ? [...FLUJO.slice(0, 4).filter((e) => hist[e]), o.estado]
+      : o.estado === 'devolucion' ? [...FLUJO.slice(0, 4), 'devolucion'] : FLUJO;
     return `<ol class="timeline">${steps.map((e) => {
       const done = Boolean(hist[e]);
       const cls = FALLIDOS.includes(e) ? 'fail' : done ? 'done' : 'todo';
-      const extra = e === 'no_entregado' && o.motivo ? ` · ${MOTIVOS[o.motivo] || ''}${o.nota ? ` (${escapeHTML(o.nota)})` : ''}` : '';
+      const extra = ['no_entregado', 'devolucion'].includes(e) && o.motivo ? ` · ${MOTIVOS[o.motivo] || ''}${o.nota ? ` (${escapeHTML(o.nota)})` : ''}` : '';
       return `<li class="tl-step ${cls}"><span class="tl-dot" aria-hidden="true"></span>
         <span class="tl-label">${ESTADOS[e].label}${extra}</span>
         <span class="tl-time">${done ? hist[e] : '—'}</span></li>`;
@@ -301,7 +314,7 @@
   document.addEventListener('DOMContentLoaded', () => $$('.filters').forEach(bindFades));
 
   window.LE = {
-    $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO,
+    $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
     money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl,
     store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on,
   };

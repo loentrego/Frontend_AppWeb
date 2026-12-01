@@ -5,7 +5,7 @@
 //  · API (app.loentrego.com/api) y peticiones que no son GET: nunca se cachean.
 //
 // Al cambiar archivos importantes, sube CACHE_VERSION para limpiar la caché vieja.
-const CACHE_VERSION = 'v24';
+const CACHE_VERSION = 'v25';
 const CACHE = `loentrego-app-${CACHE_VERSION}`;
 
 const APP_SHELL = [
@@ -23,6 +23,8 @@ const APP_SHELL = [
   './Scripts/Scripts-app.js',
   './Scripts/Scripts-stores.js',
   './Scripts/Scripts-repartidor.js',
+  './Scripts/carnet.js',
+  './Scripts/escaner.js',
   './Scripts/Scripts-motion.js',
   './Scripts/Scripts-pwa.js',
   './libs/gsap/gsap.min.js',

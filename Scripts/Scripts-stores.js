@@ -9,7 +9,7 @@
   let currentId = null;
 
   // ---------- Filtros ----------
-  const enCurso = (o) => o.estado === 'recogido' || o.estado === 'en_camino';
+  const enCurso = (o) => ['recogido', 'en_bodega', 'en_reparto', 'devolucion'].includes(o.estado);
   const FILTROS = {
     todos: () => true,
     por_recoger: (o) => o.estado === 'por_recoger',
@@ -37,7 +37,7 @@
             <span class="order-name">${escapeHTML(o.nombre)}</span>
             <span class="order-sub">${escapeHTML(o.direccion)}${ZONAS[o.zona] ? ' · ' + ZONAS[o.zona].nombre : ''}</span>
           </span>
-          <span class="order-side">${cobro}<span class="order-code">${o.codigo}</span></span>
+          <span class="order-side">${cobro}<span class="order-code">${window.LE.formatGuia(o.codigo)}</span>${o.reintentos > 0 ? `<span class="job-intento">Intento ${o.reintentos + 1}</span>` : ''}</span>
           <span class="order-track">${trackHTML(o)}${statusPill(o.estado)}</span>
         </button>
       </li>`;
@@ -75,7 +75,7 @@
     const editBtn = (label) => `<button type="button" class="edit-btn" data-action="edit-field" aria-label="Editar ${label}"${puedeEliminar ? '' : ' disabled hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>`;
     $('#order-detail').innerHTML = `
       <div class="ticket">
-        <div>${statusPill(o.estado)}<span class="ticket-code">${o.codigo}</span></div>
+        <div>${statusPill(o.estado)}<span class="ticket-code">${window.LE.formatGuia(o.codigo)}</span></div>
         <h2 class="ticket-name" id="od-nombre">${escapeHTML(o.nombre)}</h2>
         <p class="ticket-amount"><span>${o.cobro > 0 ? 'Cobro contraentrega' : 'Pedido ya pagado'}</span> <strong>${money(o.cobro)}</strong></p>
       </div>
@@ -95,7 +95,7 @@
 
       <div class="pdf-card">
         <span class="pdf-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
-        <div class="pdf-info"><p class="pdf-name">Guía de envío</p><p class="pdf-sub">PDF · ${o.codigo}</p></div>
+        <div class="pdf-info"><p class="pdf-name">Guía de envío</p><p class="pdf-sub">PDF · ${window.LE.formatGuia(o.codigo)}</p></div>
         <button type="button" class="btn btn-primary pdf-download-btn" data-action="download-guide">Descargar</button>
       </div>
 
@@ -246,6 +246,48 @@
   }
 
   // ---------- Acciones ----------
+  // ---------- Entregar al repartidor (escanea su código y con un toque quedan recogidos) ----------
+  let pararCamara = null, codigoLeido = '';
+  const resEl = () => document.getElementById('ent-resultado');
+  function cerrarCamara() { if (pararCamara) { pararCamara(); pararCamara = null; } const e = document.getElementById('ent-escaner'); if (e) e.hidden = true; }
+  function abrirEntregar() {
+    codigoLeido = ''; resEl().innerHTML = ''; document.getElementById('ent-codigo').value = '';
+    document.getElementById('ent-camara').hidden = !window.LEEscaner?.disponible();
+    openSheet('sheet-entregar');
+    if (window.LEEscaner?.disponible()) camara(); else document.getElementById('ent-codigo').focus();
+  }
+  async function camara() {
+    const caja = document.getElementById('ent-escaner');
+    caja.hidden = false;
+    try { pararCamara = await LEEscaner.escanear(caja.querySelector('video'), (t) => { caja.hidden = true; pararCamara = null; document.getElementById('ent-codigo').value = t; buscarRepartidor(t); }); }
+    catch (e) { caja.hidden = true; toast(e.message, 'error'); }
+  }
+  async function buscarRepartidor(codigo) {
+    resEl().innerHTML = '<p class="sheet-sub">Buscando…</p>';
+    try {
+      const r = await store.verRepartidor(codigo);
+      codigoLeido = codigo;
+      const n = r.pedidos.length;
+      resEl().innerHTML = `<div class="entregar-rep"><b>${escapeHTML(r.repartidor.nombre)}</b>
+          <span>${n ? `Tiene ${n} pedido${n === 1 ? '' : 's'} tuyo${n === 1 ? '' : 's'} por recoger` : 'No tiene pedidos tuyos por recoger'}</span>
+          ${n ? `<ul>${r.pedidos.map((p) => `<li>${window.LE.formatGuia(p.codigo)} · ${escapeHTML(p.destinatario_nombre)}</li>`).join('')}</ul>` : ''}</div>
+        ${n ? `<button type="button" class="btn btn-primary btn-block sheet-action" data-action="confirmar-entregar">Entregar ${n} pedido${n === 1 ? '' : 's'}</button>` : ''}`;
+    } catch (e) { resEl().innerHTML = `<p class="field-error">${escapeHTML(e.message)}</p>`; }
+  }
+  async function confirmarEntregar(btn) {
+    btn.disabled = true;
+    try {
+      const r = await store.entregarARepartidor(codigoLeido);
+      closeSheet(document.getElementById('sheet-entregar'));
+      toast(`${r.entregados} pedido${r.entregados === 1 ? '' : 's'} entregado${r.entregados === 1 ? '' : 's'} a ${r.repartidor.nombre.split(' ')[0]}`);
+    } catch (e) { btn.disabled = false; toast(e.message, 'error'); }
+  }
+  on('abrir-entregar', abrirEntregar);
+  on('ent-camara', camara);
+  on('confirmar-entregar', (el) => confirmarEntregar(el));
+  document.addEventListener('le:sheet-close', (e) => { if (e.detail?.id === 'sheet-entregar') cerrarCamara(); });
+  document.addEventListener('submit', (e) => { if (e.target.id === 'ent-form') { e.preventDefault(); const v = document.getElementById('ent-codigo').value; if (v.trim()) buscarRepartidor(v); } });
+
   on('open-order', (el) => openOrder(el.dataset.id));
   on('delete-order', (el) => deleteOrder(el));
   on('filter', (el) => { setFilter(el.dataset.filter); render({ animate: true }); });

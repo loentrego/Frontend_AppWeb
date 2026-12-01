@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201a">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261201b">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261201d">
 <link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261122r">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -55,6 +55,7 @@
           </div>
         </div>
       </div>
+      <button type="button" class="entregar-btn" data-action="abrir-entregar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>Entregar al repartidor</button>
     </section>
 
     <div class="app-panel">
@@ -196,11 +197,32 @@
     </section>
   </div>
 
+  <!-- ============ HOJA: ENTREGAR AL REPARTIDOR ============ -->
+  <div class="sheet-overlay" id="sheet-entregar" data-state="closed" data-action="close-sheet-bg">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="entregar-title" tabindex="-1">
+      <span class="sheet-handle" aria-hidden="true"></span>
+      <button type="button" class="icon-btn sheet-close" data-action="close-sheet" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <h2 class="sheet-title" id="entregar-title">Entregar al repartidor</h2>
+      <p class="sheet-sub">Escanea el código que muestra el repartidor en su app. Si no se puede, escribe su cédula y el código de 6 dígitos.</p>
+      <div class="escaner" id="ent-escaner" hidden><video muted></video></div>
+      <button type="button" class="btn btn-ghost btn-block" id="ent-camara" data-action="ent-camara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg> Escanear con la cámara</button>
+      <form id="ent-form" class="ent-form" novalidate>
+        <label class="field"><span class="field-label">Cédula y código</span>
+          <input class="field-input" id="ent-codigo" inputmode="numeric" autocomplete="off" placeholder="Ej. 1010101010 482913"></label>
+        <button type="submit" class="btn btn-ghost btn-block">Buscar</button>
+      </form>
+      <div id="ent-resultado"></div>
+    </section>
+  </div>
+
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261129d"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261129b"></script>
+<script src="../Scripts/Scripts-app.js?v=20261201a"></script>
+<script src="../Scripts/escaner.js?v=20261201a"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261201a"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

@@ -244,7 +244,7 @@
 .track-node {
   position: absolute;
   top: 50%;
-  left: calc((100% - 12px) * var(--i) / 3);
+  left: calc((100% - 12px) * var(--i) / 4);   /* 5 paradas: por recoger · recogido · bodega · reparto · entregado */
   width: 12px; height: 12px;
   translate: 0 -50%;
   border-radius: 50%;
@@ -530,3 +530,47 @@
   .sheet { max-width: 640px; padding-left: var(--space-xl); padding-right: var(--space-xl); }
   .sheet-overlay .ticket ~ .sheet-close, .has-ticket .sheet-close { right: calc(var(--space-xl) + 10px); }
 }
+
+/* ===== Cadena de custodia: código del repartidor, aviso y reintentos ===== */
+.carnet-btn { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: var(--space-md); padding: 12px 14px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2); color: var(--text-on-brand); text-align: left; }
+.carnet-btn svg { width: 34px; height: 34px; padding: 6px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); flex-shrink: 0; }
+.carnet-btn b { display: block; font-family: var(--font-display); font-size: var(--fs-md, 1rem); }
+.carnet-btn small { display: block; font-size: var(--fs-2xs); opacity: .8; }
+.aviso-rep { display: flex; align-items: center; gap: 10px; margin: 0 0 var(--space-md); padding: 12px 12px 12px 14px; border-radius: 16px;
+  background: var(--bg-surface); border: 1px solid var(--border); border-left: 4px solid var(--move); }
+.aviso-rep[hidden] { display: none; }
+.aviso-rep[data-tono="listo"] { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--bg-surface)); }
+.aviso-rep[data-tono="alerta"] { border-left-color: var(--danger); }
+.aviso-rep[data-tono="espera"] { border-left-color: var(--text-secondary); }
+.aviso-txt { flex: 1; display: grid; gap: 2px; font-size: var(--fs-sm); }
+.aviso-txt span { color: var(--text-secondary); font-size: var(--fs-xs, .8125rem); }
+.aviso-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 12px; background: var(--brand-azul, #1B1370); color: #fff; font-weight: 700; font-size: var(--fs-xs, .8125rem); white-space: nowrap; }
+.aviso-btn svg { width: 16px; height: 16px; }
+.job-intento, .ticket-intento { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; font-size: 0.6875rem; font-weight: 700; background: var(--danger-dim); color: var(--danger); }
+.ticket-intento { background: #fff; vertical-align: middle; }
+.job-guia { border-left: 3px solid var(--move); }
+.carnet { margin: var(--space-sm) 0; padding: 16px; border-radius: 20px; background: #fff; color: #12092E; border: 1px solid var(--border); box-shadow: 0 10px 30px -12px rgba(18, 9, 46, .35); }
+.carnet-cab { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.carnet-cab b { display: block; font-family: var(--font-display); font-size: 1.0625rem; }
+.carnet-cab small { display: block; font-size: 0.75rem; color: #5b5680; }
+.carnet-iso { width: 36px; height: 36px; flex-shrink: 0; }
+.carnet-barras svg { display: block; width: 100%; height: 96px; }
+.carnet-num { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 2px 4px; font-family: var(--font-mono, ui-monospace, monospace); }
+.carnet-num span { font-size: 0.875rem; color: #5b5680; letter-spacing: .04em; }
+.carnet-num b { font-size: 1.75rem; letter-spacing: .08em; }
+.carnet-tiempo { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: #5b5680; }
+.carnet-tiempo i { flex: 1; height: 5px; border-radius: 9px; background: linear-gradient(90deg, #B5DB2E calc(var(--p, 1) * 100%), #e6e3f3 0); transition: background .3s linear; }
+.carnet-ayuda { margin-top: var(--space-sm); }
+/* Comercio: entregar al repartidor */
+.entregar-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: var(--space-md); padding: 12px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.entregar-btn svg { width: 20px; height: 20px; }
+.escaner { position: relative; overflow: hidden; border-radius: 16px; background: #000; aspect-ratio: 4 / 3; margin: var(--space-sm) 0; }
+.escaner video { width: 100%; height: 100%; object-fit: cover; }
+.escaner::after { content: ''; position: absolute; left: 8%; right: 8%; top: 50%; height: 2px; background: #B5DB2E; box-shadow: 0 0 12px #B5DB2E; }
+.escaner[hidden] { display: none; }
+.entregar-rep { margin: var(--space-sm) 0; padding: 12px 14px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border); }
+.entregar-rep b { display: block; font-family: var(--font-display); font-size: 1.0625rem; }
+.entregar-rep ul { margin: 8px 0 0; padding-left: 18px; font-size: var(--fs-xs, .8125rem); color: var(--text-secondary); }
+#ent-camara[hidden] { display: none !important; }
+#ent-camara svg, .btn > svg:not(.btn-icon) { width: 20px; height: 20px; flex-shrink: 0; }
