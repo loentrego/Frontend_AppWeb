@@ -3,7 +3,7 @@
 //  · Si el navegador trae lector de códigos (BarcodeDetector: Chrome y Edge en Android) se usa ese.
 //  · Si no (iPhone, computadores), se usa ZXing (libs/zxing, licencia Apache 2.0), que lee desde la cámara
 //    en cualquier navegador.
-//  · Siempre queda digitar la cédula y el código de 6 dígitos, o un lector USB de código de barras
+//  · Siempre queda digitar los 6 números del código, o un lector USB de código de barras
 //    (escribe solo en la casilla y da Enter).
 // =====================================================================
 (() => {
@@ -11,7 +11,7 @@
   const camara = () => !!navigator.mediaDevices?.getUserMedia && window.isSecureContext !== false;
   const nativo = () => 'BarcodeDetector' in window;
   const disponible = () => camara() && (nativo() || !!window.ZXing);
-  const valido = (t) => /^\d{12,16}$/.test(String(t || ''));
+  const valido = (t) => /^(\d{6}|\d{12,16})$/.test(String(t || ''));   // 6 números (o el formato viejo: cédula + 6)
 
   async function conNativo(video, alLeer) {
     const formatos = await BarcodeDetector.getSupportedFormats();
@@ -47,16 +47,16 @@
 
   /** Abre la cámara en <video> y llama alLeer(texto) con el primer código del repartidor que lea. Devuelve una función para parar. */
   async function escanear(video, alLeer) {
-    if (!camara()) throw new Error('Este dispositivo no deja usar la cámara aquí: escribe la cédula y el código');
+    if (!camara()) throw new Error('Este dispositivo no deja usar la cámara aquí: escribe los 6 números del código');
     try {
       if (nativo()) { const p = await conNativo(video, alLeer); if (p) return p; }
       if (window.ZXing) return await conZxing(video, alLeer);
     } catch (e) {
-      if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw new Error('Da permiso para usar la cámara, o escribe la cédula y el código');
-      if (e && e.name === 'NotFoundError') throw new Error('No se encontró una cámara: escribe la cédula y el código');
+      if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) throw new Error('Da permiso para usar la cámara, o escribe los 6 números del código');
+      if (e && e.name === 'NotFoundError') throw new Error('No se encontró una cámara: escribe los 6 números del código');
       throw e;
     }
-    throw new Error('No se pudo abrir el lector: escribe la cédula y el código');
+    throw new Error('No se pudo abrir el lector: escribe los 6 números del código');
   }
   window.LEEscaner = { disponible, escanear };
 })();

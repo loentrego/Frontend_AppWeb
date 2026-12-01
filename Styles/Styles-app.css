@@ -565,12 +565,48 @@
 /* Comercio: entregar al repartidor */
 .entregar-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: var(--space-md); padding: 12px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .entregar-btn svg { width: 20px; height: 20px; }
-.escaner { position: relative; overflow: hidden; border-radius: 16px; background: #000; aspect-ratio: 4 / 3; margin: var(--space-sm) 0; }
-.escaner video { width: 100%; height: 100%; object-fit: cover; }
-.escaner::after { content: ''; position: absolute; left: 8%; right: 8%; top: 50%; height: 2px; background: #B5DB2E; box-shadow: 0 0 12px #B5DB2E; }
+.btn > svg:not(.btn-icon) { width: 20px; height: 20px; flex-shrink: 0; }
+
+/* ===== Escáner (cámara) ===== */
+.escaner { position: relative; overflow: hidden; border-radius: 20px; background: #0b0820; aspect-ratio: 4 / 3; margin: var(--space-xs) 0 var(--space-sm); }
 .escaner[hidden] { display: none; }
-.entregar-rep { margin: var(--space-sm) 0; padding: 12px 14px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border); }
-.entregar-rep b { display: block; font-family: var(--font-display); font-size: 1.0625rem; }
-.entregar-rep ul { margin: 8px 0 0; padding-left: 18px; font-size: var(--fs-xs, .8125rem); color: var(--text-secondary); }
-#ent-camara[hidden] { display: none !important; }
-#ent-camara svg, .btn > svg:not(.btn-icon) { width: 20px; height: 20px; flex-shrink: 0; }
+.escaner video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.escaner-marco { position: absolute; inset: 22% 10%; border-radius: 14px; box-shadow: 0 0 0 999px rgba(11, 8, 32, .45); pointer-events: none; }
+.escaner-marco::before, .escaner-marco::after { content: ''; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: var(--brand-lima); box-shadow: 0 0 14px var(--brand-lima); animation: escaner-linea 2.2s ease-in-out infinite; }
+.escaner-marco::after { display: none; }
+@keyframes escaner-linea { 0%, 100% { transform: translateY(-38px); } 50% { transform: translateY(38px); } }
+@media (prefers-reduced-motion: reduce) { .escaner-marco::before { animation: none; } }
+
+/* =====================================================================
+   Computador (no celular ni app instalada): la misma app armada para pantalla grande.
+   A la izquierda la franja de marca con el resumen; a la derecha el trabajo, en columnas.
+   ===================================================================== */
+@media (min-width: 960px) {
+  [data-disp="escritorio"] .app { height: 100dvh; }
+  [data-disp="escritorio"] .app-scroll { display: grid; grid-template-columns: clamp(340px, 28vw, 420px) minmax(0, 1fr); overflow: hidden; }
+  [data-disp="escritorio"] .app-hero { height: 100dvh; overflow-y: auto; padding: 32px 28px; display: flex; flex-direction: column; gap: var(--space-md); }
+  [data-disp="escritorio"] .app-hero .app-header { margin-bottom: var(--space-sm); }
+  [data-disp="escritorio"] .app-hero .stats, [data-disp="escritorio"] [data-role="repartidor"] .stats { grid-template-columns: 1fr; gap: var(--space-sm); }
+  [data-disp="escritorio"] .stat-total { padding: var(--space-md); }
+  [data-disp="escritorio"] .stat-total .stat-value { font-size: 3.25rem; }
+  [data-disp="escritorio"] .stat-split .stat { padding: var(--space-md) var(--space-sm); }
+  [data-disp="escritorio"] .stat-value.money { font-size: 1.375rem; }
+  [data-disp="escritorio"] .carnet-btn, [data-disp="escritorio"] .entregar-btn { margin-top: 0; }
+  [data-disp="escritorio"] .app-panel { height: 100dvh; overflow-y: auto; margin-top: 0; border-radius: 0; padding: 36px clamp(28px, 3.5vw, 56px) 120px; gap: var(--space-xl, 2rem); }
+  [data-disp="escritorio"] .order-list, [data-disp="escritorio"] .job-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-sm); }
+  [data-disp="escritorio"] .preparar { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-sm); }
+  [data-disp="escritorio"] .preparar[hidden] { display: none; }
+  [data-disp="escritorio"] .preparar > .section-head, [data-disp="escritorio"] .preparar > .cambio, [data-disp="escritorio"] .preparar > .prep-nota { grid-column: 1 / -1; }
+  [data-disp="escritorio"] .guia-rep { grid-template-columns: minmax(260px, .8fr) minmax(0, 1.2fr); align-items: center; padding: var(--space-lg); }
+  [data-disp="escritorio"] .filters { flex-wrap: wrap; overflow: visible; }
+  [data-disp="escritorio"] .section-title { font-size: 1.5rem; }
+  [data-disp="escritorio"] .fab { right: 40px; bottom: 32px; }
+  [data-disp="escritorio"] .sheet-overlay { position: fixed; align-items: center; justify-content: center; padding: 24px; }
+  [data-disp="escritorio"] .sheet { max-width: 620px; max-height: 88vh; border-radius: 28px; padding: var(--space-lg) var(--space-xl) var(--space-xl); transform: translateY(24px) scale(.98); transition: transform var(--dur-med) var(--ease); }
+  [data-disp="escritorio"] .sheet-overlay[data-state="open"] .sheet { transform: none; }
+  [data-disp="escritorio"] .sheet-handle { display: none; }
+  [data-disp="escritorio"] .app .toast-region { bottom: 32px; }
+}
+@media (min-width: 1500px) {
+  [data-disp="escritorio"] .order-list, [data-disp="escritorio"] .job-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

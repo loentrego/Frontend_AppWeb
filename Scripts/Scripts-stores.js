@@ -2,7 +2,7 @@
 // Usa el núcleo compartido (Scripts-app.js → window.LE).
 (() => {
   'use strict';
-  const { $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, FALLIDOS, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML,
+  const { $, $$, initials, formatGuia, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, FALLIDOS, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML,
           store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, on } = window.LE;
 
   let filtro = 'todos';
@@ -65,6 +65,7 @@
 
     // Si el detalle está abierto, refrescarlo (p. ej. el repartidor cambió el estado)
     if (currentId && $('#sheet-order').dataset.state === 'open') renderDetail(currentId);
+    renderPreparar(all);
   }
 
   // ---------- Detalle ----------
@@ -246,47 +247,223 @@
   }
 
   // ---------- Acciones ----------
-  // ---------- Entregar al repartidor (escanea su código y con un toque quedan recogidos) ----------
-  let pararCamara = null, codigoLeido = '';
-  const resEl = () => document.getElementById('ent-resultado');
-  function cerrarCamara() { if (pararCamara) { pararCamara(); pararCamara = null; } const e = document.getElementById('ent-escaner'); if (e) e.hidden = true; }
+  // ---------- Entregar al repartidor: escanear → revisar (recibo) → listo ----------
+  //  El código del repartidor son 6 números que cambian cada 30 s. Al leerlo, el servidor da un pase de 20 minutos:
+  //  el comercio revisa y organiza con calma y confirma aunque el código del celular ya haya cambiado.
+  //  El número leído no se muestra: se pasa directo a quién es y qué entregarle.
+  let pararCamara = null, pase = '', entrega = null;
+  const hoyTxt = () => new Date().toLocaleString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' });
+  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+  function cerrarCamara() { if (pararCamara) { pararCamara(); pararCamara = null; } }
+  function pasoEntregar(cual) {
+    $('#ent-escanear').hidden = cual !== 'escanear';
+    $('#ent-resultado').hidden = cual === 'escanear';
+  }
+  function errorEntregar(msg) { const e = $('#ent-error'); e.textContent = msg || ''; e.hidden = !msg; }
+  function manual(mostrar = true) {
+    $('#ent-form').hidden = !mostrar; $('#ent-manual-btn').hidden = mostrar;
+    if (mostrar) setTimeout(() => $('#ent-codigo').focus(), 60);
+  }
   function abrirEntregar() {
-    codigoLeido = ''; resEl().innerHTML = ''; document.getElementById('ent-codigo').value = '';
-    document.getElementById('ent-camara').hidden = !window.LEEscaner?.disponible();
+    pase = ''; entrega = null;
     openSheet('sheet-entregar');
-    if (window.LEEscaner?.disponible()) camara(); else document.getElementById('ent-codigo').focus();
+    escanearDeNuevo();
+  }
+  function escanearDeNuevo() {
+    cerrarCamara(); pase = ''; entrega = null;
+    pasoEntregar('escanear'); errorEntregar('');
+    $('#ent-codigo').value = '';
+    const hay = window.LEEscaner?.disponible();
+    $('#ent-escaner').hidden = !hay;
+    manual(!hay);
+    if (hay) camara();
   }
   async function camara() {
-    const caja = document.getElementById('ent-escaner');
-    caja.hidden = false;
-    try { pararCamara = await LEEscaner.escanear(caja.querySelector('video'), (t) => { caja.hidden = true; pararCamara = null; document.getElementById('ent-codigo').value = t; buscarRepartidor(t); }); }
-    catch (e) { caja.hidden = true; toast(e.message, 'error'); }
-  }
-  async function buscarRepartidor(codigo) {
-    resEl().innerHTML = '<p class="sheet-sub">Buscando…</p>';
+    const caja = $('#ent-escaner');
     try {
-      const r = await store.verRepartidor(codigo);
-      codigoLeido = codigo;
-      const n = r.pedidos.length;
-      resEl().innerHTML = `<div class="entregar-rep"><b>${escapeHTML(r.repartidor.nombre)}</b>
-          <span>${n ? `Tiene ${n} pedido${n === 1 ? '' : 's'} tuyo${n === 1 ? '' : 's'} por recoger` : 'No tiene pedidos tuyos por recoger'}</span>
-          ${n ? `<ul>${r.pedidos.map((p) => `<li>${window.LE.formatGuia(p.codigo)} · ${escapeHTML(p.destinatario_nombre)}</li>`).join('')}</ul>` : ''}</div>
-        ${n ? `<button type="button" class="btn btn-primary btn-block sheet-action" data-action="confirmar-entregar">Entregar ${n} pedido${n === 1 ? '' : 's'}</button>` : ''}`;
-    } catch (e) { resEl().innerHTML = `<p class="field-error">${escapeHTML(e.message)}</p>`; }
+      pararCamara = await LEEscaner.escanear($('video', caja), (t) => { pararCamara = null; buscarRepartidor({ codigo: t }); });
+    } catch (e) { caja.hidden = true; errorEntregar(e.message); manual(true); }
+  }
+  async function buscarRepartidor(q) {
+    errorEntregar('');
+    const box = $('#ent-resultado');
+    try {
+      const r = await store.verRepartidor(q);
+      cerrarCamara();
+      pase = r.pase; entrega = r;
+      pintarRecibo();
+      pasoEntregar('resultado');
+      navigator.vibrate?.(30);
+    } catch (e) {
+      // el código no sirvió: se queda escaneando (o en la casilla) con el aviso
+      errorEntregar(e.message);
+      if (!$('#ent-escaner').hidden && !pararCamara) camara();
+      box.innerHTML = '';
+    }
+  }
+  function pintarRecibo() {
+    const r = entrega, ped = r.pedidos, n = ped.length;
+    const porCobrar = ped.reduce((s, p) => s + (p.cobro || 0), 0);
+    const nombre = escapeHTML(r.repartidor.nombre), corto = escapeHTML(r.repartidor.nombre.split(' ')[0]);
+    $('#ent-resultado').innerHTML = `
+      <div class="ent-rep">
+        <span class="ent-avatar" aria-hidden="true">${initials(r.repartidor.nombre)}</span>
+        <div><h2 class="sheet-title" id="entregar-title-2">${nombre}</h2>
+          <p class="ent-verif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>Código verificado</p></div>
+      </div>
+      ${n ? `
+      <div class="recibo">
+        <div class="recibo-cab">
+          <span class="isotipo recibo-iso" aria-hidden="true"></span>
+          <div><b>Entrega al repartidor</b><small>${escapeHTML(hoyTxt())}</small></div>
+          <span class="recibo-n"><b>${n}</b><small>${n === 1 ? 'pedido' : 'pedidos'}</small></span>
+        </div>
+        <ol class="recibo-lista">${ped.map((p, i) => `
+          <li><span class="recibo-i">${String(i + 1).padStart(2, '0')}</span>
+            <span class="recibo-dato"><b class="recibo-guia">${formatGuia(p.codigo)}</b><small>${escapeHTML(p.destinatario_nombre)}${p.localidad ? ' · ' + escapeHTML(p.localidad) : ''}</small></span>
+            <span class="recibo-cobro${p.cobro > 0 ? '' : ' pagado'}">${p.cobro > 0 ? money(p.cobro) : 'Pagado'}</span></li>`).join('')}
+        </ol>
+        <div class="recibo-total"><span>Total</span><span><b>${plural(n, 'pedido', 'pedidos')}</b>${porCobrar ? `<small>Cobra al cliente ${money(porCobrar)}</small>` : ''}</span></div>
+      </div>
+      <p class="ent-pase">Revisa los paquetes con calma: tienes ${r.pase_min || 20} minutos para confirmar, aunque el código del celular cambie.</p>
+      <button type="button" class="btn btn-primary btn-block sheet-action" data-action="confirmar-entregar">Entregar ${plural(n, 'pedido', 'pedidos')} a ${corto}</button>`
+      : `<p class="ent-vacio">${corto} no tiene pedidos tuyos por recoger ahora.</p>`}
+      <button type="button" class="btn btn-ghost btn-block ent-otra" data-action="ent-reescanear">Volver a escanear</button>`;
   }
   async function confirmarEntregar(btn) {
     btn.disabled = true;
     try {
-      const r = await store.entregarARepartidor(codigoLeido);
-      closeSheet(document.getElementById('sheet-entregar'));
-      toast(`${r.entregados} pedido${r.entregados === 1 ? '' : 's'} entregado${r.entregados === 1 ? '' : 's'} a ${r.repartidor.nombre.split(' ')[0]}`);
-    } catch (e) { btn.disabled = false; toast(e.message, 'error'); }
+      const r = await store.entregarARepartidor(pase, entrega.pedidos.map((p) => p.id));
+      const corto = escapeHTML(r.repartidor.nombre.split(' ')[0]);
+      $('#ent-resultado').innerHTML = `
+        <div class="ent-listo">
+          <span class="ent-listo-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+          <h2 class="sheet-title">¡Listo!</h2>
+          <p class="sheet-sub">${plural(r.entregados, 'pedido entregado', 'pedidos entregados')} a ${corto}. Ya van camino a la bodega.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" data-action="ent-reescanear">Escanear otro repartidor</button>
+        <button type="button" class="btn btn-ghost btn-block ent-otra" data-action="close-sheet">Cerrar</button>`;
+      pase = ''; entrega = null;
+      navigator.vibrate?.([30, 40, 30]);
+    } catch (e) {
+      btn.disabled = false; toast(e.message, 'error');
+      if (e.estado === 410) escanearDeNuevo();
+    }
   }
   on('abrir-entregar', abrirEntregar);
-  on('ent-camara', camara);
+  on('ent-manual', () => manual(true));
+  on('ent-reescanear', escanearDeNuevo);
   on('confirmar-entregar', (el) => confirmarEntregar(el));
   document.addEventListener('le:sheet-close', (e) => { if (e.detail?.id === 'sheet-entregar') cerrarCamara(); });
-  document.addEventListener('submit', (e) => { if (e.target.id === 'ent-form') { e.preventDefault(); const v = document.getElementById('ent-codigo').value; if (v.trim()) buscarRepartidor(v); } });
+  document.addEventListener('input', (e) => {
+    if (e.target.id !== 'ent-codigo') return;
+    const d = e.target.value.replace(/\D/g, '').slice(0, 6);
+    e.target.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d;
+    if (d.length === 6) buscarRepartidor({ codigo: d });   // con los 6 números busca solo
+  });
+  document.addEventListener('submit', (e) => {
+    if (e.target.id !== 'ent-form') return;
+    e.preventDefault();
+    const d = $('#ent-codigo').value.replace(/\D/g, '');
+    if (d.length === 6) buscarRepartidor({ codigo: d }); else errorEntregar('Escribe los 6 números que se ven debajo del código de barras');
+  });
+
+  // ---------- Preparar: separar los pedidos de cada repartidor mientras llega ----------
+  //  Los pedidos por recoger ya asignados se agrupan por repartidor: "Pedro viene por 12 pedidos: sepáralos".
+  //  El comercio marca cada uno al separarlo (se guarda en este celular). Si el admin pasa pedidos a otro
+  //  repartidor, sale un cartel con el cambio: "estos ahora se los entregas a Rosa".
+  const K_SEP = 'le-separados-v1', K_ASIG = 'le-asignacion-recoge-v1', K_CAMB = 'le-cambios-recoge-v1';
+  const leer = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* modo privado */ } };
+  let separarDe = null;
+
+  function revisarCambios(porRecoger) {
+    const antes = leer(K_ASIG, null), ahora = {}, cambios = leer(K_CAMB, []), sep = leer(K_SEP, {});
+    porRecoger.forEach((o) => { ahora[o.id] = o.repartidor_recoge_id ? [o.repartidor_recoge_id, o.repartidor_recoge] : null; });
+    if (antes) {
+      porRecoger.forEach((o) => {
+        const a = antes[o.id], b = ahora[o.id];
+        if (a && (!b || a[0] !== b[0])) {
+          cambios.push({ id: o.id, codigo: o.codigo, de: a[1], a: b ? b[1] : null, aId: b ? b[0] : null });
+          delete sep[o.id];   // lo separado para otro repartidor ya no cuenta
+        }
+      });
+    }
+    guardar(K_ASIG, ahora); guardar(K_SEP, sep);
+    // solo los cambios de pedidos que siguen por recoger
+    const vivos = cambios.filter((c) => ahora[c.id] !== undefined);
+    guardar(K_CAMB, vivos);
+    return vivos;
+  }
+
+  function renderPreparar(all) {
+    const box = $('#preparar'); if (!box || !store.real) return;
+    const porRecoger = all.filter((o) => o.estado === 'por_recoger');
+    const cambios = revisarCambios(porRecoger);
+    const sep = leer(K_SEP, {});
+    const grupos = new Map();
+    porRecoger.filter((o) => o.repartidor_recoge_id).forEach((o) => {
+      const g = grupos.get(o.repartidor_recoge_id) || { id: o.repartidor_recoge_id, nombre: o.repartidor_recoge, pedidos: [] };
+      g.pedidos.push(o); grupos.set(g.id, g);
+    });
+    const sinAsignar = porRecoger.filter((o) => !o.repartidor_recoge_id).length;
+    // cambios agrupados: de → a
+    const porPar = new Map();
+    cambios.forEach((c) => { const k = `${c.de}→${c.a || ''}`; const v = porPar.get(k) || { ...c, n: 0 }; v.n++; porPar.set(k, v); });
+    const carteles = [...porPar.values()].map((c) => `
+      <div class="cambio" role="alert">
+        <span class="cambio-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span>
+        <span class="cambio-txt"><b>Cambio: ${plural(c.n, 'pedido', 'pedidos')}</b>
+          <span>${c.a ? `Eran de ${escapeHTML(c.de)}. Ahora entrégaselos a <b>${escapeHTML(c.a)}</b>.` : `Eran de ${escapeHTML(c.de)} y quedaron sin repartidor: no se los entregues a nadie por ahora.`}</span></span>
+        <span class="cambio-acc">${c.aId ? `<button type="button" class="cambio-btn" data-action="ver-separar" data-rep="${c.aId}">Ver</button>` : ''}<button type="button" class="cambio-ok" data-action="cambio-ok">Entendido</button></span>
+      </div>`).join('');
+    const tarjetas = [...grupos.values()].sort((x, y) => y.pedidos.length - x.pedidos.length).map((g) => {
+      const n = g.pedidos.length, listos = g.pedidos.filter((o) => sep[o.id]).length, todo = listos === n;
+      return `
+      <button type="button" class="prep${todo ? ' listo' : ''}" data-action="ver-separar" data-rep="${g.id}">
+        <span class="prep-avatar" aria-hidden="true">${initials(g.nombre || '?')}</span>
+        <span class="prep-txt">
+          <span class="prep-kicker">${todo ? 'Todo separado' : 'Separa mientras llega'}</span>
+          <b>${escapeHTML(g.nombre || 'Repartidor')} viene por ${plural(n, 'pedido', 'pedidos')}</b>
+          <span class="prep-barra" aria-hidden="true"><i style="--p:${n ? listos / n : 0}"></i></span>
+          <small>${listos} de ${n} separado${n === 1 ? '' : 's'}</small>
+        </span>
+        <span class="prep-ir" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+      </button>`;
+    }).join('');
+    const html = carteles + tarjetas + (sinAsignar ? `<p class="prep-nota">${plural(sinAsignar, 'pedido aún no tiene', 'pedidos aún no tienen')} repartidor. Te avisamos aquí cuando se lo asignen.</p>` : '');
+    box.hidden = !html;
+    box.innerHTML = html ? `<div class="section-head"><h2 class="section-title">Para entregar</h2></div>${html}` : '';
+    if (separarDe && $('#sheet-separar').dataset.state === 'open') pintarSeparar();
+  }
+
+  function pintarSeparar() {
+    const ped = store.all().filter((o) => o.estado === 'por_recoger' && o.repartidor_recoge_id === separarDe).sort((a, b) => a.codigo.localeCompare(b.codigo));
+    const sep = leer(K_SEP, {});
+    const nombre = ped[0]?.repartidor_recoge || 'el repartidor';
+    const listos = ped.filter((o) => sep[o.id]).length;
+    $('#separar-cuerpo').innerHTML = ped.length ? `
+      <h2 class="sheet-title" id="separar-title">Separar para ${escapeHTML(nombre.split(' ')[0])}</h2>
+      <p class="sheet-sub">Busca cada paquete por su guía y tócalo cuando lo tengas aparte. Cuando ${escapeHTML(nombre.split(' ')[0])} llegue, escanea su código y entrégale todo con un toque.</p>
+      <div class="sep-progreso"><span class="prep-barra" aria-hidden="true"><i style="--p:${listos / ped.length}"></i></span><b>${listos}/${ped.length}</b></div>
+      <ul class="sep-lista" role="list">${ped.map((o) => `
+        <li><button type="button" class="sep-item" data-action="separar-uno" data-id="${o.id}" aria-pressed="${!!sep[o.id]}">
+          <span class="sep-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+          <span class="sep-dato"><b class="sep-guia">${formatGuia(o.codigo)}</b><small>${escapeHTML(o.nombre)}${o.localidad ? ' · ' + escapeHTML(o.localidad) : ''}</small></span>
+          <span class="sep-cobro">${o.cobro > 0 ? money(o.cobro) : 'Pagado'}</span>
+        </button></li>`).join('')}</ul>
+      <button type="button" class="btn btn-primary btn-block sheet-action" data-action="abrir-entregar">Ya llegó: escanear y entregar</button>`
+      : `<h2 class="sheet-title" id="separar-title">Nada por separar</h2><p class="sheet-sub">Este repartidor ya no tiene pedidos tuyos por recoger.</p>`;
+  }
+  on('ver-separar', (el) => { separarDe = el.dataset.rep; pintarSeparar(); openSheet('sheet-separar'); });
+  on('separar-uno', (el) => {
+    const sep = leer(K_SEP, {});
+    if (sep[el.dataset.id]) delete sep[el.dataset.id]; else sep[el.dataset.id] = 1;
+    guardar(K_SEP, sep); navigator.vibrate?.(15);
+    pintarSeparar(); renderPreparar(store.all());
+  });
+  on('cambio-ok', () => { guardar(K_CAMB, []); renderPreparar(store.all()); });
+  document.addEventListener('le:sheet-open', (e) => { if (e.detail?.id === 'sheet-entregar') closeSheet($('#sheet-separar')); });
 
   on('open-order', (el) => openOrder(el.dataset.id));
   on('delete-order', (el) => deleteOrder(el));

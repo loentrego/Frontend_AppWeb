@@ -15,31 +15,110 @@
     : COMERCIO);
   // Un pedido puede tener dos repartidores: el que recoge y el que entrega. Cada uno ve su parte.
   const meToca = (o) => (!REAL ? { recoger: true, entregar: true } : { recoger: !!o.me_toca_recoger, entregar: !!o.me_toca_entregar });
-  const mioRecoger = (o) => meToca(o).recoger && ['por_recoger', 'recogido'].includes(o.estado);
-  const mioEntregar = (o) => meToca(o).entregar && !FINALES.includes(o.estado) && !mioRecoger(o);
+  // ---------- Qué le toca a él con cada pedido (su parte del recorrido) ----------
+  //  recoger → llevar (a la bodega) → recibir (en bodega, lo que va a repartir) → repartir → devolver.
+  //  'esperar': lo va a repartir pero aún no llega a bodega. 'hecho': su parte ya terminó (p. ej. lo entregó en
+  //  bodega y lo reparte otro): sale de sus pendientes.
+  function tarea(o) {
+    const t = meToca(o);
+    if (t.recoger && o.estado === 'por_recoger') return 'recoger';
+    if (t.recoger && o.estado === 'recogido') return 'llevar';
+    if (t.entregar && o.estado === 'en_bodega') return 'recibir';
+    if (t.entregar && o.estado === 'en_reparto') return 'repartir';
+    if (t.entregar && o.estado === 'devolucion') return 'devolver';
+    if (t.entregar && ['por_recoger', 'recogido'].includes(o.estado)) return 'esperar';
+    return 'hecho';
+  }
+  const PASOS = [
+    { k: 'recoger', corto: 'Recoger' },
+    { k: 'llevar', corto: 'A bodega' },
+    { k: 'recibir', corto: 'Recibir' },
+    { k: 'repartir', corto: 'Repartir' },
+    { k: 'devolver', corto: 'Devolver' },
+  ];
+  const ACTIVAS = ['recoger', 'llevar', 'recibir', 'repartir', 'devolver'];
+  const mioRecoger = (o) => ['recoger', 'llevar'].includes(tarea(o));
 
-  // Filtros por fase
+  // Filtros: lo de ahora (el paso actual), todo lo pendiente y lo ya hecho
+  let filtro = 'ahora', pasoActual = null;
   const FILTROS = {
-    pendientes: (o) => !FINALES.includes(o.estado),
-    recoger: (o) => meToca(o).recoger && o.estado === 'por_recoger',
-    bodega: (o) => meToca(o).recoger && o.estado === 'recogido',
-    reparto: (o) => meToca(o).entregar && o.estado === 'en_reparto',
-    devoluciones: (o) => meToca(o).entregar && o.estado === 'devolucion',
-    completados: (o) => FINALES.includes(o.estado),
-    todos: () => true,
+    ahora: (o) => pasoActual && tarea(o) === pasoActual,
+    pendientes: (o) => ACTIVAS.includes(tarea(o)) || tarea(o) === 'esperar',
+    hechos: (o) => tarea(o) === 'hecho',
   };
   const VACIOS = {
-    pendientes: ['¡Ruta completada!', 'No tienes pedidos pendientes.'],
-    recoger: ['Nada por recoger', 'Cuando te asignen recogidas aparecerán aquí.'],
-    bodega: ['Nada para la bodega', 'Lo que recojas en los comercios aparece aquí hasta entregarlo en bodega.'],
-    reparto: ['Nada en reparto', 'Cuando la bodega te entregue tus pedidos aparecen aquí.'],
-    devoluciones: ['Sin devoluciones', 'Los pedidos que no se pudieron entregar aparecen aquí hasta devolverlos a la bodega.'],
-    completados: ['Aún sin completar', 'Tus entregas del día aparecerán aquí.'],
-    todos: ['Sin pedidos asignados', 'Cuando te asignen pedidos aparecerán aquí.'],
+    ahora: ['¡Ruta completada!', 'No tienes nada pendiente por ahora.'],
+    pendientes: ['Nada pendiente', 'Cuando te asignen pedidos aparecerán aquí.'],
+    hechos: ['Aún nada terminado', 'Lo que completes hoy aparece aquí.'],
   };
-  const FASE = { en_reparto: 0, devolucion: 1, por_recoger: 2, recogido: 3, en_bodega: 4 };
-  const ordenar = (list) => [...list].sort((a, b) =>
-    (FINALES.includes(a.estado) - FINALES.includes(b.estado)) || ((FASE[a.estado] ?? 9) - (FASE[b.estado] ?? 9)) || a.codigo.localeCompare(b.codigo));
+  const FASE = { repartir: 0, devolver: 1, recoger: 2, llevar: 3, recibir: 4, esperar: 5, hecho: 6 };
+  const ordenar = (list) => [...list].sort((a, b) => (FASE[tarea(a)] - FASE[tarea(b)]) || a.codigo.localeCompare(b.codigo));
+
+  // ---------- Guía del día: los pasos y qué hacer ahora ----------
+  function renderGuia(all) {
+    const el = $('#guia-rep'); if (!el) return;
+    const n = Object.fromEntries([...ACTIVAS, 'esperar', 'hecho'].map((k) => [k, all.filter((o) => tarea(o) === k)]));
+    // el primer paso con algo por hacer; si solo queda esperar, se espera
+    pasoActual = ACTIVAS.find((k) => n[k].length) || null;
+    const tuvo = (k) => all.some((o) => {
+      const t = meToca(o);
+      if (k === 'recoger' || k === 'llevar') return t.recoger;
+      if (k === 'devolver') return t.entregar && (o.reintentos > 0 || o.estado === 'devolucion');
+      return t.entregar;
+    });
+    const idx = pasoActual ? ACTIVAS.indexOf(pasoActual) : (n.esperar.length ? 2 : 99);
+    const pasos = PASOS.filter((p) => tuvo(p.k) || n[p.k].length);
+    const stepper = pasos.length ? `<ol class="guia-pasos">${pasos.map((p) => {
+      const i = ACTIVAS.indexOf(p.k), c = n[p.k].length;
+      const estado = (c && p.k === pasoActual) || (!pasoActual && p.k === 'recibir' && n.esperar.length) ? 'actual' : !c && i < idx ? 'hecho' : 'pendiente';
+      return `<li data-estado="${estado}"><span class="guia-bola">${estado === 'hecho' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>' : c || ''}</span><span class="guia-nombre">${p.corto}</span></li>`;
+    }).join('')}</ol>` : '';
+
+    const pl = (c, a, b) => `${c} ${c === 1 ? a : b}`;
+    let titulo = '', texto = '', extra = '', tono = 'info', codigo = true;
+    if (pasoActual === 'recoger') {
+      const porCom = new Map();
+      n.recoger.forEach((o) => { const c = comercioDe(o); const g = porCom.get(c.nombre) || { ...c, n: 0 }; g.n++; porCom.set(c.nombre, g); });
+      const coms = [...porCom.values()];
+      titulo = coms.length === 1 ? `Recoge ${pl(n.recoger.length, 'pedido', 'pedidos')} en ${escapeHTML(coms[0].nombre)}` : `Recoge ${pl(n.recoger.length, 'pedido', 'pedidos')} en ${coms.length} comercios`;
+      texto = 'Al llegar, muestra tu código: el comercio lo escanea y te entrega todo con un toque.';
+      extra = `<ul class="guia-coms">${coms.map((c) => `<li><span><b>${escapeHTML(c.nombre)}</b><small>${escapeHTML(c.direccion || '')}</small></span><span class="guia-n">${c.n}</span>
+        <a class="guia-mini" href="${mapsUrl(c)}" target="_blank" rel="noopener" aria-label="Cómo llegar a ${escapeHTML(c.nombre)}">${icon.map}</a>${c.telefono ? `<a class="guia-mini" href="tel:+57${c.telefono}" aria-label="Llamar a ${escapeHTML(c.nombre)}">${icon.phone}</a>` : ''}</li>`).join('')}</ul>`;
+    } else if (pasoActual === 'llevar') {
+      titulo = `Lleva ${pl(n.llevar.length, 'pedido', 'pedidos')} a la bodega`;
+      texto = 'En la bodega muestra tu código: los reciben todos con un toque y salen de tu lista.';
+    } else if (pasoActual === 'recibir') {
+      const faltan = n.esperar.length;
+      titulo = faltan ? `${n.recibir.length} de ${n.recibir.length + faltan} pedidos tuyos ya están en bodega` : `Tus ${pl(n.recibir.length, 'pedido ya está', 'pedidos ya están')} en bodega`;
+      texto = faltan ? 'Puedes recibir los que ya llegaron o esperar a que lleguen todos. Muestra tu código en la bodega.' : 'Acércate a la bodega y muestra tu código para recibirlos.';
+      tono = faltan ? 'info' : 'listo';
+    } else if (pasoActual === 'repartir') {
+      titulo = `Entrega ${pl(n.repartir.length, 'pedido', 'pedidos')}`;
+      texto = 'Abre cada pedido: llama, mira cómo llegar y desliza para marcarlo entregado. Si no se puede, marca la novedad.';
+      codigo = false; tono = 'listo';
+    } else if (pasoActual === 'devolver') {
+      titulo = `Devuelve ${pl(n.devolver.length, 'pedido', 'pedidos')} en la bodega`;
+      texto = 'No se pudieron entregar: llévalos hoy a la bodega y muestra tu código. Si el cliente aparece, entrégalo desde el pedido.';
+      tono = 'alerta';
+    } else if (n.esperar.length) {
+      titulo = 'Espera tus pedidos';
+      texto = `${pl(n.esperar.length, 'pedido tuyo aún no llega', 'pedidos tuyos aún no llegan')} a la bodega. Te avisamos aquí cuando estén listos.`;
+      tono = 'espera';
+    } else if (all.length) {
+      titulo = '¡Ruta completada!'; texto = 'No tienes nada pendiente. Buen trabajo.'; codigo = false; tono = 'listo';
+    } else {
+      titulo = 'Sin pedidos por ahora'; texto = 'Cuando te asignen recogidas o entregas aparecen aquí, paso a paso.'; codigo = false; tono = 'espera';
+    }
+    el.dataset.tono = tono;
+    el.innerHTML = `${stepper}
+      <div class="guia-ahora">
+        <span class="guia-kicker">${pasoActual || n.esperar.length ? 'Ahora' : 'Hoy'}</span>
+        <h2 class="guia-titulo">${titulo}</h2>
+        <p class="guia-texto">${texto}</p>
+        ${extra}
+        ${codigo ? `<button type="button" class="guia-codigo" data-action="ver-carnet">${icon.barras}<span><b>Mostrar mi código</b><small>lo escanean y listo</small></span></button>` : ''}
+      </div>`;
+  }
 
   const icon = {
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>',
@@ -48,7 +127,6 @@
     barras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>',
   };
 
-  let filtro = 'pendientes';
   let currentId = null;
 
   // ---------- Encabezado ----------
@@ -65,35 +143,9 @@
     $$('[data-money]').forEach((el) => { el.textContent = money(v[el.dataset.money]); });
   }
 
-  // ---------- Aviso del momento: qué hacer ahora ----------
-  function renderAviso(all) {
-    const el = $('#aviso-rep'); if (!el) return;
-    const porEntregar = all.filter((o) => meToca(o).entregar && ['por_recoger', 'recogido', 'en_bodega'].includes(o.estado));
-    const listos = porEntregar.filter((o) => o.estado === 'en_bodega').length;
-    const recoger = all.filter(FILTROS.recoger).length, aBodega = all.filter(FILTROS.bodega).length, dev = all.filter(FILTROS.devoluciones).length;
-    let html = '';
-    if (porEntregar.length && listos === porEntregar.length) {
-      html = `<b>Tus ${listos} pedido${listos === 1 ? '' : 's'} de hoy ya están en bodega.</b><span>Acércate y muestra tu código para recibirlos.</span>`;
-      el.dataset.tono = 'listo';
-    } else if (recoger) {
-      html = `<b>Tienes ${recoger} recogida${recoger === 1 ? '' : 's'}.</b><span>En cada comercio muestra tu código: ellos confirman la entrega.</span>`;
-      el.dataset.tono = 'info';
-    } else if (aBodega) {
-      html = `<b>Llevas ${aBodega} pedido${aBodega === 1 ? '' : 's'} para la bodega.</b><span>Allá muestran tu código y los reciben con un toque.</span>`;
-      el.dataset.tono = 'info';
-    } else if (dev) {
-      html = `<b>Tienes ${dev} devolución${dev === 1 ? '' : 'es'}.</b><span>Entrégalas hoy en la bodega mostrando tu código.</span>`;
-      el.dataset.tono = 'alerta';
-    } else if (porEntregar.length) {
-      html = `<b>${listos} de ${porEntregar.length} pedidos tuyos ya están en bodega.</b><span>Te avisamos aquí cuando lleguen todos.</span>`;
-      el.dataset.tono = 'espera';
-    }
-    el.hidden = !html;
-    el.innerHTML = html ? `<span class="aviso-txt">${html}</span><button type="button" class="aviso-btn" data-action="ver-carnet">${icon.barras}Mi código</button>` : '';
-  }
-
   // ---------- Lista de pedidos ----------
   function pista(o) {
+    if (tarea(o) === 'hecho' && meToca(o).recoger && !meToca(o).entregar && !FINALES.includes(o.estado)) return 'Entregado en bodega · tu parte terminó';
     if (o.estado === 'entregado') return 'Entregado';
     if (FINALES.includes(o.estado)) return ESTADOS[o.estado]?.label || '';
     if (o.estado === 'por_recoger') return meToca(o).recoger ? `Recoger en ${comercioDe(o).nombre}` : `Lo recoge ${o.repartidor_recoge || 'otro repartidor'}`;
@@ -124,9 +176,12 @@
   function render({ animate = false } = {}) {
     const all = REAL ? store.all() : store.all().filter((o) => (o.repartidor || 'r1') === 'r1');
     renderHero(all);
-    renderAviso(all);
+    renderGuia(all);
     const counts = Object.fromEntries(Object.keys(FILTROS).map((k) => [k, all.filter(FILTROS[k]).length]));
     $$('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
+    const nomAhora = { recoger: 'Recoger', llevar: 'A bodega', recibir: 'Recibir', repartir: 'Repartir', devolver: 'Devolver' }[pasoActual];
+    const chipAhora = $('[data-filter="ahora"] .chip-txt'); if (chipAhora) chipAhora.textContent = nomAhora ? `Ahora · ${nomAhora}` : 'Ahora';
+    $('#jobs-title').textContent = filtro === 'ahora' && nomAhora ? 'Pedidos de este paso' : filtro === 'hechos' ? 'Hechos hoy' : 'Mis pedidos';
     const list = $('#job-list');
     const visibles = ordenar(all.filter(FILTROS[filtro]));
     list.innerHTML = visibles.map(jobHTML).join('');
@@ -235,13 +290,13 @@
     openSheet('sheet-fail');
   }
 
-  // ---------- Mi código (carnet): cédula + 6 dígitos que cambian cada 30 s ----------
+  // ---------- Mi código (carnet): 6 dígitos que cambian cada 30 s (sin la cédula: es un dato privado) ----------
   let carnet = null, carnetTimer = 0, ultimo = '';
   async function verCarnet() {
     closeSheet($('#sheet-job'));
     openSheet('sheet-carnet');
     if (!carnet) {
-      try { carnet = REAL ? await store.carnet() : { nombre: 'Repartidor de prueba', documento: '1010101010', secreto: '3132333435363738393031323334353637383930' }; }
+      try { carnet = REAL ? await store.carnet() : { nombre: 'Repartidor de prueba', secreto: '3132333435363738393031323334353637383930' }; }
       catch (e) { $('#carnet-cuerpo').innerHTML = `<p class="sheet-sub">${escapeHTML(e.message)}</p>`; return; }
     }
     pintarCarnet();
@@ -256,12 +311,12 @@
       ultimo = cod;
       $('#carnet-cuerpo').innerHTML = `
         <div class="carnet">
-          <div class="carnet-cab"><span class="isotipo carnet-iso" aria-hidden="true"></span><div><b>${escapeHTML(carnet.nombre)}</b><small>Repartidor · C.C. ${Number(carnet.documento).toLocaleString('es-CO')}</small></div></div>
-          <div class="carnet-barras">${barras(carnet.documento + cod, { alto: 90, modulo: 3 })}</div>
-          <p class="carnet-num"><span>${carnet.documento}</span><b>${cod.slice(0, 3)} ${cod.slice(3)}</b></p>
+          <div class="carnet-cab"><span class="isotipo carnet-iso" aria-hidden="true"></span><div><b>${escapeHTML(carnet.nombre)}</b><small>Repartidor · LoEntrego</small></div></div>
+          <div class="carnet-barras">${barras(cod, { alto: 90, modulo: 4, margen: 40 })}</div>
+          <p class="carnet-num"><b>${cod.slice(0, 3)} ${cod.slice(3)}</b></p>
           <div class="carnet-tiempo"><i style="--p:1"></i><span><b>${seg}</b> s</span></div>
         </div>
-        <p class="sheet-sub carnet-ayuda">Muéstralo en el comercio y en la bodega: lo escanean y confirman con un toque. Si no lo pueden escanear, que escriban tu cédula y el código de 6 dígitos. Cambia cada ${PASO} segundos.</p>`;
+        <p class="sheet-sub carnet-ayuda">Muéstralo en el comercio y en la bodega: lo escanean y confirman con un toque. Si no lo pueden escanear, que escriban los 6 números. Cambia cada ${PASO} segundos.</p>`;
     }
     const t = $('.carnet-tiempo'); if (t) { t.querySelector('b').textContent = seg; t.querySelector('i').style.setProperty('--p', seg / PASO); }
   }

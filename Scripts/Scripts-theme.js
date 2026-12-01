@@ -4,6 +4,14 @@
 (() => {
   'use strict';
 
+  // ¿Celular (o la app instalada) o computador? En computador la misma app se arma para pantalla grande.
+  try {
+    const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const celular = navigator.userAgentData ? navigator.userAgentData.mobile : /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(navigator.userAgent);
+    const tactil = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+    document.documentElement.dataset.disp = instalada || celular || tactil ? 'movil' : 'escritorio';
+  } catch { document.documentElement.dataset.disp = 'movil'; }
+
   const KEY = 'loentrego-theme';           // 'light' | 'dark' | 'auto'
   const VALID = ['light', 'dark', 'auto'];
   const media = window.matchMedia('(prefers-color-scheme: dark)');

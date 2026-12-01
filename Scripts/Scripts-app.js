@@ -138,8 +138,9 @@
     async cotizar(direccion, municipio) { return apiPedir('POST', '/api/comercio/cotizar', { direccion, municipio }); },
     async cancelar(id) { return poner(await apiPedir('POST', `/api/comercio/pedidos/${id}/cancelar`)); },
     // Entregar al repartidor: ver a quién y cuántos, y confirmar con un toque
-    async verRepartidor(codigo) { return apiPedir('GET', `/api/comercio/repartidor?codigo=${encodeURIComponent(codigo)}`); },
-    async entregarARepartidor(codigo) { const r = await apiPedir('POST', '/api/comercio/entregar', { codigo }); await cargar(); return r; },
+    // codigo: los 6 números que se escanean; pase: lo que devuelve la verificación (20 min para confirmar con calma)
+    async verRepartidor({ codigo, pase }) { return apiPedir('GET', `/api/comercio/repartidor?${pase ? 'pase=' + encodeURIComponent(pase) : 'codigo=' + encodeURIComponent(codigo)}`); },
+    async entregarARepartidor(pase, ids) { const r = await apiPedir('POST', '/api/comercio/entregar', { pase, ids }); await cargar(); return r; },
     async carnet() { return apiPedir('GET', '/api/repartidor/carnet'); },
     // Repartidor
     async cambiarEstado(id, estado, extra = {}) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/estado`, { estado, ...extra })); },

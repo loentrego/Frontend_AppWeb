@@ -29,7 +29,9 @@
     if (/^\d+$/.test(t)) {   // juego C; si son impares, el primer dígito va en B
       const s = [];
       let i = 0;
-      if (t.length % 2) { s.push(104, t.charCodeAt(0) - 32, 99); i = 1; } else s.push(105);
+      // Siempre empieza en B (uno o dos dígitos) y pasa a C: el lector de los navegadores (ZXing) lee mal el inicio en C
+      const enB = t.length % 2 ? 1 : 2;
+      s.push(104); for (; i < enB; i++) s.push(t.charCodeAt(i) - 32); s.push(99);
       for (; i < t.length; i += 2) s.push(Number(t.slice(i, i + 2)));
       return s;
     }

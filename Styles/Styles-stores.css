@@ -94,3 +94,104 @@
 .order-summary div { display: flex; justify-content: space-between; gap: var(--space-sm); }
 .order-summary b { color: var(--text-primary); font-weight: 600; }
 .order-summary strong { color: var(--text-primary); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+
+/* =====================================================================
+   Entregar al repartidor: escanear → revisar (recibo) → listo
+   ===================================================================== */
+.ent-paso[hidden] { display: none; }
+.ent-error { margin: 0 0 var(--space-sm); padding: 10px 12px; border-radius: 12px; background: var(--danger-dim); color: var(--danger); font-size: var(--fs-sm); font-weight: 600; }
+.ent-error[hidden] { display: none; }
+.ent-form { display: grid; gap: var(--space-xs); margin-top: var(--space-sm); }
+.ent-form[hidden] { display: none; }
+.ent-fila { display: flex; gap: var(--space-xs); }
+.ent-digitos { flex: 1; min-width: 0; text-align: center; font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; letter-spacing: .18em; font-variant-numeric: tabular-nums; padding-block: 12px; }
+.ent-fila .btn { flex: none; }
+.ent-rep { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-xs) 0 var(--space-md); padding-right: 44px; }
+.ent-rep .sheet-title { margin: 0; padding: 0; }
+.ent-avatar, .prep-avatar { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(150deg, var(--brand-azul), var(--brand-azul-oscuro)); color: #fff; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; }
+.ent-verif { display: inline-flex; align-items: center; gap: 5px; margin-top: 2px; font-size: var(--fs-sm); font-weight: 700; color: #3D8B1F; }
+:root[data-theme="dark"] .ent-verif { color: var(--accent); }
+.ent-verif svg { width: 15px; height: 15px; }
+.ent-pase { margin: var(--space-sm) 2px 0; font-size: var(--fs-xs); color: var(--text-secondary); }
+.ent-vacio { padding: var(--space-md); border-radius: 16px; border: 1.5px dashed var(--border-strong); color: var(--text-secondary); text-align: center; }
+.ent-otra { margin-top: var(--space-xs); }
+.ent-listo { display: grid; justify-items: center; text-align: center; padding: var(--space-lg) 0 var(--space-md); }
+.ent-listo .sheet-title { padding: 0; }
+.ent-listo-check { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: var(--space-sm); border-radius: 50%; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 22%, transparent); animation: listo-pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+.ent-listo-check svg { width: 38px; height: 38px; }
+@keyframes listo-pop { from { transform: scale(.4); opacity: 0; } }
+
+/* Recibo (tipo factura) */
+.recibo { --papel: #FFFFFF; --tinta: #17104A; --suave: #6A6596; position: relative; padding: 18px 18px 26px; border-radius: 18px 18px 0 0; background: var(--papel); color: var(--tinta);
+  box-shadow: 0 18px 36px -22px rgba(18, 9, 46, .45); border: 1px solid #E4E0F5; border-bottom: 0;
+  -webkit-mask: radial-gradient(9px at 50% calc(100% + 1px), #0000 98%, #000) 50% / 22px 100% repeat-x; mask: radial-gradient(9px at 50% calc(100% + 1px), #0000 98%, #000) 50% / 22px 100% repeat-x;
+  -webkit-mask-composite: source-over; }
+.recibo::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 18px 18px 0 0; background: linear-gradient(90deg, var(--brand-azul), var(--brand-lima)); }
+:root[data-theme="dark"] .recibo { --papel: #F4F2FF; border-color: transparent; }
+.recibo-cab { display: flex; align-items: center; gap: 10px; padding: 6px 0 14px; border-bottom: 2px dashed #DDD8F0; }
+.recibo-iso { width: 30px; flex: none; --isotipo-color: var(--brand-azul); }
+.recibo-cab > div { flex: 1; min-width: 0; }
+.recibo-cab b { display: block; font-family: var(--font-display); font-size: 1rem; }
+.recibo-cab small { display: block; font-size: var(--fs-2xs); color: var(--suave); }
+.recibo-cab small::first-letter { text-transform: uppercase; }
+.recibo-n { display: grid; justify-items: center; padding: 6px 12px; border-radius: 12px; background: var(--brand-lima); color: var(--brand-lima-ink); line-height: 1; }
+.recibo-n b { font-family: var(--font-display); font-size: 1.5rem; }
+.recibo-n small { font-size: .625rem; font-weight: 700; color: inherit; text-transform: uppercase; letter-spacing: .04em; }
+.recibo-lista { list-style: none; margin: 0; padding: 4px 0; max-height: min(44vh, 380px); overflow-y: auto; }
+.recibo-lista li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #EEEBF8; }
+.recibo-lista li:last-child { border-bottom: 0; }
+.recibo-i { font-family: var(--font-display); font-size: var(--fs-2xs); font-weight: 700; color: #A9A4CB; font-variant-numeric: tabular-nums; }
+.recibo-dato { min-width: 0; }
+.recibo-guia { display: block; font-family: var(--font-display); font-size: 1rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.recibo-dato small { display: block; font-size: var(--fs-xs); color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recibo-cobro { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.recibo-cobro.pagado { padding: 2px 8px; border-radius: 99px; background: #EEF7D6; color: #4C6A0A; font-size: var(--fs-2xs); }
+.recibo-total { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; padding-top: 12px; border-top: 2px dashed #DDD8F0; }
+.recibo-total > span:first-child { font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.recibo-total > span:last-child { text-align: right; }
+.recibo-total b { display: block; font-family: var(--font-display); font-size: 1.125rem; }
+.recibo-total small { display: block; font-size: var(--fs-xs); color: var(--suave); }
+
+/* =====================================================================
+   Para entregar: separar por repartidor (estilo lista de compras) y carteles de cambio
+   ===================================================================== */
+.preparar { display: flex; flex-direction: column; gap: var(--space-sm); }
+.preparar[hidden] { display: none; }
+.prep { display: flex; align-items: center; gap: var(--space-sm); width: 100%; padding: 14px; border-radius: var(--radius-lg); text-align: left;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand-lima) 22%, var(--bg-surface)), var(--bg-surface) 60%); border: 1px solid color-mix(in srgb, var(--brand-lima) 55%, var(--border-subtle));
+  box-shadow: var(--shadow-card); transition: transform var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.prep:hover { transform: translateY(-1px); box-shadow: var(--shadow-raised); }
+.prep.listo { background: var(--bg-surface); border-color: var(--border-subtle); }
+.prep-txt { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.prep-kicker { font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #4C6A0A; }
+:root[data-theme="dark"] .prep-kicker { color: var(--accent); }
+.prep-txt b { font-family: var(--font-display); font-size: var(--fs-md); line-height: 1.25; }
+.prep-txt small { font-size: var(--fs-xs); color: var(--text-secondary); }
+.prep-barra { display: block; height: 6px; border-radius: 9px; background: var(--bg-subtle); overflow: hidden; }
+.prep-barra i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); border-radius: inherit; background: var(--brand-lima); transition: width .3s var(--ease); }
+.prep-ir svg { width: 22px; height: 22px; color: var(--text-secondary); }
+.prep-nota { margin: 0; padding: 0 4px; font-size: var(--fs-xs); color: var(--text-secondary); }
+.cambio { display: flex; align-items: center; gap: var(--space-sm); padding: 12px 14px; border-radius: var(--radius-lg); background: #FFF4D6; border: 1px solid #F5D27A; color: #4A3500; }
+:root[data-theme="dark"] .cambio { background: #3A2E0A; border-color: #7A5E12; color: #FFE7A6; }
+.cambio-ico { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px; background: #FFB547; color: #3A2400; }
+.cambio-ico svg { width: 20px; height: 20px; }
+.cambio-txt { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: var(--fs-sm); }
+.cambio-txt > span { font-size: var(--fs-xs); line-height: 1.4; }
+.cambio-acc { display: flex; flex-direction: column; gap: 6px; }
+.cambio-btn, .cambio-ok { padding: 7px 12px; border-radius: 10px; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
+.cambio-btn { background: #3A2400; color: #FFE7A6; }
+.cambio-ok { background: rgba(58, 36, 0, .1); color: inherit; }
+.sep-progreso { display: flex; align-items: center; gap: 10px; margin-bottom: var(--space-sm); }
+.sep-progreso .prep-barra { flex: 1; height: 8px; }
+.sep-progreso b { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.sep-lista { list-style: none; display: grid; gap: 8px; }
+.sep-item { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; text-align: left; background: var(--bg-surface); border: 1.5px solid var(--border-subtle); transition: background var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease); }
+.sep-check { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; border: 2px solid var(--border-strong); color: transparent; transition: all var(--dur-fast) var(--ease); }
+.sep-check svg { width: 18px; height: 18px; }
+.sep-item[aria-pressed="true"] { background: color-mix(in srgb, var(--brand-lima) 16%, var(--bg-surface)); border-color: color-mix(in srgb, var(--brand-lima) 70%, transparent); }
+.sep-item[aria-pressed="true"] .sep-check { background: var(--brand-lima); border-color: var(--brand-lima); color: var(--brand-lima-ink); }
+.sep-item[aria-pressed="true"] .sep-guia { text-decoration: line-through; text-decoration-thickness: 2px; opacity: .6; }
+.sep-dato { min-width: 0; }
+.sep-guia { display: block; font-family: var(--font-display); font-size: 1.0625rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.sep-dato small { display: block; font-size: var(--fs-xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sep-cobro { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); }

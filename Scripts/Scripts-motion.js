@@ -116,7 +116,12 @@
       const target = parseInt(raw.replace(/\D/g, ''), 10) || 0;
       const fmt = raw.trim().startsWith('$') ? (v) => '$' + Math.round(v).toLocaleString('es-CO') : (v) => Math.round(v);
       const o = { v: 0 };
-      gsap.to(o, { v: target, duration: K.contadores, ease: 'power2.out', delay, onUpdate: () => { el.textContent = fmt(o.v); } });
+      // si la app pone otro valor mientras cuenta (llegaron los pedidos de la API), se deja ese y se para
+      let escrito = null;
+      const tw = gsap.to(o, { v: target, duration: K.contadores, ease: 'power2.out', delay, onUpdate: () => {
+        if (escrito !== null && el.textContent !== escrito) { tw.kill(); return; }
+        el.textContent = fmt(o.v); escrito = el.textContent;
+      } });
     });
   }
 
