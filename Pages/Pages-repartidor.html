@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261201e">
-<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261201c">
+<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261204a">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -57,6 +57,8 @@
       </div>
 
       <button type="button" class="carnet-btn" data-action="ver-carnet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg><span><b>Mi código</b><small>Muéstralo en el comercio y en la bodega</small></span></button>
+      <!-- Solo en la fase de entrega (sin recogidas pendientes): escanea las guías en bodega y se las toma -->
+      <button type="button" class="carnet-btn escanear-btn" id="btn-escanear" data-action="abrir-escaner" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg><span><b>Escanear pedidos</b><small>En bodega: escanea la guía de cada paquete que vas a entregar</small></span></button>
     </section>
 
     <div class="app-panel">
@@ -141,6 +143,29 @@
     </section>
   </div>
 
+  <!-- ============ HOJA: ESCANEAR PEDIDOS (fase de entrega) ============ -->
+  <div class="sheet-overlay" id="sheet-escaner" data-state="closed" data-action="close-sheet-bg">
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="esc-title" tabindex="-1">
+      <span class="sheet-handle" aria-hidden="true"></span>
+      <button type="button" class="icon-btn sheet-close" data-action="close-sheet" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <h2 class="sheet-title" id="esc-title">Escanear pedidos</h2>
+      <p class="sheet-sub">Apunta la cámara al código de barras de la guía de cada paquete. Quedan a tu nombre y los entregas en el orden en que los escanees.</p>
+      <div class="escaner" id="esc-camara"><video muted playsinline></video><span class="escaner-marco" aria-hidden="true"></span></div>
+      <p class="esc-error" id="esc-error" role="alert" hidden></p>
+      <form id="esc-form" class="esc-form" novalidate>
+        <label class="field-label" for="esc-guia">¿No se puede escanear? Escribe la guía (10 números)</label>
+        <div class="esc-fila">
+          <input class="field-input esc-digitos" id="esc-guia" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="100 000 0008">
+          <button type="submit" class="btn btn-ghost">Agregar</button>
+        </div>
+      </form>
+      <ol class="esc-lista" id="esc-lista" aria-live="polite"></ol>
+      <button type="button" class="btn btn-primary btn-block sheet-action" id="esc-listo" data-action="esc-listo" disabled>Empezar a entregar</button>
+    </section>
+  </div>
+
   <!-- ============ HOJA: MI CUENTA ============ -->
   <div class="sheet-overlay" id="sheet-account" data-state="closed" data-action="close-sheet-bg">
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="account-name" tabindex="-1">
@@ -179,9 +204,11 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261201c"></script>
+<script src="../Scripts/Scripts-app.js?v=20261204a"></script>
 <script src="../Scripts/carnet.js?v=20261201c"></script>
-<script src="../Scripts/Scripts-repartidor.js?v=20261201c"></script>
+<script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
+<script src="../Scripts/escaner.js?v=20261204a"></script>
+<script src="../Scripts/Scripts-repartidor.js?v=20261204a"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

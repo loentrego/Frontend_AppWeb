@@ -145,6 +145,8 @@
     // Repartidor
     async cambiarEstado(id, estado, extra = {}) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/estado`, { estado, ...extra })); },
     async novedad(id, motivo, nota) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/novedad`, { motivo, nota })); },
+    // Fase de entrega: escanea la guía del paquete en bodega y queda a su nombre, en reparto (en el orden de escaneo)
+    async tomar(codigo) { return REAL ? poner(await apiPedir('POST', '/api/repartidor/tomar', { codigo })) : this.tomarPrueba(codigo); },
     all() {
       if (REAL) return CACHE.slice();
       try {
@@ -179,6 +181,14 @@
       Object.assign(o, extra);
       this.save(list);
       return o;
+    },
+    // Modo prueba: lo mismo que la API, con los pedidos del navegador
+    tomarPrueba(codigo) {
+      const o = this.all().find((x) => x.codigo === codigo);
+      if (!o) throw new Error('No hay un pedido con esa guía');
+      if (o.estado === 'en_reparto') throw new Error('Ese pedido ya está en tu ruta');
+      if (o.estado !== 'en_bodega') throw new Error('Ese pedido no está en bodega');
+      return this.setEstado(o.id, 'en_reparto', { repartidor: 'r1', entrega_asignado_en: new Date().toISOString() });
     },
     remove(id) { this.save(this.all().filter((o) => o.id !== id)); },
     reset() {

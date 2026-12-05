@@ -239,3 +239,44 @@
 @media (max-width: 380px) { .guia-nombre { font-size: .625rem; } .guia-titulo { font-size: 1.2rem; } }
 .carnet-num { justify-content: center; }
 .carnet-num b { font-size: 2.25rem; letter-spacing: .14em; }
+
+/* ============ ESCANEAR PEDIDOS (fase de entrega) ============ */
+.escanear-btn { margin-top: var(--space-sm); }
+.escanear-btn[hidden] { display: none; }
+.esc-error { margin: 0 0 var(--space-sm); padding: 10px 12px; border-radius: 12px; background: var(--danger-dim); color: var(--danger); font-size: var(--fs-sm); font-weight: 600; }
+.esc-error[hidden] { display: none; }
+.esc-form { display: grid; gap: var(--space-xs); margin-top: var(--space-xs); }
+.esc-fila { display: flex; gap: var(--space-xs); }
+.esc-fila .btn { flex: none; }
+.esc-digitos { flex: 1; min-width: 0; text-align: center; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.esc-lista { list-style: none; display: grid; gap: 6px; margin: var(--space-sm) 0 0; padding: 0; max-height: 34vh; overflow-y: auto; }
+.esc-lista:empty { display: none; }
+.esc-lista li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--bg-subtle); animation: esc-entra .3s var(--ease); }
+.esc-lista li > span:last-child { min-width: 0; }
+.esc-lista b { display: block; font-size: var(--fs-sm); }
+.esc-lista small { display: block; font-size: var(--fs-2xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.esc-n { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9px; background: var(--brand-lima); color: var(--brand-lima-ink); font-family: var(--font-display); font-weight: 800; }
+@keyframes esc-entra { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .esc-lista li { animation: none; } }
+
+/* ============ RUTA: UN PEDIDO A LA VEZ ============ */
+.ruta { display: grid; gap: var(--space-sm); }
+.ruta-top { display: flex; align-items: center; gap: var(--space-sm); }
+.ruta-top .guia-kicker { color: var(--text-primary); white-space: nowrap; }
+.ruta-barra { flex: 1; height: 6px; border-radius: 99px; background: var(--bg-subtle); overflow: hidden; }
+.ruta-barra i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(var(--p, 0)); background: var(--brand-lima); border-radius: inherit; transition: transform .5s var(--ease); }
+.ruta-card { display: grid; gap: var(--space-sm); padding: var(--space-md); border-radius: 20px; background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-card); }
+.ruta-cab { display: flex; align-items: center; gap: 8px; }
+.ruta-cab .ticket-code { margin-left: 0; color: var(--text-secondary); }
+.ruta-num { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(150deg, #2F7A2A, #1E5520); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; }
+.ruta-nombre { margin: 0; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.02em; }
+.ruta-dir { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.ruta-nota { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--bg-subtle); font-size: var(--fs-sm); color: var(--text-secondary); }
+.ruta-cobro { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
+.ruta-cobro strong { font-family: var(--font-display); font-size: 1.375rem; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.ruta-card .quick-actions { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.ruta-card .fail-btn { margin-top: 0; }
+.ruta-sig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; padding: 0 4px; font-size: var(--fs-sm); color: var(--text-secondary); }
+.ruta-sig span { font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.ruta-sig b { color: var(--text-primary); }
+.ruta-mas { margin-top: 0; }

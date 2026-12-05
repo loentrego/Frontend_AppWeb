@@ -4,6 +4,9 @@
 // Cadena de custodia: el repartidor no cambia los pasos de recogida y bodega; los confirma quien recibe
 // escaneando SU CÓDIGO (comercio y bodega). Él solo marca, en reparto: entregado o no se pudo
 // (novedad → devolución con un reintento). Si el cliente aparece después, lo entrega desde la devolución.
+//
+// Fase de entrega: cuando ya no tiene recogidas pendientes aparece "Escanear pedidos". En bodega escanea la guía de
+// cada paquete: queda a su nombre y en reparto. Luego los entrega UNO POR UNO, en el orden en que los escaneó.
 (() => {
   'use strict';
   const { $, $$, ZONAS, ESTADOS, FINALES, MOTIVOS, REAL, money, formatPhone, escapeHTML, mapsUrl, formatGuia,
@@ -38,6 +41,11 @@
   ];
   const ACTIVAS = ['recoger', 'llevar', 'recibir', 'repartir', 'devolver'];
   const mioRecoger = (o) => ['recoger', 'llevar'].includes(tarea(o));
+  // Fase de entrega: sin recogidas pendientes (nada por recoger ni por llevar a bodega). Solo ahí puede escanear.
+  const faseEntrega = (all) => !all.some(mioRecoger);
+  // Su ruta: lo que tiene en reparto, en el orden en que lo escaneó
+  const hora0 = (o) => (o.entrega_asignado_en ? Date.parse(o.entrega_asignado_en) : Infinity);
+  const ruta = (all) => all.filter((o) => tarea(o) === 'repartir').sort((a, b) => (hora0(a) - hora0(b)) || a.codigo.localeCompare(b.codigo));
 
   // Filtros: lo de ahora (el paso actual), todo lo pendiente y lo ya hecho
   let filtro = 'ahora', pasoActual = null;
@@ -52,14 +60,15 @@
     hechos: ['Aún nada terminado', 'Lo que completes hoy aparece aquí.'],
   };
   const FASE = { repartir: 0, devolver: 1, recoger: 2, llevar: 3, recibir: 4, esperar: 5, hecho: 6 };
-  const ordenar = (list) => [...list].sort((a, b) => (FASE[tarea(a)] - FASE[tarea(b)]) || a.codigo.localeCompare(b.codigo));
+  const ordenar = (list) => [...list].sort((a, b) => (FASE[tarea(a)] - FASE[tarea(b)]) || (tarea(a) === 'repartir' ? hora0(a) - hora0(b) : 0) || a.codigo.localeCompare(b.codigo));
 
   // ---------- Guía del día: los pasos y qué hacer ahora ----------
   function renderGuia(all) {
     const el = $('#guia-rep'); if (!el) return;
     const n = Object.fromEntries([...ACTIVAS, 'esperar', 'hecho'].map((k) => [k, all.filter((o) => tarea(o) === k)]));
     // el primer paso con algo por hacer; si solo queda esperar, se espera
-    pasoActual = ACTIVAS.find((k) => n[k].length) || null;
+    // con pedidos en la mano, la ruta va primero (recoger y llevar siguen antes: hasta no terminarlos no hay entregas)
+    pasoActual = ['recoger', 'llevar', 'repartir', 'devolver', 'recibir'].find((k) => n[k].length) || null;
     const tuvo = (k) => all.some((o) => {
       const t = meToca(o);
       if (k === 'recoger' || k === 'llevar') return t.recoger;
@@ -93,9 +102,8 @@
       texto = faltan ? 'Puedes recibir los que ya llegaron o esperar a que lleguen todos. Muestra tu código en la bodega.' : 'Acércate a la bodega y muestra tu código para recibirlos.';
       tono = faltan ? 'info' : 'listo';
     } else if (pasoActual === 'repartir') {
-      titulo = `Entrega ${pl(n.repartir.length, 'pedido', 'pedidos')}`;
-      texto = 'Abre cada pedido: llama, mira cómo llegar y desliza para marcarlo entregado. Si no se puede, marca la novedad.';
-      codigo = false; tono = 'listo';
+      if (pintarGuia(el, 'listo', stepper + rutaHTML(all))) bindSwipe($('#guia-rep .swipe'), store.get(el.dataset.ruta));
+      return;
     } else if (pasoActual === 'devolver') {
       titulo = `Devuelve ${pl(n.devolver.length, 'pedido', 'pedidos')} en la bodega`;
       texto = 'No se pudieron entregar: llévalos hoy a la bodega y muestra tu código. Si el cliente aparece, entrégalo desde el pedido.';
@@ -105,18 +113,63 @@
       texto = `${pl(n.esperar.length, 'pedido tuyo aún no llega', 'pedidos tuyos aún no llegan')} a la bodega. Te avisamos aquí cuando estén listos.`;
       tono = 'espera';
     } else if (all.length) {
-      titulo = '¡Ruta completada!'; texto = 'No tienes nada pendiente. Buen trabajo.'; codigo = false; tono = 'listo';
+      titulo = '¡Ruta completada!'; texto = 'No tienes nada pendiente. Si hay más paquetes en bodega, escanéalos para seguir entregando.'; codigo = false; tono = 'listo';
     } else {
-      titulo = 'Sin pedidos por ahora'; texto = 'Cuando te asignen recogidas o entregas aparecen aquí, paso a paso.'; codigo = false; tono = 'espera';
+      titulo = 'Toma tus pedidos en la bodega'; texto = 'Escanea la guía de cada paquete que vas a entregar. Los entregas en el orden en que los escanees.'; codigo = false; tono = 'espera';
     }
-    el.dataset.tono = tono;
-    el.innerHTML = `${stepper}
+    const escanear = faseEntrega(all) && pasoActual !== 'devolver'
+      ? `<button type="button" class="guia-codigo" data-action="abrir-escaner">${icon.scan}<span><b>Escanear pedidos</b><small>guía por guía, en bodega</small></span></button>` : '';
+    pintarGuia(el, tono, `${stepper}
       <div class="guia-ahora">
         <span class="guia-kicker">${pasoActual || n.esperar.length ? 'Ahora' : 'Hoy'}</span>
         <h2 class="guia-titulo">${titulo}</h2>
         <p class="guia-texto">${texto}</p>
         ${extra}
         ${codigo ? `<button type="button" class="guia-codigo" data-action="ver-carnet">${icon.barras}<span><b>Mostrar mi código</b><small>lo escanean y listo</small></span></button>` : ''}
+        ${escanear}
+      </div>`);
+  }
+  // Solo repinta si cambió (así no se corta el deslizar mientras la lista se actualiza sola)
+  function pintarGuia(el, tono, html) {
+    el.dataset.tono = tono;
+    if (el._html === html) return false;
+    el._html = html; el.innerHTML = html;
+    return true;
+  }
+
+  // ---------- Ruta de entrega: un pedido a la vez, en el orden en que los escaneó ----------
+  function rutaHTML(all) {
+    const lista = ruta(all);
+    const o = lista[0], sig = lista[1];
+    const hechos = all.filter((x) => meToca(x).entregar && (x.historial || []).some(([e]) => e === 'en_reparto') && ['entregado', 'devolucion', 'no_entregado'].includes(x.estado)).length;
+    const total = hechos + lista.length;
+    $('#guia-rep').dataset.ruta = o.id;
+    return `
+      <div class="ruta">
+        <div class="ruta-top">
+          <span class="guia-kicker">Entrega ${hechos + 1} de ${total}</span>
+          <span class="ruta-barra" aria-hidden="true"><i style="--p:${total ? hechos / total : 0}"></i></span>
+        </div>
+        <article class="ruta-card">
+          <div class="ruta-cab"><span class="ruta-num">${hechos + 1}</span><span class="ticket-code">${formatGuia(o.codigo)}</span>${o.reintentos > 0 ? `<span class="ticket-intento">Intento ${o.reintentos + 1}</span>` : ''}</div>
+          <h2 class="ruta-nombre">${escapeHTML(o.nombre)}</h2>
+          <p class="ruta-dir">${escapeHTML(o.direccion)}</p>
+          ${o.notas ? `<p class="ruta-nota">${escapeHTML(o.notas)}</p>` : ''}
+          <p class="ruta-cobro"><span>${o.cobro > 0 ? 'Cobrar al cliente' : 'Pedido ya pagado'}</span><strong>${o.cobro > 0 ? money(o.cobro) : 'No cobrar'}</strong></p>
+          <div class="quick-actions">
+            ${o.telefono ? `<a class="quick" href="tel:+57${o.telefono}">${icon.phone}<span>Llamar</span></a>` : ''}
+            <a class="quick" href="${mapsUrl(o)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>
+            <button type="button" class="quick" data-action="open-job" data-id="${o.id}">${icon.info}<span>Detalle</span></button>
+          </div>
+          <div class="swipe" data-to="entregado">
+            <span class="swipe-fill" aria-hidden="true"></span>
+            <span class="swipe-label">Desliza: entregado</span>
+            <button type="button" class="swipe-knob" aria-label="Confirmar: entregado">${icon.arrow}</button>
+          </div>
+          <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${o.id}">No se pudo entregar</button>
+        </article>
+        ${sig ? `<p class="ruta-sig"><span>Después</span><b>${escapeHTML(sig.nombre)}</b> · ${escapeHTML(sig.direccion)}${lista.length > 2 ? ` <small>y ${lista.length - 2} más</small>` : ''}</p>` : '<p class="ruta-sig"><span>Último</span>Es el último pedido de tu ruta.</p>'}
+        <button type="button" class="link-btn ruta-mas" data-action="abrir-escaner">Escanear más pedidos</button>
       </div>`;
   }
 
@@ -124,6 +177,8 @@
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>',
     map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5a7 7 0 1 1 14 0C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
     arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
     barras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>',
   };
 
@@ -177,15 +232,19 @@
     const all = REAL ? store.all() : store.all().filter((o) => (o.repartidor || 'r1') === 'r1');
     renderHero(all);
     renderGuia(all);
+    $('#btn-escanear').hidden = !faseEntrega(all);
     const counts = Object.fromEntries(Object.keys(FILTROS).map((k) => [k, all.filter(FILTROS[k]).length]));
     $$('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
     const nomAhora = { recoger: 'Recoger', llevar: 'A bodega', recibir: 'Recibir', repartir: 'Repartir', devolver: 'Devolver' }[pasoActual];
     const chipAhora = $('[data-filter="ahora"] .chip-txt'); if (chipAhora) chipAhora.textContent = nomAhora ? `Ahora · ${nomAhora}` : 'Ahora';
     $('#jobs-title').textContent = filtro === 'ahora' && nomAhora ? 'Pedidos de este paso' : filtro === 'hechos' ? 'Hechos hoy' : 'Mis pedidos';
     const list = $('#job-list');
-    const visibles = ordenar(all.filter(FILTROS[filtro]));
+    // Repartiendo, "Ahora" es la ruta de arriba (uno a la vez): aquí no se amontonan
+    const enRuta = filtro === 'ahora' && pasoActual === 'repartir';
+    const visibles = enRuta ? [] : ordenar(all.filter(FILTROS[filtro]));
+    if (enRuta) $('#jobs-title').textContent = 'Tu ruta va arriba, un pedido a la vez';
     list.innerHTML = visibles.map(jobHTML).join('');
-    $('#jobs-empty').hidden = visibles.length > 0;
+    $('#jobs-empty').hidden = enRuta || visibles.length > 0;
     const [t, sub] = VACIOS[filtro];
     $('#empty-title').textContent = t;
     $('#empty-sub').textContent = sub;
@@ -321,18 +380,72 @@
     const t = $('.carnet-tiempo'); if (t) { t.querySelector('b').textContent = seg; t.querySelector('i').style.setProperty('--p', seg / PASO); }
   }
 
+  // ---------- Escanear pedidos (fase de entrega) ----------
+  //  Cada guía leída va a la API y queda a su nombre, en reparto. La cámara sigue abierta para la siguiente.
+  const esGuia = (t) => /^\d{10}$/.test(String(t || ''));
+  let pararCam = null, tomados = [], leidas = new Map();   // leidas: guía → hasta cuándo no se vuelve a leer
+  function errorEsc(m) { const e = $('#esc-error'); e.textContent = m || ''; e.hidden = !m; }
+  function cerrarCam() { if (pararCam) { pararCam(); pararCam = null; } }
+  function pintarEscaneados() {
+    $('#esc-lista').innerHTML = tomados.map((o, i) => `<li><span class="esc-n">${i + 1}</span><span><b>${escapeHTML(o.nombre)}</b><small>${formatGuia(o.codigo)} · ${escapeHTML(o.direccion)}</small></span></li>`).join('');
+    const b = $('#esc-listo');
+    b.disabled = !tomados.length && !ruta(store.all()).length;
+    b.textContent = tomados.length ? `Empezar a entregar · ${pl2(tomados.length)}` : 'Empezar a entregar';
+  }
+  const pl2 = (n) => `${n} ${n === 1 ? 'pedido' : 'pedidos'}`;
+  function abrirEscaner() {
+    if (!faseEntrega(store.all())) { toast('Primero termina tus recogidas: luego escaneas lo que vas a entregar', 'error'); return; }
+    tomados = []; leidas = new Map(); errorEsc(''); pintarEscaneados();
+    $('#esc-guia').value = '';
+    closeSheet($('#sheet-job'));
+    openSheet('sheet-escaner');
+    camara();
+  }
+  async function camara() {
+    cerrarCam();
+    const caja = $('#esc-camara');
+    const hay = window.LEEscaner?.disponible();
+    caja.hidden = !hay;
+    if (!hay) { errorEsc('Este celular no deja usar la cámara aquí: escribe la guía abajo.'); return; }
+    try {
+      pararCam = await LEEscaner.escanear($('video', caja), (t) => { pararCam = null; tomar(t); },
+        { validar: (t) => esGuia(t) && !(leidas.get(t) > Date.now()), manual: 'los 10 números de la guía' });
+    } catch (e) { caja.hidden = true; errorEsc(e.message); }
+  }
+  async function tomar(codigo) {
+    codigo = String(codigo).replace(/\D/g, '');
+    if (!esGuia(codigo)) { errorEsc('La guía tiene 10 números, por ejemplo 100 000 0008'); return; }
+    leidas.set(codigo, Date.now() + 5000);   // el mismo paquete frente a la cámara no se lee en bucle
+    try {
+      const o = await store.tomar(codigo);
+      leidas.set(codigo, Infinity);
+      tomados.push(o); errorEsc('');
+      navigator.vibrate?.([30, 40, 30]);
+      pintarEscaneados();
+    } catch (e) {
+      navigator.vibrate?.(200);
+      errorEsc(`${formatGuia(codigo)}: ${e.message}`);
+    }
+    if ($('#sheet-escaner').dataset.state === 'open' && !$('#esc-camara').hidden) camara();
+  }
+  document.addEventListener('le:sheet-close', (e) => { if (e.detail?.id === 'sheet-escaner') cerrarCam(); });
+
   function setFilter(f) { filtro = f; $$('[data-action="filter"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === f))); }
 
   // ---------- Acciones ----------
   on('open-job', (el) => openJob(el.dataset.id));
   on('open-fail', openFail);
   on('ver-carnet', verCarnet);
+  on('abrir-escaner', abrirEscaner);
+  on('esc-listo', () => { closeSheet($('#sheet-escaner')); setFilter('ahora'); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('.app-scroll')?.scrollTo?.({ top: 0, behavior: 'smooth' }); });
+  on('ruta-fail', (el) => { currentId = el.dataset.id; openFail(); });
   on('entregar-al-final', () => { const o = store.get(currentId); if (o && confirm(`¿Entregaste ${formatGuia(o.codigo)} a ${o.nombre}? Se quita la novedad de hoy.`)) entregar(o); });
   on('filter', (el) => { setFilter(el.dataset.filter); render({ animate: true }); });
   document.addEventListener('le:orders', () => render());
 
   document.addEventListener('DOMContentLoaded', () => {
     render();
+    $('#esc-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#esc-guia').value; $('#esc-guia').value = ''; tomar(v); });
     const form = $('#fail-form');
     const listoFail = () => { const m = form.motivo.value; $('#fail-submit').disabled = !m || (m === 'otro' && !form.nota.value.trim()); };
     form.addEventListener('change', listoFail);
