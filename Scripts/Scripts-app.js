@@ -30,7 +30,8 @@
         .catch(() => { location.replace('../index.html'); return new Promise(() => {}); }))
     : Promise.resolve({ nombre: ROL_PAGINA === 'repartidor' ? 'Repartidor de prueba' : 'Comercio de prueba', usuario: 'prueba', celular: '', correo: '' });
   document.addEventListener('DOMContentLoaded', () => YO.then((yo) => {
-    const v = { nombre: yo.nombre, iniciales: iniciales(yo.nombre), usuario: '@' + yo.usuario, celular: celularBonito(yo.celular) || '—', correo: yo.correo || '—' };
+    const v = { nombre: yo.nombre, iniciales: iniciales(yo.nombre), usuario: '@' + yo.usuario, celular: celularBonito(yo.celular) || '—', correo: yo.correo || '—',
+      direccion: [yo.direccion, yo.detalle].filter(Boolean).join(' · ') || '—' };
     $$('[data-yo]').forEach((el) => { if (v[el.dataset.yo] !== undefined) el.textContent = v[el.dataset.yo]; });
     document.documentElement.style.visibility = '';
   }));
@@ -150,6 +151,7 @@
     // Comercio
     async crear(d) { return poner(await apiPedir('POST', '/api/comercio/pedidos', d)); },
     async cotizar(direccion, municipio) { return apiPedir('POST', '/api/comercio/cotizar', { direccion, municipio }); },
+    async diasConPedidos(mes) { return (await apiPedir('GET', `/api/comercio/historial/dias?mes=${mes}`)).dias; },
     // version: 'tinta' (blanco y negro) o 'color'
     async descargarGuia(id, version) { return descargar(`/api/comercio/pedidos/${id}/guia?version=${version}`, 'guia.pdf'); },
     async descargarGuiasDelDia(version) { return descargar(`/api/comercio/guias?version=${version}`, 'guias.pdf'); },

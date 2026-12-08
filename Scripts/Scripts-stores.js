@@ -321,18 +321,64 @@
       if (mas) toast(e.message, 'error'); else aviso.textContent = e.message;
     } finally { btn.disabled = false; }
   }
+  // Barra de fecha: ‹ día › ; al tocar el día se abre el calendario del mes, con los pedidos de cada día
+  const MES_TXT = (mes) => new Date(`${mes}-15T12:00:00Z`).toLocaleDateString('es-CO', { month: 'long', timeZone: 'UTC' });
+  const corto = (dia) => new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', '').replace(' de ', ' ');
+  const correrMes = (mes, n) => { const [a, m] = mes.split('-').map(Number); return new Date(Date.UTC(a, m - 1 + n, 1)).toISOString().slice(0, 7); };
+  let calMes = '';
+  const diasMes = {};   // mes → { dia: n }; se vuelve a pedir cada vez que se abre el mes
+
   function setDia(dia) {
     const hoy = hoyJornada();
     hist.dia = dia > hoy ? hoy : dia;
-    const i = $('#hist-dia');
-    i.max = hoy; i.value = hist.dia;
-    $('#hist-sig').disabled = !hist.dia || hist.dia >= hoy;
-    $('#hist-todas').hidden = !hist.dia;
+    const d = hist.dia;
+    $('#hist-dia-txt').innerHTML = !d ? '<b>Todas las fechas</b>'
+      : d === hoy ? `<b>Hoy</b> <small>${corto(d)}</small>` : d === correrDia(hoy, -1) ? `<b>Ayer</b> <small>${corto(d)}</small>` : `<b>${corto(d)}</b> <small>${d.slice(0, 4)}</small>`;
+    $('#hist-sig').disabled = !d || d >= hoy;
+    $('#hist-todas').hidden = !d;
   }
-  on('abrir-historial', () => { closeSheet($('#sheet-account')); openSheet('sheet-historial'); setDia(hist.dia); cargarHistorial(); });
+  function pintarCal() {
+    const hoy = hoyJornada(), [a, m] = calMes.split('-').map(Number), n = diasMes[calMes] || {};
+    const hueco = (new Date(Date.UTC(a, m - 1, 1)).getUTCDay() + 6) % 7, total = new Date(Date.UTC(a, m, 0)).getUTCDate();   // la semana empieza en lunes
+    const celdas = Array.from({ length: total }, (_, i) => {
+      const dia = `${calMes}-${String(i + 1).padStart(2, '0')}`, k = n[dia] || 0;
+      return `<button type="button" class="cal-dia" data-action="cal-dia" data-dia="${dia}" aria-pressed="${dia === hist.dia}"${dia === hoy ? ' aria-current="date"' : ''}${dia > hoy ? ' disabled' : ''}${k ? ' data-con' : ''}${i ? '' : ` style="grid-column:${hueco + 1}"`} aria-label="${corto(dia)}${k ? `, ${plural(k, 'pedido', 'pedidos')}` : ''}">
+        <span>${i + 1}</span><small>${k > 999 ? '999+' : k || ''}</small></button>`;
+    }).join('');
+    const suma = Object.values(n).reduce((x, y) => x + y, 0);
+    $('#hist-cal').innerHTML = `
+      <div class="cal-cab">
+        <button type="button" class="cal-flecha" data-action="cal-mes" data-n="-1" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <p aria-live="polite"><b>${MES_TXT(calMes)}</b> ${a}<small>${diasMes[calMes] ? (suma ? plural(suma, 'pedido', 'pedidos') : 'Sin pedidos') : '&nbsp;'}</small></p>
+        <button type="button" class="cal-flecha" data-action="cal-mes" data-n="1" aria-label="Mes siguiente"${calMes >= hoy.slice(0, 7) ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+      <div class="cal-semana" aria-hidden="true">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div>
+      <div class="cal-dias">${celdas}</div>`;
+  }
+  async function verMes(mes) {
+    calMes = mes; pintarCal();
+    if (!REAL) return;
+    try { diasMes[mes] = await store.diasConPedidos(mes); if (calMes === mes && !$('#hist-cal').hidden) pintarCal(); }
+    catch { /* sin los números el calendario sirve igual */ }
+  }
+  function abrirCal(si) {
+    $('#hist-cal').hidden = !si;
+    $('#hist-dia').setAttribute('aria-expanded', String(si));
+    if (si) verMes((hist.dia || hoyJornada()).slice(0, 7));
+  }
+  const irADia = (dia) => { setDia(dia); cargarHistorial(); };
+  on('abrir-historial', () => { closeSheet($('#sheet-account')); openSheet('sheet-historial'); abrirCal(false); irADia(hist.dia); });
+  on('hist-cal', () => abrirCal($('#hist-cal').hidden));
+  on('cal-mes', (el) => {
+    const n = el.dataset.n;
+    verMes(correrMes(calMes, Number(n)));
+    const b = $(`#hist-cal [data-action="cal-mes"][data-n="${n}"]`);   // el foco sigue en la flecha aunque se repinte
+    (b.disabled ? $('#hist-cal [data-n="-1"]') : b).focus({ preventScroll: true });
+  });
+  on('cal-dia', (el) => { abrirCal(false); irADia(el.dataset.dia); $('#hist-dia').focus({ preventScroll: true }); });
   // Desde "todas las fechas", la flecha de atrás empieza en ayer
-  on('hist-mover', (el) => { setDia(correrDia(hist.dia || hoyJornada(), Number(el.dataset.n))); cargarHistorial(); });
-  on('hist-todas', () => { setDia(''); cargarHistorial(); });
+  on('hist-mover', (el) => { abrirCal(false); irADia(correrDia(hist.dia || hoyJornada(), Number(el.dataset.n))); });
+  on('hist-todas', () => { abrirCal(false); irADia(''); $('#hist-dia').focus({ preventScroll: true }); });
   on('hist-ver', (el) => {
     hist.ver = el.dataset.ver;
     $$('[data-action="hist-ver"]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
@@ -587,7 +633,6 @@
     renderZones();
     $('#guias-version').innerHTML = versionHTML();
     render();
-    $('#hist-dia').addEventListener('change', (e) => { setDia(e.target.value); cargarHistorial(); });
     let espera;
     $('#hist-buscar').addEventListener('input', (e) => { clearTimeout(espera); espera = setTimeout(() => { hist.buscar = e.target.value.trim(); cargarHistorial(); }, 350); });
 

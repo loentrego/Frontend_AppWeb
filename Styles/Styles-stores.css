@@ -26,11 +26,48 @@
 
 /* Historial */
 .sheet-historial { min-height: 70%; }
-.hist-fecha { display: grid; grid-template-columns: 50px 1fr 50px; gap: var(--space-xs); margin-bottom: var(--space-xs); }
-.hist-fecha .icon-btn { width: 50px; height: 50px; background: var(--bg-surface); }
-.hist-fecha .icon-btn:disabled { opacity: .35; pointer-events: none; }
-.hist-fecha .field-input { min-width: 0; text-align: center; }
-#hist-todas { margin: 0 auto var(--space-xs); padding: 6px; }
+/* Fecha del historial: una sola pieza; el calendario se abre dentro de ella */
+.hist-fecha { margin-bottom: var(--space-xs); border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-card); }
+.hist-barra { display: flex; align-items: center; gap: 4px; padding: 6px; }
+.hist-fecha svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cal-flecha { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-md); color: var(--text-primary); transition: background var(--dur-fast) var(--ease); }
+.cal-flecha svg { width: 20px; height: 20px; }
+.cal-flecha:hover, .hist-dia-btn:hover { background: var(--bg-subtle); }
+.cal-flecha:disabled { opacity: .28; pointer-events: none; }
+.hist-dia-btn { display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: var(--radius-md); white-space: nowrap; transition: background var(--dur-fast) var(--ease); }
+.hist-dia-btn svg { width: 19px; height: 19px; flex: none; color: var(--brand-azul); }
+:root[data-theme="dark"] .hist-dia-btn svg { color: var(--accent); }
+.hist-dia-btn b { display: inline-block; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 700; }
+.hist-dia-btn b::first-letter { text-transform: uppercase; }
+.hist-dia-btn small { margin-left: 2px; font-size: var(--fs-xs); color: var(--text-secondary); }
+@media (max-width: 379px) { .hist-dia-btn small { display: none; } }
+.hist-dia-btn[aria-expanded="true"] { background: var(--bg-subtle); }
+.hist-todas { flex: none; min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--bg-subtle); font-size: var(--fs-xs); font-weight: 600; color: var(--text-primary); }
+.hist-todas:hover { background: var(--border-subtle); }
+
+.cal { padding: var(--space-xs) var(--space-sm) var(--space-sm); border-top: 1px solid var(--border-subtle); animation: cal-abre var(--dur-med) var(--ease); }
+.cal[hidden] { display: none; }
+@keyframes cal-abre { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .cal { animation: none; } }
+.cal-cab { display: flex; align-items: center; justify-content: space-between; }
+.cal-cab p { text-align: center; font-family: var(--font-display); font-size: var(--fs-md); color: var(--text-secondary); }
+.cal-cab b { display: inline-block; font-weight: 700; color: var(--text-primary); }
+.cal-cab b::first-letter { text-transform: uppercase; }
+.cal-cab small { display: block; font-family: var(--font-body); font-size: var(--fs-2xs); }
+.cal-semana, .cal-dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-semana { margin: 4px 0; font-size: var(--fs-2xs); font-weight: 600; text-align: center; color: var(--text-secondary); }
+.cal-dia { display: grid; align-content: center; justify-items: center; height: 46px; border-radius: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; transition: background var(--dur-fast) var(--ease); }
+.cal-dia span { font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; line-height: 1.15; }
+.cal-dia small { min-height: 12px; font-size: 0.625rem; font-weight: 700; line-height: 12px; }
+/* Los días con pedidos se notan; el número de abajo dice cuántos */
+.cal-dia[data-con] { background: var(--bg-subtle); color: var(--text-primary); }
+.cal-dia[data-con] small { color: var(--brand-azul); }
+:root[data-theme="dark"] .cal-dia[data-con] small { color: var(--accent); }
+.cal-dia:hover { background: var(--border-subtle); }
+.cal-dia[aria-current] { box-shadow: inset 0 0 0 2px var(--brand-lima); }
+.cal-dia[aria-pressed="true"] { background: var(--brand-azul); color: #fff; }
+.cal-dia[aria-pressed="true"] small, :root[data-theme="dark"] .cal-dia[aria-pressed="true"] small { color: var(--brand-lima); }
+.cal-dia:disabled { opacity: .35; pointer-events: none; }
 #hist-todas[hidden], #hist-mas[hidden], .edit-btn[hidden] { display: none; }
 .hist-filtros { margin: var(--space-sm) 0; }
 .hist-dia { margin: var(--space-sm) 0 0 var(--space-2xs); font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }

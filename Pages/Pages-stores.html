@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261201e">
-<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261207c">
+<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261207d">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -166,12 +166,18 @@
       <button type="button" class="icon-btn sheet-close" data-action="close-sheet" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <h2 class="sheet-title" id="hist-title">Historial de pedidos</h2>
       <p class="sheet-sub">Todos tus pedidos, por el día en que los creaste.</p>
-      <div class="hist-fecha" role="group" aria-label="Fecha">
-        <button type="button" class="icon-btn" id="hist-ant" data-action="hist-mover" data-n="-1" aria-label="Día anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
-        <input class="field-input" id="hist-dia" type="date" aria-label="Elegir fecha">
-        <button type="button" class="icon-btn" id="hist-sig" data-action="hist-mover" data-n="1" aria-label="Día siguiente" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <div class="hist-fecha">
+        <div class="hist-barra" role="group" aria-label="Fecha">
+          <button type="button" class="cal-flecha" data-action="hist-mover" data-n="-1" id="hist-ant" aria-label="Día anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button type="button" class="hist-dia-btn" id="hist-dia" data-action="hist-cal" aria-expanded="false" aria-controls="hist-cal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="4"/><path d="M4 10.5h16M8.5 3v4M15.5 3v4"/></svg>
+            <span id="hist-dia-txt"><b>Todas las fechas</b></span>
+          </button>
+          <button type="button" class="hist-todas" id="hist-todas" data-action="hist-todas" aria-label="Ver todas las fechas" hidden>Todas</button>
+          <button type="button" class="cal-flecha" data-action="hist-mover" data-n="1" id="hist-sig" aria-label="Día siguiente" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div>
+        <div class="cal" id="hist-cal" role="group" aria-label="Calendario" hidden></div>
       </div>
-      <button type="button" class="link-btn" id="hist-todas" data-action="hist-todas" hidden>Ver todas las fechas</button>
       <input class="field-input" id="hist-buscar" type="search" placeholder="Busca por nombre, dirección o guía" aria-label="Buscar en el historial" autocomplete="off">
       <div class="filters hist-filtros" role="toolbar" aria-label="Filtrar historial">
         <button type="button" class="filter-chip" data-action="hist-ver" data-ver="" aria-pressed="true">Todos</button>
@@ -274,10 +280,10 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261207c"></script>
+<script src="../Scripts/Scripts-app.js?v=20261207d"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261207c"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261207d"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>
