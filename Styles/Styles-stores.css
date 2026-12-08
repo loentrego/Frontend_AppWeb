@@ -4,6 +4,7 @@
    ===================================================================== */
 
 .orders { display: flex; flex-direction: column; gap: var(--space-sm); }
+.guias-dia[hidden] { display: none; }
 
 /* ============ LISTA DE PEDIDOS ============ */
 .order-list { list-style: none; display: flex; flex-direction: column; gap: var(--space-xs); }

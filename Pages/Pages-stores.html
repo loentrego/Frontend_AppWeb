@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261201e">
-<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261201c">
+<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261207a">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -69,6 +69,11 @@
           <h2 class="section-title" id="orders-title">Pedidos de hoy</h2>
           <span class="count-chip" data-stat="total">0</span>
         </div>
+
+        <button type="button" class="btn btn-ghost btn-block guias-dia" id="guias-dia" data-action="download-day" hidden>
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+          <span>Descargar guías de hoy (<span id="guias-dia-n">0</span>)</span>
+        </button>
 
         <div class="filters" role="toolbar" aria-label="Filtrar pedidos por estado">
           <button type="button" class="filter-chip" data-action="filter" data-filter="todos" aria-pressed="true">Todos <span class="n" data-count="todos">0</span></button>
@@ -235,10 +240,10 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261204a"></script>
+<script src="../Scripts/Scripts-app.js?v=20261207a"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261201c"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261207a"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

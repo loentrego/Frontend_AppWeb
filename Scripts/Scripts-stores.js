@@ -2,7 +2,7 @@
 // Usa el núcleo compartido (Scripts-app.js → window.LE).
 (() => {
   'use strict';
-  const { $, $$, initials, formatGuia, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, FALLIDOS, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML,
+  const { $, $$, initials, formatGuia, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, FALLIDOS, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML, fechaEntrega,
           store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, on } = window.LE;
 
   let filtro = 'todos';
@@ -52,6 +52,11 @@
     $$('[data-stat]').forEach((el) => { el.textContent = stats[el.dataset.stat] ?? 0; });
     $$('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
 
+    // Guías del día: aparece si hay pedidos de la jornada sin cancelar
+    const deHoy = all.filter((o) => o.de_hoy && o.estado !== 'cancelado').length;
+    $('#guias-dia').hidden = !deHoy;
+    $('#guias-dia-n').textContent = deHoy;
+
     // Lista
     const list = $('#order-list');
     const visibles = all.filter(FILTROS[filtro]);
@@ -86,6 +91,7 @@
 
       <span class="sheet-section-label">Entrega</span>
       <dl class="detail-list">
+        <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${fechaEntrega(o)}</dd></div></div>
         <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección')}</div>
         <div class="detail-row"><div><dt>Envío</dt><dd>${ZONAS[o.zona] ? ZONAS[o.zona].nombre + ' · ' : ''}${money(o.tarifa ?? ZONAS[o.zona]?.tarifa)}</dd></div></div>
         <div class="detail-row"><div><dt>Celular de quien recibe</dt><dd><a href="tel:+57${o.telefono}">${formatPhone(o.telefono)}</a></dd></div>${editBtn('celular')}</div>
@@ -97,7 +103,7 @@
       <div class="pdf-card">
         <span class="pdf-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
         <div class="pdf-info"><p class="pdf-name">Guía de envío</p><p class="pdf-sub">PDF · ${window.LE.formatGuia(o.codigo)}</p></div>
-        <button type="button" class="btn btn-primary pdf-download-btn" data-action="download-guide">Descargar</button>
+        <button type="button" class="btn btn-primary pdf-download-btn" data-action="download-guide"${o.estado === 'cancelado' ? ' disabled' : ''}>Descargar</button>
       </div>
 
       <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
@@ -466,6 +472,16 @@
   document.addEventListener('le:sheet-open', (e) => { if (e.detail?.id === 'sheet-entregar') closeSheet($('#sheet-separar')); });
 
   on('open-order', (el) => openOrder(el.dataset.id));
+  // Descargas de guías: el botón se bloquea mientras se arma el PDF
+  async function bajar(btn, pedir, listo) {
+    if (!REAL) { toast('Las guías se descargan en app.loentrego.com'); return; }
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    try { await pedir(); toast(listo); }
+    catch (e) { toast(e.message, 'error'); }
+    finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+  }
+  on('download-guide', (el) => bajar(el, () => store.descargarGuia(currentId), 'Guía descargada'));
+  on('download-day', (el) => bajar(el, () => store.descargarGuiasDelDia(), 'Guías de hoy descargadas'));
   on('delete-order', (el) => deleteOrder(el));
   on('filter', (el) => { setFilter(el.dataset.filter); render({ animate: true }); });
 

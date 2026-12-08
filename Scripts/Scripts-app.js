@@ -88,6 +88,9 @@
   const initials = (name) => String(name).trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   const escapeHTML = (str) => String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const now = () => new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false });
+  // Fecha de entrega: la programada; si ya se entregó, el día en que se entregó de verdad
+  const fechaTxt = (d) => d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' });
+  const fechaEntrega = (o) => (o.estado === 'entregado' && o.cerrado_en ? fechaTxt(new Date(o.cerrado_en)) : o.fecha_entrega ? fechaTxt(new Date(o.fecha_entrega + 'T12:00:00-05:00')) : '—');
   const mapsUrl = (o) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${o.direccion}, ${ZONAS[o.zona]?.nombre || ''}, Colombia`);
 
   // ---------- Pedidos ----------
@@ -123,6 +126,16 @@
     if (!res.ok) { const e = new Error(j.mensaje || `Error ${res.status}`); e.campos = j.campos || {}; e.estado = res.status; throw e; }
     return j;
   }
+  // Descarga un PDF de la API; si algo falla, se muestra el mensaje del servidor
+  async function descargar(ruta, nombre) {
+    const res = await fetch(ruta, { credentials: 'same-origin' });
+    if (res.status === 401) { location.replace('../index.html'); throw new Error('Tu sesión terminó'); }
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).mensaje || `Error ${res.status}`);
+    const url = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement('a'), { href: url, download: (/filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '') || [])[1] || nombre });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
   const avisar = () => document.dispatchEvent(new CustomEvent('le:orders', { detail: CACHE }));
   const poner = (p) => { const o = aUI(p); const i = CACHE.findIndex((x) => x.id === o.id); if (i >= 0) CACHE[i] = o; else CACHE.unshift(o); avisar(); return o; };
   async function cargar() {
@@ -136,6 +149,8 @@
     // Comercio
     async crear(d) { return poner(await apiPedir('POST', '/api/comercio/pedidos', d)); },
     async cotizar(direccion, municipio) { return apiPedir('POST', '/api/comercio/cotizar', { direccion, municipio }); },
+    async descargarGuia(id) { return descargar(`/api/comercio/pedidos/${id}/guia`, 'guia.pdf'); },
+    async descargarGuiasDelDia() { return descargar('/api/comercio/guias', 'guias.pdf'); },
     async cancelar(id) { return poner(await apiPedir('POST', `/api/comercio/pedidos/${id}/cancelar`)); },
     // Entregar al repartidor: ver a quién y cuántos, y confirmar con un toque
     // codigo: los 6 números que se escanean; pase: lo que devuelve la verificación (20 min para confirmar con calma)
@@ -289,7 +304,6 @@
     'close-sheet': (el) => closeSheet(el.closest('.sheet-overlay')),
     'close-sheet-bg': (el, e) => { if (e.target === el) closeSheet(el); },
     'edit-field': () => toast('La edición estará disponible pronto'),
-    'download-guide': () => toast('La descarga de guías estará disponible pronto'),
     'reset-demo': () => { store.reset(); toast('Datos de prueba restablecidos'); },
     logout: () => {
       localStorage.removeItem('auth_token');
@@ -326,7 +340,7 @@
 
   window.LE = {
     $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
-    money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl,
+    money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega,
     store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on,
   };
 })();
