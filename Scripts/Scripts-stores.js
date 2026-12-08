@@ -2,10 +2,23 @@
 // Usa el núcleo compartido (Scripts-app.js → window.LE).
 (() => {
   'use strict';
-  const { $, $$, initials, formatGuia, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, FALLIDOS, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML, fechaEntrega,
+  const { $, $$, initials, formatGuia, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, FALLIDOS, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML, fechaEntrega, fechaTxt,
           store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, on } = window.LE;
 
   let filtro = 'todos';
+  // Dos pestañas: lo creado hoy, y lo de días anteriores que sigue abierto o se cerró hoy.
+  // Lo cerrado en otra jornada ya no llega aquí: está en Mi cuenta → Historial.
+  let vista = 'hoy';
+  const esDeHoy = (o) => o.de_hoy !== false;
+  const enVista = (o) => esDeHoy(o) === (vista === 'hoy');
+
+  // Guías en blanco y negro o a color: se recuerda en este dispositivo
+  const K_VERSION = 'loentrego-guia-version';
+  let version = 'tinta';
+  try { if (localStorage.getItem(K_VERSION) === 'color') version = 'color'; } catch { /* modo privado */ }
+  const versionHTML = () => `<div class="theme-switch switch-2" role="radiogroup" aria-label="Color de la guía">
+      ${[['tinta', 'Blanco y negro'], ['color', 'A color']].map(([v, t]) => `<button type="button" class="theme-option" role="radio" aria-checked="${v === version}" data-action="guia-version" data-version="${v}"><i class="muestra muestra-${v}" aria-hidden="true"></i>${t}</button>`).join('')}
+    </div>`;
   let currentId = null;
 
   // ---------- Filtros ----------
@@ -17,6 +30,13 @@
     entregado: (o) => o.estado === 'entregado',
     no_entregado: (o) => FALLIDOS.includes(o.estado),
   };
+  const VACIOS_ANTERIORES = {
+    todos: ['Nada pendiente de días anteriores', 'Lo ya cerrado está en Mi cuenta → Historial de pedidos.'],
+    por_recoger: ['Nada por recoger', 'No te quedan pedidos de otros días por recoger.'],
+    curso: ['Nada en camino ahora', 'No hay pedidos de otros días en camino.'],
+    entregado: ['Aún sin entregas hoy', 'Aquí verás lo de días anteriores que se entregue hoy.'],
+    no_entregado: ['Sin novedades', 'Ningún pedido de otros días ha fallado hoy.'],
+  };
   const VACIOS = {
     todos: ['Aún no tienes pedidos hoy', 'Toca “Nuevo pedido” para crear el primero.'],
     por_recoger: ['Nada por recoger', 'Todos tus pedidos ya salieron.'],
@@ -26,7 +46,7 @@
   };
 
   // ---------- Render ----------
-  function orderItemHTML(o) {
+  function orderItemHTML(o, conFecha = false) {
     const cobro = o.cobro > 0
       ? `<span class="order-amount">${money(o.cobro)}</span>`
       : `<span class="order-amount paid">Pagado</span>`;
@@ -36,6 +56,7 @@
           <span class="order-info">
             <span class="order-name">${escapeHTML(o.nombre)}</span>
             <span class="order-sub">${escapeHTML(o.direccion)}${ZONAS[o.zona] ? ' · ' + ZONAS[o.zona].nombre : ''}</span>
+            ${conFecha && o.creado ? `<span class="order-fecha">Creado ${fechaTxt(new Date(o.creado))}</span>` : ''}
           </span>
           <span class="order-side">${cobro}<span class="order-code">${window.LE.formatGuia(o.codigo)}</span>${o.reintentos > 0 ? `<span class="job-intento">Intento ${o.reintentos + 1}</span>` : ''}</span>
           <span class="order-track">${trackHTML(o)}${statusPill(o.estado)}</span>
@@ -46,24 +67,29 @@
   function render({ newId = null, animate = false } = {}) {
     // Los pedidos de este comercio (la API solo le entrega los suyos)
     const all = store.all();
+    const deVista = all.filter(enVista);
     // Stats y contadores
-    const counts = Object.fromEntries(Object.keys(FILTROS).map((k) => [k, all.filter(FILTROS[k]).length]));
-    const stats = { total: all.length, curso: counts.por_recoger + counts.curso, entregado: counts.entregado };
+    const counts = Object.fromEntries(Object.keys(FILTROS).map((k) => [k, deVista.filter(FILTROS[k]).length]));
+    // El resumen de arriba suma las dos pestañas: creados hoy, todo lo abierto y lo entregado hoy
+    const abiertos = all.filter((o) => !FINALES.includes(o.estado));
+    const stats = { total: all.filter((o) => esDeHoy(o) && o.estado !== 'cancelado').length, curso: abiertos.length, entregado: all.filter(FILTROS.entregado).length };
+    $('#n-hoy').textContent = all.filter(esDeHoy).length;
+    $('#n-anteriores').textContent = all.filter((o) => !esDeHoy(o)).length;
     $$('[data-stat]').forEach((el) => { el.textContent = stats[el.dataset.stat] ?? 0; });
     $$('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
 
     // Guías del día: aparece si hay pedidos de la jornada sin cancelar
-    const deHoy = all.filter((o) => o.de_hoy && o.estado !== 'cancelado').length;
-    $('#guias-dia').hidden = !deHoy;
+    const deHoy = all.filter((o) => esDeHoy(o) && o.estado !== 'cancelado').length;
+    $('#guias-caja').hidden = vista !== 'hoy' || !deHoy;
     $('#guias-dia-n').textContent = deHoy;
 
     // Lista
     const list = $('#order-list');
-    const visibles = all.filter(FILTROS[filtro]);
-    list.innerHTML = visibles.map(orderItemHTML).join('');
+    const visibles = deVista.filter(FILTROS[filtro]);
+    list.innerHTML = visibles.map((o) => orderItemHTML(o, vista === 'anteriores')).join('');
     const empty = $('#orders-empty');
     empty.hidden = visibles.length > 0;
-    [$('#empty-title').textContent, $('#empty-sub').textContent] = VACIOS[filtro];
+    [$('#empty-title').textContent, $('#empty-sub').textContent] = (vista === 'hoy' ? VACIOS : VACIOS_ANTERIORES)[filtro];
 
     if (newId) window.LoEntregoMotion?.orderAdded(newId);
     else if (animate) window.LoEntregoMotion?.listChanged($$('.order-item', list));
@@ -91,6 +117,7 @@
 
       <span class="sheet-section-label">Entrega</span>
       <dl class="detail-list">
+        ${o.creado ? `<div class="detail-row"><div><dt>Creado</dt><dd>${fechaTxt(new Date(o.creado))}</dd></div></div>` : ''}
         <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${fechaEntrega(o)}</dd></div></div>
         <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección')}</div>
         <div class="detail-row"><div><dt>Envío</dt><dd>${ZONAS[o.zona] ? ZONAS[o.zona].nombre + ' · ' : ''}${money(o.tarifa ?? ZONAS[o.zona]?.tarifa)}</dd></div></div>
@@ -105,6 +132,7 @@
         <div class="pdf-info"><p class="pdf-name">Guía de envío</p><p class="pdf-sub">PDF · ${window.LE.formatGuia(o.codigo)}</p></div>
         <button type="button" class="btn btn-primary pdf-download-btn" data-action="download-guide"${o.estado === 'cancelado' ? ' disabled' : ''}>Descargar</button>
       </div>
+      ${o.estado === 'cancelado' ? '' : versionHTML()}
 
       <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
       ${puedeEliminar ? '' : `<p class="btn-hint">Solo se puede ${REAL ? 'cancelar' : 'eliminar'} antes de que lo recojan.</p>`}`;
@@ -220,6 +248,7 @@
         municipio: ZONAS[d.zona]?.nombre || '', notas: d.notas.trim(), cobro: parseMoney(d.cobro),
       }).then((o) => {
         listo(); closeSheet($('#sheet-new')); resetForm(form); cotizada = null; updateSummary(form);
+        setVista('hoy');
         if (filtro !== 'todos' && filtro !== 'por_recoger') setFilter('todos');
         render({ newId: o.id });
         toast(`Pedido ${o.codigo} creado · envío ${money(o.tarifa)}`);
@@ -251,6 +280,56 @@
     filtro = f;
     $$('[data-action="filter"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
   }
+
+  function setVista(v) {
+    vista = v;
+    $$('[data-action="vista"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v)));
+  }
+
+  // ---------- Historial (Mi cuenta): pedidos cerrados, por día, con búsqueda ----------
+  const hist = { ver: '', buscar: '', lista: [], hayMas: false, turno: 0 };
+  function pintarHistorial() {
+    let dia = '';
+    $('#hist-lista').innerHTML = hist.lista.map((o) => {
+      const d = fechaTxt(new Date(o.creado));
+      const titulo = d === dia ? '' : `<li class="hist-dia">${d}</li>`;
+      dia = d;
+      return titulo + orderItemHTML(o);
+    }).join('');
+    $('#hist-mas').hidden = !hist.hayMas;
+  }
+  async function cargarHistorial(mas = false) {
+    const turno = ++hist.turno;   // si se escribe otra búsqueda, la respuesta vieja se ignora
+    const aviso = $('#hist-aviso'), btn = $('#hist-mas');
+    if (!REAL) { aviso.textContent = 'El historial se ve en app.loentrego.com'; aviso.hidden = false; return; }
+    if (mas) btn.disabled = true;
+    else { hist.lista = []; hist.hayMas = false; pintarHistorial(); aviso.textContent = 'Cargando…'; aviso.hidden = false; }
+    try {
+      const r = await store.historial({ ver: hist.ver, buscar: hist.buscar, despuesDe: mas ? hist.lista.at(-1)?.id : '' });
+      if (turno !== hist.turno) return;
+      hist.lista = mas ? [...hist.lista, ...r.pedidos] : r.pedidos;
+      hist.hayMas = r.hayMas;
+      pintarHistorial();
+      aviso.textContent = hist.buscar || hist.ver ? 'No hay pedidos con esa búsqueda.' : 'Aún no tienes pedidos cerrados.';
+      aviso.hidden = hist.lista.length > 0;
+    } catch (e) {
+      if (turno !== hist.turno) return;
+      if (mas) toast(e.message, 'error'); else aviso.textContent = e.message;
+    } finally { btn.disabled = false; }
+  }
+  on('abrir-historial', () => { closeSheet($('#sheet-account')); openSheet('sheet-historial'); cargarHistorial(); });
+  on('hist-ver', (el) => {
+    hist.ver = el.dataset.ver;
+    $$('[data-action="hist-ver"]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+    cargarHistorial();
+  });
+  on('hist-mas', () => cargarHistorial(true));
+  on('vista', (el) => { setVista(el.dataset.vista); setFilter('todos'); render({ animate: true }); });
+  on('guia-version', (el) => {
+    version = el.dataset.version;
+    try { localStorage.setItem(K_VERSION, version); } catch { /* modo privado */ }
+    $$('[data-action="guia-version"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.version === version)));
+  });
 
   // ---------- Acciones ----------
   // ---------- Entregar al repartidor: escanear → revisar (recibo) → listo ----------
@@ -480,8 +559,8 @@
     catch (e) { toast(e.message, 'error'); }
     finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
   }
-  on('download-guide', (el) => bajar(el, () => store.descargarGuia(currentId), 'Guía descargada'));
-  on('download-day', (el) => bajar(el, () => store.descargarGuiasDelDia(), 'Guías de hoy descargadas'));
+  on('download-guide', (el) => bajar(el, () => store.descargarGuia(currentId, version), 'Guía descargada'));
+  on('download-day', (el) => bajar(el, () => store.descargarGuiasDelDia(version), 'Guías de hoy descargadas'));
   on('delete-order', (el) => deleteOrder(el));
   on('filter', (el) => { setFilter(el.dataset.filter); render({ animate: true }); });
 
@@ -491,7 +570,10 @@
   document.addEventListener('DOMContentLoaded', async () => {
     await ZONAS_LISTAS;
     renderZones();
+    $('#guias-version').innerHTML = versionHTML();
     render();
+    let espera;
+    $('#hist-buscar').addEventListener('input', (e) => { clearTimeout(espera); espera = setTimeout(() => { hist.buscar = e.target.value.trim(); cargarHistorial(); }, 350); });
 
     const form = $('#order-form');
     updateSummary(form);

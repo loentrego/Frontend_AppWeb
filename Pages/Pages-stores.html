@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261201e">
-<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261207a">
+<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261207b">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -65,15 +65,19 @@
 
       <!-- ============ PEDIDOS DE HOY ============ -->
       <section class="orders" aria-labelledby="orders-title">
-        <div class="section-head">
-          <h2 class="section-title" id="orders-title">Pedidos de hoy</h2>
-          <span class="count-chip" data-stat="total">0</span>
+        <h2 class="solo-lector" id="orders-title">Pedidos</h2>
+        <div class="vistas" role="group" aria-label="Qué pedidos ver">
+          <button type="button" data-action="vista" data-vista="hoy" aria-pressed="true">Hoy <span class="count-chip" id="n-hoy">0</span></button>
+          <button type="button" data-action="vista" data-vista="anteriores" aria-pressed="false">Anteriores <span class="count-chip" id="n-anteriores">0</span></button>
         </div>
 
-        <button type="button" class="btn btn-ghost btn-block guias-dia" id="guias-dia" data-action="download-day" hidden>
-          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
-          <span>Descargar guías de hoy (<span id="guias-dia-n">0</span>)</span>
-        </button>
+        <div class="guias-caja" id="guias-caja" hidden>
+          <div id="guias-version"></div>
+          <button type="button" class="btn btn-ghost btn-block" id="guias-dia" data-action="download-day">
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
+            <span>Descargar guías de hoy (<span id="guias-dia-n">0</span>)</span>
+          </button>
+        </div>
 
         <div class="filters" role="toolbar" aria-label="Filtrar pedidos por estado">
           <button type="button" class="filter-chip" data-action="filter" data-filter="todos" aria-pressed="true">Todos <span class="n" data-count="todos">0</span></button>
@@ -155,6 +159,25 @@
     </section>
   </div>
 
+  <!-- ============ HOJA: HISTORIAL (antes del detalle, para que el detalle abra encima) ============ -->
+  <div class="sheet-overlay" id="sheet-historial" data-state="closed" data-action="close-sheet-bg">
+    <section class="sheet sheet-historial" role="dialog" aria-modal="true" aria-labelledby="hist-title" tabindex="-1">
+      <span class="sheet-handle" aria-hidden="true"></span>
+      <button type="button" class="icon-btn sheet-close" data-action="close-sheet" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h2 class="sheet-title" id="hist-title">Historial de pedidos</h2>
+      <p class="sheet-sub">Todos tus pedidos cerrados, por el día en que los creaste.</p>
+      <input class="field-input" id="hist-buscar" type="search" placeholder="Busca por nombre, dirección o guía" aria-label="Buscar en el historial" autocomplete="off">
+      <div class="filters hist-filtros" role="toolbar" aria-label="Filtrar historial">
+        <button type="button" class="filter-chip" data-action="hist-ver" data-ver="" aria-pressed="true">Todos</button>
+        <button type="button" class="filter-chip" data-action="hist-ver" data-ver="entregados" aria-pressed="false">Entregados</button>
+        <button type="button" class="filter-chip" data-action="hist-ver" data-ver="fallidos" aria-pressed="false">No entregados</button>
+      </div>
+      <p class="hist-aviso" id="hist-aviso" role="status" hidden></p>
+      <ul class="order-list" id="hist-lista" role="list"></ul>
+      <button type="button" class="btn btn-ghost btn-block sheet-action" id="hist-mas" data-action="hist-mas" hidden>Ver más</button>
+    </section>
+  </div>
+
   <!-- ============ HOJA: DETALLE DEL PEDIDO ============ -->
   <div class="sheet-overlay" id="sheet-order" data-state="closed" data-action="close-sheet-bg">
     <section class="sheet has-ticket" role="dialog" aria-modal="true" aria-labelledby="od-nombre" tabindex="-1">
@@ -188,6 +211,11 @@
         <div class="detail-row"><div><dt>Correo</dt><dd data-yo="correo"></dd></div>
           <button type="button" class="edit-btn" data-action="edit-field" aria-label="Editar correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
       </dl>
+
+      <button type="button" class="btn btn-ghost btn-block sheet-action" data-action="abrir-historial" aria-haspopup="dialog">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>
+        Historial de pedidos
+      </button>
 
       <div class="settings-group">
         <span class="settings-label" id="theme-label">Apariencia</span>
@@ -240,15 +268,15 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261207a"></script>
+<script src="../Scripts/Scripts-app.js?v=20261207b"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261207a"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261207b"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>
 <script src="../libs/gsap/DrawSVGPlugin.min.js"></script>
-<script src="../Scripts/Scripts-motion.js?v=20261201c"></script>
+<script src="../Scripts/Scripts-motion.js?v=20261207b"></script>
 <script src="../Scripts/Scripts-pwa.js?v=20261122r"></script>
 </body>
 </html>

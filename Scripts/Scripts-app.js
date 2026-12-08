@@ -106,6 +106,7 @@
   // Cada cambio va a la API y la respuesta (lo que quedó en la base) reemplaza al pedido en la lista.
   const API_ROL = ROL_PAGINA;   // 'comercio' | 'repartidor'
   let CACHE = [];
+  const HISTORIAL = new Map();   // pedidos cerrados que se han consultado en el historial
   const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' }) : null);
   function aUI(p) {
     const h = [['por_recoger', hora(p.creado)]];
@@ -149,8 +150,16 @@
     // Comercio
     async crear(d) { return poner(await apiPedir('POST', '/api/comercio/pedidos', d)); },
     async cotizar(direccion, municipio) { return apiPedir('POST', '/api/comercio/cotizar', { direccion, municipio }); },
-    async descargarGuia(id) { return descargar(`/api/comercio/pedidos/${id}/guia`, 'guia.pdf'); },
-    async descargarGuiasDelDia() { return descargar('/api/comercio/guias', 'guias.pdf'); },
+    // version: 'tinta' (blanco y negro) o 'color'
+    async descargarGuia(id, version) { return descargar(`/api/comercio/pedidos/${id}/guia?version=${version}`, 'guia.pdf'); },
+    async descargarGuiasDelDia(version) { return descargar(`/api/comercio/guias?version=${version}`, 'guias.pdf'); },
+    // Historial: pedidos cerrados, de a 30
+    async historial({ ver = '', buscar = '', despuesDe = '' } = {}) {
+      const r = await apiPedir('GET', `/api/comercio/historial?${new URLSearchParams({ ver, buscar, despues_de: despuesDe })}`);
+      const pedidos = r.pedidos.map(aUI);
+      pedidos.forEach((o) => HISTORIAL.set(o.id, o));
+      return { pedidos, hayMas: r.hay_mas };
+    },
     async cancelar(id) { return poner(await apiPedir('POST', `/api/comercio/pedidos/${id}/cancelar`)); },
     // Entregar al repartidor: ver a quién y cuántos, y confirmar con un toque
     // codigo: los 6 números que se escanean; pase: lo que devuelve la verificación (20 min para confirmar con calma)
@@ -178,7 +187,7 @@
       try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* modo privado */ }
       document.dispatchEvent(new CustomEvent('le:orders', { detail: list }));
     },
-    get(id) { return this.all().find((o) => o.id === id); },
+    get(id) { return this.all().find((o) => o.id === id) || HISTORIAL.get(id); },
     add(order) {
       const list = this.all();
       const n = String(100000000 + list.length + 1), dv = (10 - [...n].reverse().reduce((s, c, i) => { let d = Number(c); if (i % 2 === 0) { d *= 2; if (d > 9) d -= 9; } return s + d; }, 0) % 10) % 10;
@@ -340,7 +349,7 @@
 
   window.LE = {
     $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
-    money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega,
+    money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega, fechaTxt,
     store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on,
   };
 })();

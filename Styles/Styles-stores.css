@@ -4,7 +4,34 @@
    ===================================================================== */
 
 .orders { display: flex; flex-direction: column; gap: var(--space-sm); }
-.guias-dia[hidden] { display: none; }
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Pestañas Hoy / Anteriores */
+.vistas { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1.5px solid var(--border-subtle); }
+.vistas button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-bottom: -1.5px; border-bottom: 3px solid transparent;
+  font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; color: var(--text-secondary); }
+.vistas button[aria-pressed="true"] { border-bottom-color: var(--brand-azul); color: var(--text-primary); }
+:root[data-theme="dark"] .vistas button[aria-pressed="true"] { border-bottom-color: var(--accent); }
+.vistas button[aria-pressed="false"] .count-chip { opacity: .6; }
+.order-fecha { display: block; margin-top: 2px; font-size: var(--fs-2xs); color: var(--text-secondary); }
+
+/* Guías: blanco y negro o a color */
+.guias-caja { display: grid; gap: var(--space-xs); }
+.guias-caja[hidden] { display: none; }
+.switch-2 { grid-template-columns: 1fr 1fr; }
+.pdf-card + .switch-2 { margin-top: var(--space-xs); }
+.muestra { width: 14px; height: 14px; flex: none; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px var(--border-strong); }
+.muestra-tinta { background: linear-gradient(90deg, #000 50%, #fff 50%); }
+.muestra-color { background: linear-gradient(90deg, #3422A8 50%, #B5DB2E 50%); }
+
+/* Historial */
+.sheet-historial { min-height: 70%; }
+#hist-mas[hidden], .edit-btn[hidden] { display: none; }
+.hist-filtros { margin: var(--space-sm) 0; }
+.hist-dia { margin: var(--space-sm) 0 0 var(--space-2xs); font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
+.hist-aviso { padding: var(--space-lg) 0; text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); }
+.hist-aviso[hidden] { display: none; }
+[data-disp="escritorio"] .sheet-historial .order-list { display: flex; }
 
 /* ============ LISTA DE PEDIDOS ============ */
 .order-list { list-style: none; display: flex; flex-direction: column; gap: var(--space-xs); }
