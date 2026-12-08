@@ -286,12 +286,16 @@
     $$('[data-action="vista"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v)));
   }
 
-  // ---------- Historial (Mi cuenta): pedidos cerrados, por día, con búsqueda ----------
-  const hist = { ver: '', buscar: '', lista: [], hayMas: false, turno: 0 };
+  // ---------- Historial (Mi cuenta): todos los pedidos, por día, con búsqueda ----------
+  //  dia: '' = todas las fechas. El día cambia a las 2:00 a. m. de Bogotá (UTC−5), igual que en la base.
+  const hoyJornada = () => new Date(Date.now() - 7 * 3600e3).toISOString().slice(0, 10);
+  const correrDia = (dia, n) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+  const diaTxt = (dia) => fechaTxt(new Date(`${dia}T12:00:00-05:00`));
+  const hist = { dia: '', ver: '', buscar: '', lista: [], hayMas: false, turno: 0 };
   function pintarHistorial() {
     let dia = '';
     $('#hist-lista').innerHTML = hist.lista.map((o) => {
-      const d = fechaTxt(new Date(o.creado));
+      const d = o.jornada ? diaTxt(o.jornada) : fechaTxt(new Date(o.creado));
       const titulo = d === dia ? '' : `<li class="hist-dia">${d}</li>`;
       dia = d;
       return titulo + orderItemHTML(o);
@@ -305,19 +309,30 @@
     if (mas) btn.disabled = true;
     else { hist.lista = []; hist.hayMas = false; pintarHistorial(); aviso.textContent = 'Cargando…'; aviso.hidden = false; }
     try {
-      const r = await store.historial({ ver: hist.ver, buscar: hist.buscar, despuesDe: mas ? hist.lista.at(-1)?.id : '' });
+      const r = await store.historial({ dia: hist.dia, ver: hist.ver, buscar: hist.buscar, despuesDe: mas ? hist.lista.at(-1)?.id : '' });
       if (turno !== hist.turno) return;
       hist.lista = mas ? [...hist.lista, ...r.pedidos] : r.pedidos;
       hist.hayMas = r.hayMas;
       pintarHistorial();
-      aviso.textContent = hist.buscar || hist.ver ? 'No hay pedidos con esa búsqueda.' : 'Aún no tienes pedidos cerrados.';
+      aviso.textContent = hist.buscar || hist.ver ? 'No hay pedidos con esa búsqueda.' : hist.dia ? `No creaste pedidos el ${diaTxt(hist.dia)}.` : 'Aún no tienes pedidos.';
       aviso.hidden = hist.lista.length > 0;
     } catch (e) {
       if (turno !== hist.turno) return;
       if (mas) toast(e.message, 'error'); else aviso.textContent = e.message;
     } finally { btn.disabled = false; }
   }
-  on('abrir-historial', () => { closeSheet($('#sheet-account')); openSheet('sheet-historial'); cargarHistorial(); });
+  function setDia(dia) {
+    const hoy = hoyJornada();
+    hist.dia = dia > hoy ? hoy : dia;
+    const i = $('#hist-dia');
+    i.max = hoy; i.value = hist.dia;
+    $('#hist-sig').disabled = !hist.dia || hist.dia >= hoy;
+    $('#hist-todas').hidden = !hist.dia;
+  }
+  on('abrir-historial', () => { closeSheet($('#sheet-account')); openSheet('sheet-historial'); setDia(hist.dia); cargarHistorial(); });
+  // Desde "todas las fechas", la flecha de atrás empieza en ayer
+  on('hist-mover', (el) => { setDia(correrDia(hist.dia || hoyJornada(), Number(el.dataset.n))); cargarHistorial(); });
+  on('hist-todas', () => { setDia(''); cargarHistorial(); });
   on('hist-ver', (el) => {
     hist.ver = el.dataset.ver;
     $$('[data-action="hist-ver"]').forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
@@ -572,6 +587,7 @@
     renderZones();
     $('#guias-version').innerHTML = versionHTML();
     render();
+    $('#hist-dia').addEventListener('change', (e) => { setDia(e.target.value); cargarHistorial(); });
     let espera;
     $('#hist-buscar').addEventListener('input', (e) => { clearTimeout(espera); espera = setTimeout(() => { hist.buscar = e.target.value.trim(); cargarHistorial(); }, 350); });
 

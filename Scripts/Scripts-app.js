@@ -106,7 +106,7 @@
   // Cada cambio va a la API y la respuesta (lo que quedó en la base) reemplaza al pedido en la lista.
   const API_ROL = ROL_PAGINA;   // 'comercio' | 'repartidor'
   let CACHE = [];
-  const HISTORIAL = new Map();   // pedidos cerrados que se han consultado en el historial
+  const HISTORIAL = new Map();   // pedidos que se han consultado en el historial
   const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' }) : null);
   function aUI(p) {
     const h = [['por_recoger', hora(p.creado)]];
@@ -153,9 +153,9 @@
     // version: 'tinta' (blanco y negro) o 'color'
     async descargarGuia(id, version) { return descargar(`/api/comercio/pedidos/${id}/guia?version=${version}`, 'guia.pdf'); },
     async descargarGuiasDelDia(version) { return descargar(`/api/comercio/guias?version=${version}`, 'guias.pdf'); },
-    // Historial: pedidos cerrados, de a 30
-    async historial({ ver = '', buscar = '', despuesDe = '' } = {}) {
-      const r = await apiPedir('GET', `/api/comercio/historial?${new URLSearchParams({ ver, buscar, despues_de: despuesDe })}`);
+    // Historial: todos los pedidos, de a 30; dia (AAAA-MM-DD) deja solo los creados ese día
+    async historial({ dia = '', ver = '', buscar = '', despuesDe = '' } = {}) {
+      const r = await apiPedir('GET', `/api/comercio/historial?${new URLSearchParams({ dia, ver, buscar, despues_de: despuesDe })}`);
       const pedidos = r.pedidos.map(aUI);
       pedidos.forEach((o) => HISTORIAL.set(o.id, o));
       return { pedidos, hayMas: r.hay_mas };

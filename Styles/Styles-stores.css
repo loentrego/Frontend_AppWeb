@@ -26,7 +26,12 @@
 
 /* Historial */
 .sheet-historial { min-height: 70%; }
-#hist-mas[hidden], .edit-btn[hidden] { display: none; }
+.hist-fecha { display: grid; grid-template-columns: 50px 1fr 50px; gap: var(--space-xs); margin-bottom: var(--space-xs); }
+.hist-fecha .icon-btn { width: 50px; height: 50px; background: var(--bg-surface); }
+.hist-fecha .icon-btn:disabled { opacity: .35; pointer-events: none; }
+.hist-fecha .field-input { min-width: 0; text-align: center; }
+#hist-todas { margin: 0 auto var(--space-xs); padding: 6px; }
+#hist-todas[hidden], #hist-mas[hidden], .edit-btn[hidden] { display: none; }
 .hist-filtros { margin: var(--space-sm) 0; }
 .hist-dia { margin: var(--space-sm) 0 0 var(--space-2xs); font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
 .hist-aviso { padding: var(--space-lg) 0; text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); }
