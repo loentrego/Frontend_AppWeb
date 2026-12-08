@@ -4,15 +4,15 @@
    ===================================================================== */
 
 .orders { display: flex; flex-direction: column; gap: var(--space-sm); }
-.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-/* Pestañas Hoy / Anteriores */
-.vistas { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1.5px solid var(--border-subtle); }
-.vistas button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; margin-bottom: -1.5px; border-bottom: 3px solid transparent;
-  font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; color: var(--text-secondary); }
-.vistas button[aria-pressed="true"] { border-bottom-color: var(--brand-azul); color: var(--text-primary); }
-:root[data-theme="dark"] .vistas button[aria-pressed="true"] { border-bottom-color: var(--accent); }
-.vistas button[aria-pressed="false"] .count-chip { opacity: .6; }
+/* Sin entregar de días anteriores: un renglón discreto que se despliega */
+.pendientes[hidden] { display: none; }
+.pendientes summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 var(--space-2xs); list-style: none; cursor: pointer;
+  border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); }
+.pendientes summary::-webkit-details-marker { display: none; }
+.pendientes summary:hover, .pendientes[open] summary { color: var(--text-primary); }
+.pendientes summary svg { width: 18px; height: 18px; flex: none; transition: transform var(--dur-fast) var(--ease); }
+.pendientes[open] summary svg { transform: rotate(180deg); }
+.pendientes .order-list { padding: var(--space-2xs) 0 var(--space-sm); border-bottom: 1px solid var(--border-subtle); }
 .order-fecha { display: block; margin-top: 2px; font-size: var(--fs-2xs); color: var(--text-secondary); }
 
 /* Guías: blanco y negro o a color */
@@ -265,3 +265,6 @@
 .sep-guia { display: block; font-family: var(--font-display); font-size: 1.0625rem; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
 .sep-dato small { display: block; font-size: var(--fs-xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sep-cobro { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); }
+
+/* Escanear y entregar: siempre a la mano, aunque la lista para separar sea larga */
+.sep-entregar { position: sticky; bottom: 0; z-index: 1; }

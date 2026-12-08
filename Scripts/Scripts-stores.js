@@ -2,15 +2,13 @@
 // Usa el núcleo compartido (Scripts-app.js → window.LE).
 (() => {
   'use strict';
-  const { $, $$, initials, formatGuia, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, FALLIDOS, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML, fechaEntrega, fechaTxt,
+  const { $, $$, initials, formatGuia, ZONAS, ZONAS_LISTAS, ESTADOS, FINALES, MOTIVOS, REAL, money, parseMoney, formatPhone, isPhoneCO, escapeHTML, fechaEntrega, fechaTxt,
           store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, on } = window.LE;
 
-  let filtro = 'todos';
-  // Dos pestañas: lo creado hoy, y lo de días anteriores que sigue abierto o se cerró hoy.
-  // Lo cerrado en otra jornada ya no llega aquí: está en Mi cuenta → Historial.
-  let vista = 'hoy';
+  // La lista muestra lo creado hoy. Lo de días anteriores sin entregar va en un renglón plegado;
+  // lo entregado y lo cerrado en otra jornada está en Mi cuenta → Historial.
   const esDeHoy = (o) => o.de_hoy !== false;
-  const enVista = (o) => esDeHoy(o) === (vista === 'hoy');
+  const sinEntregar = (o) => !esDeHoy(o) && !['entregado', 'cancelado'].includes(o.estado);
 
   // Guías en blanco y negro o a color: se recuerda en este dispositivo
   const K_VERSION = 'loentrego-guia-version';
@@ -20,30 +18,6 @@
       ${[['tinta', 'Blanco y negro'], ['color', 'A color']].map(([v, t]) => `<button type="button" class="theme-option" role="radio" aria-checked="${v === version}" data-action="guia-version" data-version="${v}"><i class="muestra muestra-${v}" aria-hidden="true"></i>${t}</button>`).join('')}
     </div>`;
   let currentId = null;
-
-  // ---------- Filtros ----------
-  const enCurso = (o) => ['recogido', 'en_bodega', 'en_reparto', 'devolucion'].includes(o.estado);
-  const FILTROS = {
-    todos: () => true,
-    por_recoger: (o) => o.estado === 'por_recoger',
-    curso: enCurso,
-    entregado: (o) => o.estado === 'entregado',
-    no_entregado: (o) => FALLIDOS.includes(o.estado),
-  };
-  const VACIOS_ANTERIORES = {
-    todos: ['Nada pendiente de días anteriores', 'Lo ya cerrado está en Mi cuenta → Historial de pedidos.'],
-    por_recoger: ['Nada por recoger', 'No te quedan pedidos de otros días por recoger.'],
-    curso: ['Nada en camino ahora', 'No hay pedidos de otros días en camino.'],
-    entregado: ['Aún sin entregas hoy', 'Aquí verás lo de días anteriores que se entregue hoy.'],
-    no_entregado: ['Sin novedades', 'Ningún pedido de otros días ha fallado hoy.'],
-  };
-  const VACIOS = {
-    todos: ['Aún no tienes pedidos hoy', 'Toca “Nuevo pedido” para crear el primero.'],
-    por_recoger: ['Nada por recoger', 'Todos tus pedidos ya salieron.'],
-    curso: ['Nada en camino ahora', 'Aquí verás los pedidos que van rumbo a tu cliente.'],
-    entregado: ['Aún sin entregas hoy', 'Los pedidos entregados aparecerán aquí.'],
-    no_entregado: ['Sin novedades', 'Ningún pedido ha fallado hoy. 🎉'],
-  };
 
   // ---------- Render ----------
   function orderItemHTML(o, conFecha = false) {
@@ -67,29 +41,28 @@
   function render({ newId = null, animate = false } = {}) {
     // Los pedidos de este comercio (la API solo le entrega los suyos)
     const all = store.all();
-    const deVista = all.filter(enVista);
-    // Stats y contadores
-    const counts = Object.fromEntries(Object.keys(FILTROS).map((k) => [k, deVista.filter(FILTROS[k]).length]));
-    // El resumen de arriba suma las dos pestañas: creados hoy, todo lo abierto y lo entregado hoy
+    // El resumen: creados hoy, todo lo abierto (también de otros días) y lo entregado hoy
     const abiertos = all.filter((o) => !FINALES.includes(o.estado));
-    const stats = { total: all.filter((o) => esDeHoy(o) && o.estado !== 'cancelado').length, curso: abiertos.length, entregado: all.filter(FILTROS.entregado).length };
-    $('#n-hoy').textContent = all.filter(esDeHoy).length;
-    $('#n-anteriores').textContent = all.filter((o) => !esDeHoy(o)).length;
+    const stats = { total: all.filter((o) => esDeHoy(o) && o.estado !== 'cancelado').length, curso: abiertos.length, entregado: all.filter((o) => o.estado === 'entregado').length };
     $$('[data-stat]').forEach((el) => { el.textContent = stats[el.dataset.stat] ?? 0; });
-    $$('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
 
     // Guías del día: aparece si hay pedidos de la jornada sin cancelar
     const deHoy = all.filter((o) => esDeHoy(o) && o.estado !== 'cancelado').length;
-    $('#guias-caja').hidden = vista !== 'hoy' || !deHoy;
+    $('#guias-caja').hidden = !deHoy;
     $('#guias-dia-n').textContent = deHoy;
 
     // Lista
     const list = $('#order-list');
-    const visibles = deVista.filter(FILTROS[filtro]);
-    list.innerHTML = visibles.map((o) => orderItemHTML(o, vista === 'anteriores')).join('');
-    const empty = $('#orders-empty');
-    empty.hidden = visibles.length > 0;
-    [$('#empty-title').textContent, $('#empty-sub').textContent] = (vista === 'hoy' ? VACIOS : VACIOS_ANTERIORES)[filtro];
+    const visibles = all.filter(esDeHoy);
+    list.innerHTML = visibles.map((o) => orderItemHTML(o)).join('');
+    $('#n-hoy').textContent = visibles.length;
+    $('#orders-empty').hidden = visibles.length > 0;
+
+    // Sin entregar de días anteriores: plegado; si no hay, no aparece
+    const viejos = all.filter(sinEntregar);
+    $('#pendientes').hidden = !viejos.length;
+    $('#pendientes-txt').textContent = `${plural(viejos.length, 'pedido', 'pedidos')} sin entregar de días anteriores`;
+    $('#pendientes-lista').innerHTML = viejos.map((o) => orderItemHTML(o, true)).join('');
 
     if (newId) window.LoEntregoMotion?.orderAdded(newId);
     else if (animate) window.LoEntregoMotion?.listChanged($$('.order-item', list));
@@ -248,8 +221,6 @@
         municipio: ZONAS[d.zona]?.nombre || '', notas: d.notas.trim(), cobro: parseMoney(d.cobro),
       }).then((o) => {
         listo(); closeSheet($('#sheet-new')); resetForm(form); cotizada = null; updateSummary(form);
-        setVista('hoy');
-        if (filtro !== 'todos' && filtro !== 'por_recoger') setFilter('todos');
         render({ newId: o.id });
         toast(`Pedido ${o.codigo} creado · envío ${money(o.tarifa)}`);
       }).catch((e) => {
@@ -269,21 +240,10 @@
       label.textContent = 'Crear pedido';
       closeSheet($('#sheet-new'));
       resetForm(form);
-      if (filtro !== 'todos' && filtro !== 'por_recoger') setFilter('todos');
       render({ newId: o.id });
       $('.app-scroll').scrollTo({ top: $('.orders').offsetTop - 120, behavior: 'smooth' });
       toast(`Pedido ${o.codigo} creado para ${o.nombre.split(' ')[0]}`);
     }, 450);
-  }
-
-  function setFilter(f) {
-    filtro = f;
-    $$('[data-action="filter"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === f)));
-  }
-
-  function setVista(v) {
-    vista = v;
-    $$('[data-action="vista"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.vista === v)));
   }
 
   // ---------- Historial (Mi cuenta): todos los pedidos, por día, con búsqueda ----------
@@ -385,7 +345,6 @@
     cargarHistorial();
   });
   on('hist-mas', () => cargarHistorial(true));
-  on('vista', (el) => { setVista(el.dataset.vista); setFilter('todos'); render({ animate: true }); });
   on('guia-version', (el) => {
     version = el.dataset.version;
     try { localStorage.setItem(K_VERSION, version); } catch { /* modo privado */ }
@@ -598,7 +557,7 @@
           <span class="sep-dato"><b class="sep-guia">${formatGuia(o.codigo)}</b><small>${escapeHTML(o.nombre)}${o.localidad ? ' · ' + escapeHTML(o.localidad) : ''}</small></span>
           <span class="sep-cobro">${o.cobro > 0 ? money(o.cobro) : 'Pagado'}</span>
         </button></li>`).join('')}</ul>
-      <button type="button" class="btn btn-primary btn-block sheet-action" data-action="abrir-entregar">Ya llegó: escanear y entregar</button>`
+      <button type="button" class="btn btn-primary btn-block sheet-action sep-entregar" data-action="abrir-entregar"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>Ya llegó: escanear y entregar</button>`
       : `<h2 class="sheet-title" id="separar-title">Nada por separar</h2><p class="sheet-sub">Este repartidor ya no tiene pedidos tuyos por recoger.</p>`;
   }
   on('ver-separar', (el) => { separarDe = el.dataset.rep; pintarSeparar(); openSheet('sheet-separar'); });
@@ -623,7 +582,6 @@
   on('download-guide', (el) => bajar(el, () => store.descargarGuia(currentId, version), 'Guía descargada'));
   on('download-day', (el) => bajar(el, () => store.descargarGuiasDelDia(version), 'Guías de hoy descargadas'));
   on('delete-order', (el) => deleteOrder(el));
-  on('filter', (el) => { setFilter(el.dataset.filter); render({ animate: true }); });
 
   document.addEventListener('le:orders', () => render());
 
