@@ -29,10 +29,17 @@
         })
         .catch(() => { location.replace('../index.html'); return new Promise(() => {}); }))
     : Promise.resolve({ nombre: ROL_PAGINA === 'repartidor' ? 'Repartidor de prueba' : 'Comercio de prueba', usuario: 'prueba', celular: '', correo: '' });
-  document.addEventListener('DOMContentLoaded', () => YO.then((yo) => {
-    const v = { nombre: yo.nombre, iniciales: iniciales(yo.nombre), usuario: '@' + yo.usuario, celular: celularBonito(yo.celular) || '—', correo: yo.correo || '—',
-      direccion: [yo.direccion, yo.detalle].filter(Boolean).join(' · ') || '—' };
+  // Mis datos tal como vienen del servidor (para editarlos) y pintados en cada [data-yo]
+  let yoActual = {};
+  function pintarYo(yo) {
+    yoActual = { ...yoActual, ...yo };
+    const u = yoActual;
+    const v = { nombre: u.nombre, iniciales: iniciales(u.nombre), usuario: '@' + u.usuario, celular: celularBonito(u.celular) || '—', correo: u.correo || '—',
+      direccion: [u.direccion, u.detalle].filter(Boolean).join(' · ') || '—' };
     $$('[data-yo]').forEach((el) => { if (v[el.dataset.yo] !== undefined) el.textContent = v[el.dataset.yo]; });
+  }
+  document.addEventListener('DOMContentLoaded', () => YO.then((yo) => {
+    pintarYo(yo);
     document.documentElement.style.visibility = '';
   }));
 
@@ -164,6 +171,15 @@
       return { pedidos, hayMas: r.hay_mas };
     },
     async cancelar(id) { return poner(await apiPedir('POST', `/api/comercio/pedidos/${id}/cancelar`)); },
+    // Editar un pedido mientras está por recoger: { direccion | destinatario_telefono | notas }
+    async editarPedido(id, cambios) {
+      if (REAL) return poner(await apiPedir('PATCH', `/api/comercio/pedidos/${id}`, cambios));
+      const list = this.all(), o = list.find((x) => x.id === id);
+      if (o) { if ('direccion' in cambios) o.direccion = cambios.direccion; if ('destinatario_telefono' in cambios) o.telefono = cambios.destinatario_telefono; if ('notas' in cambios) o.notas = cambios.notas; this.save(list); }
+      return o;
+    },
+    // Mis datos de contacto (y, el comercio, dónde le recogen)
+    async editarYo(cambios) { return REAL ? apiPedir('PATCH', '/api/yo', cambios) : { ...cambios }; },
     // Entregar al repartidor: ver a quién y cuántos, y confirmar con un toque
     // codigo: los 6 números que se escanean; pase: lo que devuelve la verificación (20 min para confirmar con calma)
     async verRepartidor({ codigo, pase }) { return apiPedir('GET', `/api/comercio/repartidor?${pase ? 'pase=' + encodeURIComponent(pase) : 'codigo=' + encodeURIComponent(codigo)}`); },
@@ -334,7 +350,9 @@
     'open-sheet': (el) => openSheet(el.dataset.target),
     'close-sheet': (el) => closeSheet(el.closest('.sheet-overlay')),
     'close-sheet-bg': (el, e) => { if (e.target === el) closeSheet(el); },
-    'edit-field': () => toast('La edición estará disponible pronto'),
+    // Lápiz de Mi cuenta: edita ahí mismo (el del detalle del pedido lo maneja cada página)
+    'edit-field': (el) => editarCuenta(el),
+    'edit-cancel': (el) => cerrarEdicion(el.closest('.detail-row')),
     'reset-demo': () => { store.reset(); toast('Datos de prueba restablecidos'); },
     logout: () => {
       localStorage.removeItem('auth_token');
@@ -369,9 +387,65 @@
   }
   document.addEventListener('DOMContentLoaded', () => $$('.filters').forEach(bindFades));
 
+  // ---------- Editar en línea (el renglón se vuelve un campo con Guardar / Cancelar) ----------
+  //  op: { valor, tipo: 'text' | 'tel' | 'email' | 'area', max, ayuda, guardar(v) → promesa (lanza con e.campos o e.message) }
+  function editarEnLinea(btn, op) {
+    const row = btn.closest('.detail-row');
+    if (!row || row.classList.contains('editando')) return;
+    $$('.detail-row.editando').forEach(cerrarEdicion);
+    const etiqueta = $('dt', row)?.textContent || '';
+    const campo = op.tipo === 'area'
+      ? `<textarea class="edit-input" rows="2" maxlength="${op.max || 300}" aria-label="${escapeHTML(etiqueta)}">${escapeHTML(op.valor || '')}</textarea>`
+      : `<input class="edit-input" type="${op.tipo || 'text'}" ${op.tipo === 'tel' ? 'inputmode="numeric" autocomplete="tel"' : ''} maxlength="${op.max || 120}" value="${escapeHTML(op.valor || '')}" aria-label="${escapeHTML(etiqueta)}">`;
+    const form = document.createElement('form');
+    form.className = 'edit-form';
+    form.noValidate = true;
+    form.innerHTML = `<label class="edit-label">${escapeHTML(etiqueta)}</label>${campo}
+      ${op.ayuda ? `<p class="edit-ayuda">${escapeHTML(op.ayuda)}</p>` : ''}
+      <p class="edit-error" role="alert" hidden></p>
+      <div class="edit-acciones"><button type="button" class="btn btn-ghost" data-action="edit-cancel">Cancelar</button><button type="submit" class="btn btn-primary">Guardar</button></div>`;
+    row.classList.add('editando');
+    row.append(form);
+    const input = $('.edit-input', form);
+    input.focus();
+    try { input.setSelectionRange(input.value.length, input.value.length); } catch { /* email no deja mover el cursor */ }
+    form.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrarEdicion(row); btn.focus(); } });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = input.value.trim(), enviar = $('[type=submit]', form), err = $('.edit-error', form);
+      if (v === String(op.valor || '').trim()) { cerrarEdicion(row); return; }
+      enviar.disabled = true; enviar.setAttribute('aria-busy', 'true'); err.hidden = true;
+      try { await op.guardar(v); cerrarEdicion(row); toast('Cambio guardado'); }
+      catch (x) {
+        err.textContent = Object.values(x.campos || {})[0] || x.message || 'No se pudo guardar';
+        err.hidden = false; input.setAttribute('aria-invalid', 'true'); input.focus();
+      } finally { enviar.disabled = false; enviar.removeAttribute('aria-busy'); }
+    });
+  }
+  function cerrarEdicion(row) {
+    if (!row) return;
+    row.classList.remove('editando');
+    $('.edit-form', row)?.remove();
+  }
+  // Mi cuenta: dirección de recogida (comercio), celular y correo
+  function editarCuenta(btn) {
+    const campo = btn.dataset.campo;
+    const op = {
+      direccion: { valor: yoActual.direccion, max: 120, ayuda: 'Aquí te recogen los pedidos. Los que ya creaste conservan su tarifa.' },
+      celular: { valor: yoActual.celular, tipo: 'tel', max: 14 },
+      correo: { valor: yoActual.correo, tipo: 'email', max: 120 },
+    }[campo];
+    if (!op) return;
+    editarEnLinea(btn, { ...op, guardar: async (v) => {
+      const c = campo === 'celular' ? { celular: v.replace(/\D/g, '') } : { [campo]: v };
+      if (c.celular !== undefined && !/^3\d{9}$/.test(c.celular)) throw Object.assign(new Error('Celular de 10 dígitos que empiece por 3'), { campos: {} });
+      pintarYo(await store.editarYo(c));
+    } });
+  }
+
   window.LE = {
     $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
     money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega, fechaTxt,
-    store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on,
+    store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on, editarEnLinea, cerrarEdicion, esLaptop,
   };
 })();

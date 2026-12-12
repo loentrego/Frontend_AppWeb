@@ -14,9 +14,12 @@
   const K_VERSION = 'loentrego-guia-version';
   let version = 'tinta';
   try { if (localStorage.getItem(K_VERSION) === 'color') version = 'color'; } catch { /* modo privado */ }
-  const versionHTML = () => `<div class="theme-switch switch-2" role="radiogroup" aria-label="Color de la guía">
-      ${[['tinta', 'Blanco y negro'], ['color', 'A color']].map(([v, t]) => `<button type="button" class="theme-option" role="radio" aria-checked="${v === version}" data-action="guia-version" data-version="${v}"><i class="muestra muestra-${v}" aria-hidden="true"></i>${t}</button>`).join('')}
+  // Selector mínimo pegado al botón de descarga: un solo pulgar que se desliza entre B/N y Color
+  const versionHTML = () => `<div class="tinta-switch" role="radiogroup" aria-label="Color de la guía" data-v="${version}">
+      <span class="tinta-pulgar" aria-hidden="true"></span>
+      ${[['tinta', 'B/N', 'Blanco y negro'], ['color', 'Color', 'A color']].map(([v, t, largo]) => `<button type="button" role="radio" aria-checked="${v === version}" aria-label="${largo}" title="${largo}" data-action="guia-version" data-version="${v}"><i class="muestra muestra-${v}" aria-hidden="true"></i><span>${t}</span></button>`).join('')}
     </div>`;
+  const ICONO_BAJAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
   let currentId = null;
 
   // ---------- Render ----------
@@ -77,7 +80,7 @@
     const o = store.get(id);
     if (!o) return;
     const puedeEliminar = o.estado === 'por_recoger';
-    const editBtn = (label) => `<button type="button" class="edit-btn" data-action="edit-field" aria-label="Editar ${label}"${puedeEliminar ? '' : ' disabled hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>`;
+    const editBtn = (label, campo) => `<button type="button" class="edit-btn" data-action="edit-pedido" data-campo="${campo}" aria-label="Editar ${label}"${puedeEliminar ? '' : ' disabled hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>`;
     $('#order-detail').innerHTML = `
       <div class="ticket">
         <div>${statusPill(o.estado)}<span class="ticket-code">${window.LE.formatGuia(o.codigo)}</span></div>
@@ -92,10 +95,10 @@
       <dl class="detail-list">
         ${o.creado ? `<div class="detail-row"><div><dt>Creado</dt><dd>${fechaTxt(new Date(o.creado))}</dd></div></div>` : ''}
         <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${fechaEntrega(o)}</dd></div></div>
-        <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección')}</div>
+        <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección', 'direccion')}</div>
         <div class="detail-row"><div><dt>Envío</dt><dd>${ZONAS[o.zona] ? ZONAS[o.zona].nombre + ' · ' : ''}${money(o.tarifa ?? ZONAS[o.zona]?.tarifa)}</dd></div></div>
-        <div class="detail-row"><div><dt>Celular de quien recibe</dt><dd><a href="tel:+57${o.telefono}">${formatPhone(o.telefono)}</a></dd></div>${editBtn('celular')}</div>
-        <div class="detail-row"><div><dt>Notas</dt><dd>${escapeHTML(o.notas) || 'Sin notas'}</dd></div>${editBtn('notas')}</div>
+        <div class="detail-row"><div><dt>Celular de quien recibe</dt><dd><a href="tel:+57${o.telefono}">${formatPhone(o.telefono)}</a></dd></div>${editBtn('celular', 'telefono')}</div>
+        <div class="detail-row"><div><dt>Notas</dt><dd>${escapeHTML(o.notas) || 'Sin notas'}</dd></div>${editBtn('notas', 'notas')}</div>
         ${o.estado === 'no_entregado' ? `<div class="detail-row"><div><dt>Motivo</dt><dd>${MOTIVOS[o.motivo] || '—'}${o.nota ? ' · ' + escapeHTML(o.nota) : ''}</dd></div></div>` : ''}
         ${o.repartidor_entrega ? `<div class="detail-row"><div><dt>Repartidor</dt><dd>${escapeHTML(o.repartidor_entrega)}</dd></div></div>` : ''}
       </dl>
@@ -105,12 +108,13 @@
         <a href="/api/pedidos/${o.id}/foto/${k}" target="_blank" rel="noopener"><img src="/api/pedidos/${o.id}/foto/${k}" alt="${t}" loading="lazy"><span>${t}</span></a>`).join('')}</div>
       ${o.metodo_pago && o.metodo_pago !== 'ya_pagado' ? `<p class="prueba-metodo-txt">Pagó en <b>${o.metodo_pago === 'efectivo' ? 'efectivo' : 'virtual (transferencia)'}</b></p>` : ''}` : ''}
 
-      <div class="pdf-card">
-        <span class="pdf-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
-        <div class="pdf-info"><p class="pdf-name">Guía de envío</p><p class="pdf-sub">PDF · ${window.LE.formatGuia(o.codigo)}</p></div>
-        <button type="button" class="btn btn-primary pdf-download-btn" data-action="download-guide"${o.estado === 'cancelado' ? ' disabled' : ''}>Descargar</button>
+      <div class="descarga descarga-pedido">
+        <button type="button" class="descarga-btn" data-action="download-guide"${o.estado === 'cancelado' ? ' disabled' : ''}>
+          <span class="descarga-ico" aria-hidden="true">${ICONO_BAJAR}</span>
+          <span class="descarga-txt"><b>Guía de envío</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : 'PDF · ' + window.LE.formatGuia(o.codigo)}</small></span>
+        </button>
+        ${o.estado === 'cancelado' ? '' : versionHTML()}
       </div>
-      ${o.estado === 'cancelado' ? '' : versionHTML()}
 
       <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
       ${puedeEliminar ? '' : `<p class="btn-hint">Solo se puede ${REAL ? 'cancelar' : 'eliminar'} antes de que lo recojan.</p>`}`;
@@ -365,7 +369,8 @@
     if (si) verMes((hist.dia || hoyJornada()).slice(0, 7));
   }
   const irADia = (dia) => { setDia(dia); cargarHistorial(); };
-  on('abrir-historial', () => { closeSheet($('#sheet-account')); openSheet('sheet-historial'); abrirCal(false); irADia(hist.dia); });
+  // En laptop la cuenta se queda abierta al lado del historial (mosaico); en el celular se cambia una por otra
+  on('abrir-historial', () => { if (!window.LE.esLaptop()) closeSheet($('#sheet-account')); openSheet('sheet-historial'); abrirCal(false); irADia(hist.dia); });
   on('hist-cal', () => abrirCal($('#hist-cal').hidden));
   on('cal-mes', (el) => {
     const n = el.dataset.n;
@@ -385,7 +390,44 @@
     version = el.dataset.version;
     try { localStorage.setItem(K_VERSION, version); } catch { /* modo privado */ }
     $$('[data-action="guia-version"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.version === version)));
+    $$('.tinta-switch').forEach((g) => { g.dataset.v = version; });
   });
+
+  // Editar el pedido (solo mientras está por recoger): dirección, celular y notas, ahí mismo en el detalle
+  on('edit-pedido', (btn) => {
+    const o = store.get(currentId);
+    if (!o || o.estado !== 'por_recoger') return;
+    const campo = btn.dataset.campo;
+    const op = {
+      direccion: { valor: o.direccion, max: 120, ayuda: 'Si cambia la zona, el envío se vuelve a calcular.' },
+      telefono: { valor: o.telefono, tipo: 'tel', max: 14 },
+      notas: { valor: o.notas || '', tipo: 'area', max: 300 },
+    }[campo];
+    if (!op) return;
+    window.LE.editarEnLinea(btn, { ...op, guardar: async (v) => {
+      if (campo === 'telefono') {
+        const t = v.replace(/\D/g, '');
+        if (!/^3\d{9}$/.test(t)) throw new Error('Celular de 10 dígitos que empiece por 3');
+        return store.editarPedido(currentId, { destinatario_telefono: t });
+      }
+      if (campo === 'direccion' && v.length < 5) throw new Error('Escribe la dirección de entrega');
+      return store.editarPedido(currentId, { [campo]: v });
+    } });
+  });
+
+  // Resumen de la izquierda en laptop: un riel delgado; se abre al pasar el mouse o al tocar la flecha
+  const hero = () => $('.app-hero');
+  let heroFijo = false, heroEspera;
+  const abrirHero = (si) => { hero()?.classList.toggle('abierta', si); $('.rail-abrir')?.setAttribute('aria-expanded', String(si)); };
+  on('hero-toggle', () => { heroFijo = !(heroFijo && hero().classList.contains('abierta')); abrirHero(heroFijo); });
+  document.addEventListener('DOMContentLoaded', () => {
+    const h = hero(); if (!h) return;
+    h.addEventListener('mouseenter', () => { if (!window.LE.esLaptop()) return; clearTimeout(heroEspera); heroEspera = setTimeout(() => abrirHero(true), 140); });
+    h.addEventListener('mouseleave', () => { clearTimeout(heroEspera); if (!heroFijo) abrirHero(false); });
+    document.addEventListener('pointerdown', (e) => { if (heroFijo && !h.contains(e.target)) { heroFijo = false; abrirHero(false); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && h.classList.contains('abierta')) { heroFijo = false; abrirHero(false); } });
+  });
+
 
   // ---------- Acciones ----------
   // ---------- Entregar al repartidor: escanear → revisar (recibo) → listo ----------

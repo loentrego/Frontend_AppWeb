@@ -402,6 +402,21 @@
 }
 .edit-btn:hover { color: var(--brand-azul); background: var(--border-subtle); }
 .edit-btn svg { width: 16px; height: 16px; }
+/* Editar en línea: el renglón se vuelve un campo con Guardar / Cancelar */
+.detail-row.editando > :not(.edit-form) { display: none; }
+.edit-form { flex: 1; display: grid; gap: 8px; animation: edit-entra .28s var(--ease) both; }
+@keyframes edit-entra { from { opacity: 0; transform: translateY(-4px); } }
+.edit-label { font-size: var(--fs-2xs); font-weight: 600; color: var(--text-secondary); }
+.edit-input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-strong); background: var(--bg-app, var(--bg-surface));
+  font: inherit; font-size: var(--fs-md); color: var(--text-primary); resize: vertical; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.edit-input:focus { outline: none; border-color: var(--brand-azul); box-shadow: 0 0 0 4px rgba(52, 34, 168, .14); }
+:root[data-theme="dark"] .edit-input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(181, 219, 46, .16); }
+.edit-input[aria-invalid="true"] { border-color: var(--danger); }
+.edit-ayuda { font-size: var(--fs-2xs); color: var(--text-secondary); }
+.edit-error { font-size: var(--fs-xs); font-weight: 600; color: var(--danger); }
+.edit-error[hidden] { display: none; }
+.edit-acciones { display: flex; justify-content: flex-end; gap: 8px; }
+.edit-acciones .btn { min-height: 38px; padding: 0 var(--space-md); font-size: var(--fs-sm); border-radius: var(--radius-sm); }
 
 /* Cabecera tipo "ticket" del detalle */
 .ticket {
@@ -615,12 +630,12 @@
   [data-disp="escritorio"] .app-panel { transition: padding-right .42s cubic-bezier(.22, .9, .25, 1); }
   /* Dos paneles abiertos: la columna izquierda se encoge a un riel (logo y cuenta) para que la lista siga cómoda */
   [data-disp="escritorio"] .app-scroll { transition: grid-template-columns .42s cubic-bezier(.22, .9, .25, 1); }
-  [data-disp="escritorio"] .app.paneles-2 .app-scroll { grid-template-columns: 92px minmax(0, 1fr); }
-  [data-disp="escritorio"] .app.paneles-2 .app-hero { padding: 28px 0; align-items: center; overflow: hidden; }
-  [data-disp="escritorio"] .app.paneles-2 .app-hero > :not(.app-header) { display: none; }
-  [data-disp="escritorio"] .app.paneles-2 .app-header { flex-direction: column; gap: var(--space-md); margin: 0; }
-  [data-disp="escritorio"] .app.paneles-2 .app-header-brand > :not(.isotipo) { display: none; }
-  [data-disp="escritorio"] .app.paneles-2 .app-hero > .app-header { animation: entra .3s var(--ease);}
+  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-scroll { grid-template-columns: 92px minmax(0, 1fr); }
+  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero { padding: 28px 0; align-items: center; overflow: hidden; }
+  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero > :not(.app-header) { display: none; }
+  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-header { flex-direction: column; gap: var(--space-md); margin: 0; }
+  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-header-brand > :not(.isotipo) { display: none; }
+  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero > .app-header { animation: entra .3s var(--ease);}
   [data-disp="escritorio"] .app.panel-abierto .app-panel { padding-right: calc(var(--paneles, 1) * var(--panel-w) + clamp(24px, 2.5vw, 40px)); }
   /* Mosaico: cada panel en su columna (--col 0 = pegado al borde). Al abrir o cerrar otro, se corre deslizándose.
      El fondo no se desvanece al cerrar: el panel sale deslizándose completo y después se oculta. */
