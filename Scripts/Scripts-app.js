@@ -316,13 +316,17 @@
   const esLaptop = () => document.documentElement.dataset.disp === 'escritorio' && matchMedia('(min-width: 960px)').matches;
   function marcarPanel() {
     let abiertas = $$('.sheet-overlay[data-state="open"]:not(.pantalla)').sort((a, b) => (a._abierta || 0) - (b._abierta || 0));
-    if (esLaptop() && abiertas.length > 2) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
+    if (esLaptop() && abiertas.length > 3) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
     abiertas.forEach((o, i) => o.style.setProperty('--col', String(abiertas.length - 1 - i)));
     const raiz = document.documentElement.style;
-    if (abiertas.length > 1) raiz.setProperty('--panel-w', 'clamp(360px, 27vw, 440px)'); else raiz.removeProperty('--panel-w');
+    // Ancho de cada panel según cuántos hay (1: amplio · 2: medio · 3: angosto, para que la lista no desaparezca)
+    if (abiertas.length > 2) raiz.setProperty('--panel-w', 'clamp(300px, 23vw, 400px)');
+    else if (abiertas.length > 1) raiz.setProperty('--panel-w', 'clamp(340px, 27vw, 440px)');
+    else raiz.removeProperty('--panel-w');
     raiz.setProperty('--paneles', String(abiertas.length));
     $('.app')?.classList.toggle('panel-abierto', abiertas.length > 0);
-    $('.app')?.classList.toggle('paneles-2', esLaptop() && abiertas.length > 1);   // con dos paneles, la columna izquierda se vuelve un riel
+    $('.app')?.classList.toggle('paneles-2', esLaptop() && abiertas.length > 1);
+    $('.app')?.classList.toggle('paneles-3', esLaptop() && abiertas.length > 2);   // con dos paneles, la columna izquierda se vuelve un riel
     if (!abiertas.length) $$('[data-activo]').forEach((el) => el.removeAttribute('data-activo'));
   }
   function openSheet(id) {

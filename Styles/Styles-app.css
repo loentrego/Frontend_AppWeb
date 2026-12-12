@@ -608,8 +608,8 @@
   [data-disp="escritorio"] .stat-value.money { font-size: 1.375rem; }
   [data-disp="escritorio"] .carnet-btn, [data-disp="escritorio"] .entregar-btn { margin-top: 0; }
   [data-disp="escritorio"] .app-panel { height: 100dvh; overflow-y: auto; margin-top: 0; border-radius: 0; padding: 36px clamp(28px, 3.5vw, 56px) 120px; gap: var(--space-xl, 2rem); }
-  [data-disp="escritorio"] .order-list, [data-disp="escritorio"] .job-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-sm); }
-  [data-disp="escritorio"] .preparar { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-sm); }
+  [data-disp="escritorio"] .order-list, [data-disp="escritorio"] .job-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: var(--space-sm); }
+  [data-disp="escritorio"] .preparar { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: var(--space-sm); }
   [data-disp="escritorio"] .preparar[hidden] { display: none; }
   [data-disp="escritorio"] .preparar > .section-head, [data-disp="escritorio"] .preparar > .cambio, [data-disp="escritorio"] .preparar > .prep-nota { grid-column: 1 / -1; }
   [data-disp="escritorio"] .guia-rep { padding: var(--space-lg); }
@@ -622,14 +622,13 @@
   [data-disp="escritorio"] .sheet-overlay { position: fixed; inset: 0 0 0 auto; width: var(--panel-w); padding: 0; display: block; background: none; backdrop-filter: none; pointer-events: none; }
   [data-disp="escritorio"] .sheet-overlay[data-state="open"] { pointer-events: auto; }
   [data-disp="escritorio"] .sheet { max-width: none; height: 100dvh; max-height: none; border-radius: 0; padding: var(--space-xl) var(--space-xl) var(--space-2xl);
-    border-left: 1px solid var(--border-subtle); box-shadow: -30px 0 60px -40px rgba(10, 6, 40, .55); transform: translateX(104%); transition: transform .42s cubic-bezier(.22, .9, .25, 1); }
+    border-left: 1px solid var(--border-subtle); box-shadow: -24px 0 48px -36px rgba(10, 6, 40, .5); transform: translateX(104%); transition: transform .38s cubic-bezier(.22, .9, .25, 1);
+    will-change: transform; contain: layout paint style; overscroll-behavior: contain; }
   [data-disp="escritorio"] .sheet-overlay[data-state="open"] .sheet { transform: none; }
   [data-disp="escritorio"] .sheet { padding-top: 76px; }
   [data-disp="escritorio"] .sheet-close { top: 22px; right: var(--space-xl); }
   [data-disp="escritorio"] .sheet-overlay .ticket ~ .sheet-close, [data-disp="escritorio"] .has-ticket .sheet-close { top: 22px; right: var(--space-xl); background: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary); }
-  [data-disp="escritorio"] .app-panel { transition: padding-right .42s cubic-bezier(.22, .9, .25, 1); }
   /* Dos paneles abiertos: la columna izquierda se encoge a un riel (logo y cuenta) para que la lista siga cómoda */
-  [data-disp="escritorio"] .app-scroll { transition: grid-template-columns .42s cubic-bezier(.22, .9, .25, 1); }
   [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-scroll { grid-template-columns: 92px minmax(0, 1fr); }
   [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero { padding: 28px 0; align-items: center; overflow: hidden; }
   [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero > :not(.app-header) { display: none; }
@@ -639,13 +638,13 @@
   [data-disp="escritorio"] .app.panel-abierto .app-panel { padding-right: calc(var(--paneles, 1) * var(--panel-w) + clamp(24px, 2.5vw, 40px)); }
   /* Mosaico: cada panel en su columna (--col 0 = pegado al borde). Al abrir o cerrar otro, se corre deslizándose.
      El fondo no se desvanece al cerrar: el panel sale deslizándose completo y después se oculta. */
-  [data-disp="escritorio"] .sheet-overlay:not(.pantalla) { right: calc(var(--col, 0) * var(--panel-w)); opacity: 1;
-    transition: right .42s cubic-bezier(.22, .9, .25, 1), width .42s cubic-bezier(.22, .9, .25, 1), visibility 0s linear .42s; }
-  [data-disp="escritorio"] .sheet-overlay:not(.pantalla)[data-state="open"] { transition: right .42s cubic-bezier(.22, .9, .25, 1), width .42s cubic-bezier(.22, .9, .25, 1), visibility 0s; }
-  [data-disp="escritorio"] .sheet-overlay:not(.pantalla) .sheet { transition: transform .42s cubic-bezier(.22, .9, .25, 1), box-shadow .3s; }
+  /* Rendimiento: los paneles se mueven solo con transform (en la GPU); nada de animar right, width ni el relleno de la lista */
+  [data-disp="escritorio"] .sheet-overlay:not(.pantalla) { right: 0; opacity: 1; transform: translateX(calc(var(--col, 0) * -100%)); will-change: transform;
+    transition: transform .38s cubic-bezier(.22, .9, .25, 1), visibility 0s linear .38s; }
+  [data-disp="escritorio"] .sheet-overlay:not(.pantalla)[data-state="open"] { transition: transform .38s cubic-bezier(.22, .9, .25, 1), visibility 0s; }
   [data-disp="escritorio"] .sheet-overlay[style*="--col: 1"] .sheet { box-shadow: -18px 0 40px -34px rgba(10, 6, 40, .5); }
   [data-disp="escritorio"] .app.panel-abierto .fab { right: calc(var(--paneles, 1) * var(--panel-w) + 40px); }
-  [data-disp="escritorio"] .fab { transition: right .42s cubic-bezier(.22, .9, .25, 1), transform var(--dur-fast) var(--ease); }
+  [data-disp="escritorio"] .app.paneles-3 .fab .fab-label { display: none; }
   /* El pedido que está abierto en el panel se marca en la lista */
   [data-disp="escritorio"] [data-activo].order-item, [data-disp="escritorio"] [data-activo].job-item { border-color: var(--brand-azul); box-shadow: 0 0 0 3px var(--focus-ring), var(--shadow-card); }
   :root[data-theme="dark"][data-disp="escritorio"] [data-activo].order-item { border-color: var(--accent); }

@@ -199,8 +199,10 @@
   function sheetOpened(overlay) {
     const parts = $$('.ticket, .job-where, .quick-actions, .swipe, .fail-btn, .account-header, .sheet-title, .sheet-sub, .sheet-section-label, .detail-list, .pdf-card, .settings-group, .sheet-action, .order-form > *, .reason-list > *', overlay);
     if (!parts.length) return;
-    gsap.fromTo(parts, { y: 16, autoAlpha: 0 },
-      { y: 0, autoAlpha: 1, duration: 0.55, ease: 'power3.out', stagger: 0.035, delay: 0.08, overwrite: true, clearProps: 'transform' });
+    // Liviano: solo opacidad y un desplazamiento corto, y pocas piezas escalonadas (en laptop el panel ya se desliza)
+    gsap.fromTo(parts.slice(0, 8), { y: 10, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, duration: 0.35, ease: 'power2.out', stagger: 0.025, delay: 0.05, overwrite: true, clearProps: 'all' });
+    if (parts.length > 8) gsap.fromTo(parts.slice(8), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3, delay: 0.2, overwrite: true, clearProps: 'all' });
   }
 
   // Repartidor: entrega confirmada → check que se dibuja y estallido lima

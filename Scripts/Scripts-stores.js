@@ -71,20 +71,20 @@
     else if (animate) window.LoEntregoMotion?.listChanged($$('.order-item', list));
 
     // Si el detalle está abierto, refrescarlo (p. ej. el repartidor cambió el estado)
-    if (currentId && $('#sheet-order').dataset.state === 'open') renderDetail(currentId);
+    $$('.sheet-pedido[data-state="open"]').forEach((ov) => renderDetail(ov.dataset.pedido, $('.order-detail', ov)));
     renderPreparar(all);
   }
 
   // ---------- Detalle ----------
-  function renderDetail(id) {
+  function renderDetail(id, cont = $('#order-detail')) {
     const o = store.get(id);
-    if (!o) return;
+    if (!o || !cont) return;
     const puedeEliminar = o.estado === 'por_recoger';
     const editBtn = (label, campo) => `<button type="button" class="edit-btn" data-action="edit-pedido" data-campo="${campo}" aria-label="Editar ${label}"${puedeEliminar ? '' : ' disabled hidden'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button>`;
-    $('#order-detail').innerHTML = `
+    cont.innerHTML = `
       <div class="ticket">
         <div>${statusPill(o.estado)}<span class="ticket-code">${window.LE.formatGuia(o.codigo)}</span></div>
-        <h2 class="ticket-name" id="od-nombre">${escapeHTML(o.nombre)}</h2>
+        <h2 class="ticket-name"${cont.id === 'order-detail' ? ' id="od-nombre"' : ''}>${escapeHTML(o.nombre)}</h2>
         <p class="ticket-amount"><span>${o.cobro > 0 ? 'Cobro contraentrega' : 'Pedido ya pagado'}</span> <strong>${money(o.cobro)}</strong></p>
       </div>
 
@@ -93,7 +93,6 @@
 
       <span class="sheet-section-label">Entrega</span>
       <dl class="detail-list">
-        ${o.creado ? `<div class="detail-row"><div><dt>Creado</dt><dd>${fechaTxt(new Date(o.creado))}</dd></div></div>` : ''}
         <div class="detail-row"><div><dt>Quién recibe</dt><dd>${escapeHTML(o.nombre)}</dd></div>${editBtn('nombre', 'nombre')}</div>
         <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${fechaEntrega(o)}</dd></div></div>
         <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección', 'direccion')}</div>
@@ -121,11 +120,44 @@
       ${puedeEliminar ? '' : `<p class="btn-hint">Solo se puede ${REAL ? 'cancelar' : 'eliminar'} antes de que lo recojan.</p>`}`;
   }
 
+  // En laptop caben hasta 3 paneles, también varios pedidos a la vez: cada pedido abre su propio panel (copia del primero)
+  let copias = 0;
+  function panelPedido(id) {
+    const base = $('#sheet-order');
+    if (!window.LE.esLaptop()) return base;
+    const abiertos = $$('.sheet-pedido[data-state="open"]');
+    const ya = abiertos.find((ov) => ov.dataset.pedido === id);
+    if (ya) return ya;
+    // Uno cerrado (y que ya terminó de salir) se reutiliza; si no hay, se copia el primero
+    const libre = $$('.sheet-pedido[data-state="closed"]').find((ov) => !ov.classList.contains('saliendo'));
+    if (libre) return libre;
+    const ov = base.cloneNode(true);
+    ov.id = `sheet-order-${++copias}`;
+    ov.dataset.state = 'closed';
+    const cont = $('.order-detail', ov); cont.removeAttribute('id'); cont.innerHTML = '';
+    $('.sheet', ov).removeAttribute('aria-labelledby'); $('.sheet', ov).setAttribute('aria-label', 'Detalle del pedido');
+    base.after(ov);
+    return ov;
+  }
   function openOrder(id) {
     currentId = id;
-    renderDetail(id);
-    openSheet('sheet-order');
+    const ov = panelPedido(id);
+    ov.dataset.pedido = id;
+    renderDetail(id, $('.order-detail', ov));
+    if (ov.dataset.state === 'open') { $('.sheet', ov).animate([{ boxShadow: 'inset 0 0 0 3px var(--accent)' }, { boxShadow: 'inset 0 0 0 0 transparent' }], 600); return; }   // ya está abierto: se resalta
+    openSheet(ov.id);
   }
+  // El pedido del panel donde se tocó el botón
+  const idDe = (el) => el.closest('.sheet-pedido')?.dataset.pedido || currentId;
+  const marcarActivos = () => {
+    const ids = $$('.sheet-pedido[data-state="open"]').map((ov) => ov.dataset.pedido);
+    $$('[data-action="open-order"]').forEach((b) => b.toggleAttribute('data-activo', ids.includes(b.dataset.id)));
+  };
+  document.addEventListener('le:sheet-close', (e) => {
+    const ov = e.detail;
+    if (ov?.classList.contains('sheet-pedido')) { ov.classList.add('saliendo'); setTimeout(() => ov.classList.remove('saliendo'), 450); }
+    marcarActivos();
+  });
 
   function deleteOrder(btn) {
     if (!('confirm' in btn.dataset)) {
@@ -136,12 +168,12 @@
     }
     if (REAL) {
       btn.disabled = true;
-      store.cancelar(currentId).then(() => { closeSheet($('#sheet-order')); toast('Pedido cancelado'); })
+      store.cancelar(idDe(btn)).then(() => { closeSheet(btn.closest('.sheet-overlay')); toast('Pedido cancelado'); })
         .catch((e) => { btn.disabled = false; toast(e.message, 'error'); });
       return;
     }
-    store.remove(currentId);
-    closeSheet($('#sheet-order'));
+    store.remove(idDe(btn));
+    closeSheet(btn.closest('.sheet-overlay'));
     toast('Pedido eliminado');
   }
 
@@ -420,7 +452,7 @@
 
   // Editar el pedido (solo mientras está por recoger): dirección, celular y notas, ahí mismo en el detalle
   on('edit-pedido', (btn) => {
-    const o = store.get(currentId);
+    const pid = idDe(btn), o = store.get(pid);
     if (!o || o.estado !== 'por_recoger') return;
     const campo = btn.dataset.campo;
     const op = {
@@ -434,14 +466,14 @@
       if (campo === 'telefono') {
         const t = v.replace(/\D/g, '');
         if (!/^3\d{9}$/.test(t)) throw new Error('Celular de 10 dígitos que empiece por 3');
-        return store.editarPedido(currentId, { destinatario_telefono: t });
+        return store.editarPedido(pid, { destinatario_telefono: t });
       }
       if (campo === 'direccion' && v.length < 5) throw new Error('Escribe la dirección de entrega');
       if (campo === 'nombre') {
         if (v.length < 2) throw new Error('Escribe el nombre de quien recibe');
-        return store.editarPedido(currentId, { destinatario_nombre: v });
+        return store.editarPedido(pid, { destinatario_nombre: v });
       }
-      return store.editarPedido(currentId, { [campo]: v });
+      return store.editarPedido(pid, { [campo]: v });
     } });
   });
 
@@ -673,7 +705,7 @@
 
   on('open-order', (el) => {
     openOrder(el.dataset.id);
-    $$('[data-action="open-order"]').forEach((b) => b.toggleAttribute('data-activo', b.dataset.id === el.dataset.id));   // en laptop se marca el abierto
+    marcarActivos();   // en laptop se marcan los abiertos
   });
   // Descargas de guías: el botón se bloquea mientras se arma el PDF
   async function bajar(btn, pedir, listo) {
@@ -683,7 +715,7 @@
     catch (e) { toast(e.message, 'error'); }
     finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
   }
-  on('download-guide', (el) => bajar(el, () => store.descargarGuia(currentId, version), 'Guía descargada'));
+  on('download-guide', (el) => bajar(el, () => store.descargarGuia(idDe(el), version), 'Guía descargada'));
   on('download-day', (el) => bajar(el, () => store.descargarGuiasDelDia(version), 'Guías de hoy descargadas'));
   on('delete-order', (el) => deleteOrder(el));
 
