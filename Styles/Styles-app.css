@@ -698,15 +698,21 @@
   [data-disp="escritorio"] [data-role="comercio"] .pila-btn:hover { background: rgba(255, 255, 255, .22); }
   [data-disp="escritorio"] [data-role="comercio"] .pila-btn[aria-pressed="true"] { background: var(--brand-lima); color: var(--brand-lima-ink); }
   .pila-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  /* Lomo: franja con el nombre en vertical; tocarla despliega ese panel */
+  /* Lomo: franja azul oscuro con el número arriba, el nombre, una línea fina y la guía en lima; la × abajo */
   [data-disp="escritorio"] .sheet-overlay[data-lomo] > .lomo { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: 48px; display: flex; flex-direction: column; align-items: center;
-    background: var(--bg-surface); border-left: 1px solid var(--border-subtle); box-shadow: -12px 0 24px -20px rgba(10, 6, 40, .5); animation: lomo-entra .25s var(--ease) both; }
+    background: #1E1670; color: #fff; box-shadow: -10px 0 22px -16px rgba(5, 3, 30, .8); animation: lomo-entra .25s var(--ease) both; }
+  [data-disp="escritorio"] .sheet-overlay[data-lomo]:nth-of-type(even) > .lomo { background: #241B80; }
   @keyframes lomo-entra { from { opacity: 0; } }
-  .lomo-abrir { flex: 1; width: 100%; display: flex; justify-content: center; padding: 18px 0; color: var(--text-primary); }
-  .lomo-abrir:hover { background: var(--bg-subtle); }
-  .lomo-txt { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: calc(100dvh - 90px); }
-  .lomo-x { display: grid; place-items: center; width: 32px; height: 32px; margin: 8px 0 14px; border-radius: 50%; color: var(--text-secondary); }
-  .lomo-x:hover { background: var(--bg-subtle); color: var(--text-primary); }
+  .lomo-abrir { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0 10px; color: inherit; transition: background var(--dur-fast) var(--ease); }
+  .lomo-abrir:hover { background: rgba(255, 255, 255, .07); }
+  .lomo-n { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #1E1670; font-family: var(--font-display); font-size: 12px; font-weight: 800; }
+  .lomo-nombre, .lomo-guia { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lomo-nombre { max-height: 42%; font-size: var(--fs-xs); font-weight: 600; color: rgba(255, 255, 255, .78); }
+  .lomo-linea { flex: 1 1 16px; min-height: 16px; width: 1px; background: rgba(255, 255, 255, .28); }
+  .lomo-guia { flex: none; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 800; letter-spacing: .02em; color: var(--brand-lima); font-variant-numeric: tabular-nums; }
+  .lomo[data-sin-guia] .lomo-guia { display: none; }
+  .lomo-x { display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin: 4px 0 14px; border-radius: 50%; color: rgba(255, 255, 255, .8); }
+  .lomo-x:hover { background: rgba(255, 255, 255, .12); color: #fff; }
   .lomo-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
   [data-disp="escritorio"] .sheet-overlay[data-lomo] .sheet { overflow: hidden; }
   /* Botón de apilar de cada ventana: arriba a la izquierda (la X sigue a la derecha) */

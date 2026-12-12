@@ -327,17 +327,17 @@
   try { if (localStorage.getItem(K_PILA) === 'si') document.documentElement.dataset.apilar = 'si'; } catch { /* modo privado */ }
   const LOMO = 48;
   const ICONO_PLEGAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="4" width="10" height="16" rx="2.5"/><path d="M6.5 6v12M3 8v8"/></svg>';
-  const tituloDe = (o) => {
-    const t = $('.ticket-name', o)?.textContent || $('.account-name', o)?.textContent || $('.sheet-title', o)?.textContent || 'Ventana';
-    const g = $('.ticket-code', o)?.textContent;
-    return g ? `${t} · ${g}` : t;
-  };
-  function piezasDe(o) {
+  const tituloDe = (o) => ({
+    nombre: $('.ticket-name', o)?.textContent || $('.account-name', o)?.textContent || $('.sheet-title', o)?.textContent || 'Ventana',
+    guia: $('.ticket-code', o)?.textContent || '',
+  });
+  // Lomo: número arriba, el nombre, una línea fina y la guía en lima; la × abajo
+  function piezasDe(o, num) {
     let l = $(':scope > .lomo', o);
     if (!l) {
       l = document.createElement('div');
       l.className = 'lomo';
-      l.innerHTML = '<button type="button" class="lomo-abrir" data-action="enfocar-panel"><span class="lomo-txt"></span></button><button type="button" class="lomo-x" data-action="close-sheet" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>';
+      l.innerHTML = '<button type="button" class="lomo-abrir" data-action="enfocar-panel"><span class="lomo-n"></span><span class="lomo-nombre"></span><i class="lomo-linea" aria-hidden="true"></i><span class="lomo-guia"></span></button><button type="button" class="lomo-x" data-action="close-sheet" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>';
       o.prepend(l);
     }
     const sh = $('.sheet', o);
@@ -348,8 +348,11 @@
       sh.prepend(btn);
     }
     const t = tituloDe(o);
-    $('.lomo-txt', l).textContent = t;
-    $('.lomo-abrir', l).setAttribute('aria-label', `Ver ${t}`);
+    $('.lomo-n', l).textContent = num || '';
+    $('.lomo-nombre', l).textContent = t.nombre;
+    $('.lomo-guia', l).textContent = t.guia;
+    l.toggleAttribute('data-sin-guia', !t.guia);
+    $('.lomo-abrir', l).setAttribute('aria-label', `Ver ${t.nombre}${t.guia ? ' · ' + t.guia : ''}`);
   }
   let preferida = null;   // la que se acaba de abrir o desplegar: no se pliega para hacerle espacio a otra
   function marcarPanel() {
@@ -378,8 +381,9 @@
     raiz.setProperty('--panel-w', (W || 400) + 'px');
     const vis = abiertas.map((o) => (o._plegada ? LOMO : W)), total = vis.reduce((x, y) => x + y, 0);
     let x = vw - rielDer - total;
+    let nLomo = 0;
     abiertas.forEach((o, i) => {
-      piezasDe(o);
+      piezasDe(o, o._plegada ? ++nLomo : 0);
       o.style.setProperty('--tx', `${x - (vw - rielDer - (W || 400))}px`);
       o.style.zIndex = String(300 + i);
       o.toggleAttribute('data-lomo', !!o._plegada);
