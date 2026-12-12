@@ -52,7 +52,7 @@
 /* Laptop: el resumen de la izquierda es un riel delgado (logo, cuenta y los tres números).
    Al pasar el mouse (o tocar la flecha) se abre encima de la lista con todo el detalle. */
 .rail-mini, .rail-abrir { display: none; }
-@media (min-width: 960px) {
+@media (min-width: 768px) {
   [data-disp="escritorio"] [data-role="comercio"] .app-scroll { grid-template-columns: 84px minmax(0, 1fr); }
   [data-disp="escritorio"] [data-role="comercio"] .app-hero { position: relative; z-index: 30; width: 84px; padding: 26px 0 22px; align-items: center; gap: var(--space-md); overflow: hidden;
     transition: width .45s cubic-bezier(.22, .9, .25, 1), padding .45s cubic-bezier(.22, .9, .25, 1), box-shadow .35s; }
@@ -325,7 +325,7 @@
 .sep-entregar { position: sticky; bottom: 0; z-index: 1; }
 /* La barra fija tapa lo que pasa por detrás, también en el margen de arriba de la hoja */
 .hist-fecha::before { content: ''; position: absolute; left: -14px; right: -14px; bottom: 100%; height: 14px; background: var(--bg-page); }
-@media (min-width: 960px) { [data-disp="escritorio"] .hist-fecha { top: -66px; } }
+@media (min-width: 768px) { [data-disp="escritorio"] .hist-fecha { top: -66px; } }
 
 /* Fecha dentro del buscador: etiqueta + botón de calendario (todo en una fila) */
 .hist-fecha { padding-top: 0; }

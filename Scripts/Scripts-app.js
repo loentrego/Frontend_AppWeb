@@ -313,7 +313,12 @@
   // En laptop las hojas son un panel fijo a la derecha: la lista se corre para dejarle espacio (nada queda tapado)
   // En laptop las hojas son paneles a la derecha, en mosaico: el más nuevo pegado al borde y el anterior a su lado.
   //  Caben dos; si se abre un tercero, se cierra el más viejo. La lista se corre para dejarles espacio.
-  const esLaptop = () => document.documentElement.dataset.disp === 'escritorio' && matchMedia('(min-width: 960px)').matches;
+  const esLaptop = () => document.documentElement.dataset.disp === 'escritorio' && matchMedia('(min-width: 768px)').matches;
+  // Cuántos paneles caben uno al lado del otro sin que la lista quede de menos de 380 px (cada panel, mínimo 300 px):
+  //  pantalla grande (1920) → 4 · laptop o tablet horizontal (1280–1600) → 2 o 3 · tablet vertical → 1
+  const RIELES = () => 84 + ($('.riel-der') ? 52 : 0);
+  const maxPaneles = () => Math.max(1, Math.min(4, Math.floor((document.documentElement.clientWidth - RIELES() - 380) / 300)));
+  const anchoPanel = (k) => Math.round(Math.min(480, Math.max(300, (document.documentElement.clientWidth - RIELES() - Math.max(380, 620 - 80 * k)) / k)));
   // Apilar (solo laptop, al estilo de Obsidian): caben hasta 8 paneles; el enfocado se ve completo y los demás quedan
   //  como lomos delgados con su nombre en vertical. Se activa con el botón del riel derecho y se recuerda.
   const K_PILA = 'loentrego-apilar';
@@ -342,7 +347,7 @@
   function marcarPanel() {
     let abiertas = $$('.sheet-overlay[data-state="open"]:not(.pantalla)').sort((a, b) => (a._abierta || 0) - (b._abierta || 0));
     const pila = apilado();
-    if (esLaptop() && abiertas.length > (pila ? 8 : 3)) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
+    if (esLaptop() && abiertas.length > (pila ? 8 : maxPaneles())) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
     const raiz = document.documentElement.style;
     const rielDer = esLaptop() && $('.riel-der') ? 52 : 0;
     raiz.setProperty('--riel-der', rielDer + 'px');
@@ -363,10 +368,8 @@
       raiz.setProperty('--pila-w', `${total + rielDer}px`);
     } else {
       abiertas.forEach((o, i) => { o.style.setProperty('--col', String(abiertas.length - 1 - i)); o.style.removeProperty('--tx'); o.style.zIndex = ''; o.removeAttribute('data-lomo'); });
-      // Ancho de cada panel según cuántos hay (1: amplio · 2: medio · 3: angosto, para que la lista no desaparezca)
-      if (abiertas.length > 2) raiz.setProperty('--panel-w', 'clamp(300px, 23vw, 400px)');
-      else if (abiertas.length > 1) raiz.setProperty('--panel-w', 'clamp(340px, 27vw, 440px)');
-      else raiz.removeProperty('--panel-w');
+      // Ancho de cada panel según cuántos hay y el ancho de la pantalla (la lista nunca queda de menos de 300 px)
+      if (esLaptop() && abiertas.length) raiz.setProperty('--panel-w', anchoPanel(abiertas.length) + 'px'); else raiz.removeProperty('--panel-w');
       raiz.setProperty('--pila-w', `calc(${abiertas.length} * var(--panel-w) + ${rielDer}px)`);
     }
     $$('.sheet-overlay[data-state="closed"][data-lomo]').forEach((o) => o.removeAttribute('data-lomo'));
@@ -378,7 +381,7 @@
     if (!abiertas.length) $$('[data-activo]').forEach((el) => el.removeAttribute('data-activo'));
   }
   function enfocarPanel(o) { enfocada = o; marcarPanel(); $('.sheet', o)?.focus({ preventScroll: true }); }
-  addEventListener('resize', () => { if (apilado()) marcarPanel(); });
+  addEventListener('resize', () => { if (esLaptop()) marcarPanel(); });
 
   function openSheet(id) {
     const overlay = document.getElementById(id);

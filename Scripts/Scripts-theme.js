@@ -4,12 +4,12 @@
 (() => {
   'use strict';
 
-  // ¿Celular (o la app instalada) o computador? En computador la misma app se arma para pantalla grande.
+  // ¿Celular o pantalla grande (laptop, computador o tablet)? Se decide por el tamaño de la pantalla, no por si es táctil
+  // ni por si la app está instalada: un teléfono (su lado corto < 600 px) usa ventanas una a una; lo demás, paneles.
   try {
-    const instalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    const celular = navigator.userAgentData ? navigator.userAgentData.mobile : /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(navigator.userAgent);
-    const tactil = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
-    document.documentElement.dataset.disp = instalada || celular || tactil ? 'movil' : 'escritorio';
+    const corto = Math.min(screen.width, screen.height);
+    const telefono = navigator.userAgentData ? navigator.userAgentData.mobile : /iPhone|iPod|Android.+Mobile|Windows Phone/i.test(navigator.userAgent);
+    document.documentElement.dataset.disp = telefono || corto < 600 ? 'movil' : 'escritorio';
   } catch { document.documentElement.dataset.disp = 'movil'; }
 
   const KEY = 'loentrego-theme';           // 'light' | 'dark' | 'auto'

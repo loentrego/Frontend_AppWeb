@@ -646,7 +646,7 @@ details[open] > summary svg { transform: rotate(180deg); }
 .revisar-grupo { display: grid; gap: var(--space-xs); }
 .revisar-grupo-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); padding: 0 4px; font-size: var(--fs-sm); }
 .revisar-grupo-head span { font-size: var(--fs-xs); color: var(--text-secondary); }
-@media (min-width: 960px) {
+@media (min-width: 768px) {
   [data-disp="escritorio"] .pasos-dia { max-width: 760px; }
   [data-disp="escritorio"] .revisar .job-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-sm); }
 }
