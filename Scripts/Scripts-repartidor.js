@@ -137,6 +137,58 @@
       ${BTN_ESCANEAR}
     </section>`;
 
+  // ---------- El día en tres pasos: recoger → bodega → entregar (siempre visibles; cada uno se puede revisar) ----------
+  //  La jornada va de 2:00 a. m. a 2:00 a. m. (Bogotá), igual que en la base
+  const jornada = (t) => new Date(new Date(t).getTime() - 7 * 3600e3).toISOString().slice(0, 10);
+  const esHoy = (iso) => !!iso && jornada(iso) === jornada(Date.now());
+  const paso_ = (o, e) => (o.historial || []).some(([x]) => x === e);
+  function diaDe(all, n) {
+    const recogidos = all.filter((o) => meToca(o).recoger && (o.recogido_en ? esHoy(o.recogido_en) : !REAL && paso_(o, 'recogido')));
+    const enBodega = all.filter((o) => meToca(o).recoger && !['por_recoger', 'recogido'].includes(o.estado) && (o.en_bodega_en ? esHoy(o.en_bodega_en) : !REAL && paso_(o, 'en_bodega')));
+    const entregas = all.filter((o) => meToca(o).entregar && paso_(o, 'en_reparto') && ['entregado', 'devolucion', 'no_entregado'].includes(o.estado));
+    return { recogidos, enBodega, entregas, porRecoger: n.recoger, porLlevar: n.llevar, enRuta: ruta(all) };
+  }
+  let revisando = '';
+  const PASO_TXT = { recoger: 'Recoger', bodega: 'Bodega', entregar: 'Entregar' };
+  function pasosHTML(d, actual) {
+    const orden = ['recoger', 'bodega', 'entregar'], k = orden.indexOf(actual);
+    const sub = {
+      recoger: d.porRecoger.length ? `${d.recogidos.length} de ${d.recogidos.length + d.porRecoger.length}` : d.recogidos.length ? pl(d.recogidos.length, 'recogido', 'recogidos') : 'Sin recogidas',
+      bodega: d.porLlevar.length ? `${d.porLlevar.length} por llevar` : d.enBodega.length ? pl(d.enBodega.length, 'entregado', 'entregados') : k > 1 ? 'Nada por llevar' : 'Después',
+      entregar: d.entregas.length || d.enRuta.length ? `${d.entregas.length} de ${d.entregas.length + d.enRuta.length}` : k === 2 ? 'Por cargar' : 'Al final',
+    };
+    return `<nav class="pasos-dia" aria-label="Tu día">${orden.map((x, i) => {
+      const estado = i < k ? 'hecho' : i === k ? 'actual' : 'pendiente';
+      return `<button type="button" class="paso-dia" data-action="ver-paso" data-paso="${x}" data-estado="${estado}" aria-pressed="${revisando === x}" ${estado === 'actual' ? 'aria-current="step"' : ''}>
+        <span class="paso-bola">${estado === 'hecho' ? icon.check : i + 1}</span>
+        <span class="paso-txt"><b>${PASO_TXT[x]}</b><small>${sub[x]}</small></span>
+      </button>`;
+    }).join('<i class="paso-linea" aria-hidden="true"></i>')}</nav>`;
+  }
+  // Lo hecho en un paso, agrupado (por comercio al recoger); cada pedido abre su detalle
+  function revisarHTML(x, d) {
+    const conf = {
+      recoger: { titulo: 'Lo que recogiste hoy', lista: [...d.recogidos, ...d.porRecoger], vacio: 'Hoy no tienes recogidas.', grupo: (o) => comercioDe(o).nombre, hora: (o) => o.recogido_en },
+      bodega: { titulo: 'Lo que llevaste a la bodega', lista: [...d.enBodega, ...d.porLlevar], vacio: 'Todavía no has entregado nada en la bodega.', grupo: () => 'Bodega LoEntrego', hora: (o) => o.en_bodega_en },
+      entregar: { titulo: 'Tus entregas de hoy', lista: [...d.entregas, ...d.enRuta], vacio: 'Aún no has cargado pedidos para entregar.', grupo: (o) => (d.enRuta.includes(o) ? 'En tu ruta' : 'Ya entregados o con novedad'), hora: (o) => o.cerrado_en },
+    }[x];
+    const grupos = new Map();
+    conf.lista.forEach((o) => { const g = conf.grupo(o); grupos.set(g, [...(grupos.get(g) || []), o]); });
+    const horaTxt = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota' }) : '');
+    return `<section class="revisar">
+      <header class="revisar-head">
+        <div><span class="prep-kicker">Revisar · ${PASO_TXT[x]}</span><h2 class="acomp-titulo">${conf.titulo}</h2>
+        <p class="acomp-texto">${conf.lista.length ? 'Toca un pedido para ver su detalle, la hora y quién lo recibió.' : conf.vacio}</p></div>
+        <button type="button" class="btn btn-ghost revisar-volver" data-action="ver-paso" data-paso="">${icon.flecha}<span>Volver a lo de ahora</span></button>
+      </header>
+      ${[...grupos].map(([g, l]) => {
+        const ultima = l.map(conf.hora).filter(Boolean).sort().pop();
+        return `<div class="revisar-grupo"><div class="revisar-grupo-head"><b>${escapeHTML(g)}</b><span>${pl(l.length, 'pedido', 'pedidos')}${ultima ? ' · ' + horaTxt(ultima) : ''}</span></div>
+          <ul class="job-list" role="list">${l.map((o) => jobHTML(o)).join('')}</ul></div>`;
+      }).join('')}
+    </section>`;
+  }
+
   // ---------- Lo que toca ahora ----------
   let pasoPrevio = '';
   function pintarMomento(all) {
@@ -146,22 +198,25 @@
       lista.forEach((o) => { const c = comercioDe(o); const g = m.get(c.nombre) || { ...c, pedidos: [] }; g.pedidos.push(o); m.set(c.nombre, g); });
       return [...m.values()].sort((a, b) => b.pedidos.length - a.pedidos.length);
     };
-    // Los pasos del día: recoger → llevar a bodega → entregar (si hoy no recoge, solo entregar)
-    const recoge = all.some((o) => meToca(o).recoger);
-    const pasos = recoge ? ['recoger', 'bodega', 'entregar'] : ['entregar'];
+    // Los pasos del día: recoger → llevar a bodega → entregar
+    const pasos = ['recoger', 'bodega', 'entregar'];   // siempre los tres, aunque hoy no recoja
     const paso = n.recoger.length ? 'recoger' : n.llevar.length ? 'bodega' : 'entregar';
     const partes = [];
+    const dia = diaDe(all, n);
     const guia = (titulo, texto, extra = '') => {
       const k = pasos.indexOf(paso);
-      return `<header class="acomp">
-        ${pasos.length > 1 ? `<div class="acomp-pasos" aria-hidden="true">${pasos.map((x, i) => `<i data-estado="${i < k ? 'hecho' : i === k ? 'actual' : 'pendiente'}"></i>`).join('')}</div>` : ''}
+      return `${pasosHTML(dia, paso)}<header class="acomp">
         <span class="prep-kicker">${pasos.length > 1 ? `Paso ${k + 1} de ${pasos.length} · ` : ''}${{ recoger: 'Recoger', bodega: 'Bodega', entregar: 'Entregas' }[paso]}</span>
         <div class="acomp-fila"><h2 class="acomp-titulo">${titulo}</h2>${extra}</div>
         <p class="acomp-texto">${texto}</p>
       </header>`;
     };
 
-    if (paso === 'recoger') {
+    if (revisando) {
+      // Revisar lo que ya hizo (o lo que lleva) en un paso del día
+      partes.push(pasosHTML(dia, paso));
+      partes.push(revisarHTML(revisando, dia));
+    } else if (paso === 'recoger') {
       const lugares = porLugar(n.recoger), [ahora, ...despues] = lugares;
       partes.push(guia(`Recoge en ${escapeHTML(ahora.nombre)}`,
         lugares.length > 1 ? `Hoy recoges en ${lugares.length} comercios. Empieza por este: al llegar, muestra tu código y te entregan los ${ahora.pedidos.length} paquetes.`
@@ -228,6 +283,11 @@
   };
 
   let currentId = null;
+  on('ver-paso', (el) => {
+    revisando = el.dataset.paso && revisando !== el.dataset.paso ? el.dataset.paso : '';
+    render({ animate: true });
+    $('#momento')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
 
   // ---------- Encabezado ----------
   function renderHero(all) {
