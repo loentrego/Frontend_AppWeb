@@ -94,6 +94,7 @@
       <span class="sheet-section-label">Entrega</span>
       <dl class="detail-list">
         ${o.creado ? `<div class="detail-row"><div><dt>Creado</dt><dd>${fechaTxt(new Date(o.creado))}</dd></div></div>` : ''}
+        <div class="detail-row"><div><dt>Quién recibe</dt><dd>${escapeHTML(o.nombre)}</dd></div>${editBtn('nombre', 'nombre')}</div>
         <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${fechaEntrega(o)}</dd></div></div>
         <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección', 'direccion')}</div>
         <div class="detail-row"><div><dt>Envío</dt><dd>${ZONAS[o.zona] ? ZONAS[o.zona].nombre + ' · ' : ''}${money(o.tarifa ?? ZONAS[o.zona]?.tarifa)}</dd></div></div>
@@ -164,30 +165,39 @@
     return ok;
   }
 
+  // Municipio: una fila compacta de opciones pegada a la dirección (un pulgar que se desliza)
   function renderZones() {
-    $('#zone-options').innerHTML = Object.entries(ZONAS).map(([k, z], i) => `
-      <div class="zone-option">
-        <input type="radio" name="zona" id="z-${k}" value="${k}"${i === 0 ? ' checked' : ''}>
-        <label for="z-${k}"><b>${z.nombre}</b>${REAL ? '' : `<small>${money(z.tarifa)}</small>`}</label>
-      </div>`).join('');
+    const zs = Object.entries(ZONAS);
+    $('#zone-options').style.setProperty('--n', zs.length);
+    $('#zone-options').hidden = zs.length < 2;   // con un solo municipio no hay nada que elegir
+    $('#zone-options').innerHTML = '<span class="seg-pulgar" aria-hidden="true"></span>' + zs.map(([k, z], i) => `
+      <label><input type="radio" name="zona" value="${k}"${i === 0 ? ' checked' : ''}><span>${z.nombre}</span></label>`).join('');
+    moverPulgares();
+  }
+  // Coloca el pulgar de cada selector sobre la opción marcada
+  function moverPulgares() {
+    $$('.seg').forEach((g) => {
+      const i = $$('input', g).findIndex((x) => x.checked);
+      g.style.setProperty('--i', Math.max(0, i));
+    });
   }
 
   // Tarifa real: la calcula el servidor con la dirección (área del comercio y área del destino: la más alta)
-  let cotizada = null, cotizando = 0;
+  let cotizada = null, cotizando = 0, cotizacion = Promise.resolve();
   function cotizar(form) {
-    if (!REAL) return;
+    if (!REAL) return cotizacion;
     const dir = form.direccion.value.trim(), z = ZONAS[form.zona.value];
     cotizada = null; updateSummary(form);
     if (dir.length < 6 || !z) return;
     const n = ++cotizando;
-    $('#sum-tarifa').textContent = 'Calculando…';
-    store.cotizar(dir, z.nombre).then((c) => {
+    $('#sum-tarifa').textContent = 'calculando…';
+    return (cotizacion = store.cotizar(dir, z.nombre).then((c) => {
       if (n !== cotizando) return;
       cotizada = c.tarifa; marcarCampo(form.direccion, ''); updateSummary(form);
     }).catch((e) => {
       if (n !== cotizando) return;
       marcarCampo(form.direccion, (e.campos && e.campos.direccion) || e.message); updateSummary(form);
-    });
+    }));
   }
   function marcarCampo(input, msg) {
     const field = input.closest('.field'); if (!field) return;
@@ -196,11 +206,24 @@
     const hint = $('.field-hint', field); if (hint) hint.textContent = msg || '';
   }
 
+  // Envío de este pedido (null mientras el servidor no lo ha calculado)
+  const tarifaDe = (form) => (REAL ? cotizada : (ZONAS[form.zona.value] || Object.values(ZONAS)[0] || { tarifa: 0 }).tarifa);
+  // Lo que cobra el repartidor: el valor tal cual, o el valor más el envío si el comercio elige sumárselo
+  const sumarEnvio = (form) => parseMoney(form.cobro.value) > 0 && form.envio.value === 'sumar';
+  function cobroFinal(form) {
+    const v = parseMoney(form.cobro.value), t = tarifaDe(form);
+    return sumarEnvio(form) ? (t === null ? null : v + t) : v;
+  }
   function updateSummary(form) {
     const z = ZONAS[form.zona.value] || Object.values(ZONAS)[0] || { nombre: '—', tarifa: 0 };
+    const t = tarifaDe(form), v = parseMoney(form.cobro.value), c = cobroFinal(form);
     $('#sum-zona').textContent = z.nombre;
-    $('#sum-tarifa').textContent = REAL ? (cotizada === null ? '—' : money(cotizada)) : money(z.tarifa);
-    $('#sum-cobro').textContent = money(parseMoney(form.cobro.value));
+    if ($('#sum-tarifa').textContent !== 'calculando…' || t !== null) $('#sum-tarifa').textContent = t === null ? '—' : money(t);
+    $('#envio-seg').hidden = !(v > 0);
+    $('#sum-cobra-txt').textContent = v > 0 ? 'El repartidor cobra' : 'Ya pagado: no se cobra';
+    $('#sum-cobro').textContent = v > 0 ? (c === null ? '—' : money(c)) : '';
+    $('#sum-cobro').title = sumarEnvio(form) && t !== null ? `${money(v)} + envío ${money(t)}` : '';
+    moverPulgares();
   }
 
   function resetForm(form) {
@@ -211,7 +234,9 @@
     updateSummary(form);
   }
 
-  function handleCreate(form) {
+  async function handleCreate(form) {
+    // Si hay que sumarle el envío y aún no se conoce, se espera a que el servidor lo calcule
+    if (REAL && sumarEnvio(form) && cotizada === null) { await cotizar(form); if (cotizada === null) { form.direccion.focus(); return; } }
     const invalid = $$('.field-input', form).filter((i) => !validateField(i));
     if (invalid.length) {
       invalid[0].focus();
@@ -228,7 +253,7 @@
       const listo = () => { btn.removeAttribute('aria-busy'); label.textContent = 'Crear pedido'; };
       store.crear({
         destinatario_nombre: d.nombre.trim(), destinatario_telefono: d.telefono.replace(/\D/g, ''), direccion: d.direccion.trim(),
-        municipio: ZONAS[d.zona]?.nombre || '', notas: d.notas.trim(), cobro: parseMoney(d.cobro),
+        municipio: ZONAS[d.zona]?.nombre || '', notas: d.notas.trim(), cobro: cobroFinal(form),
         fecha_entrega: np.fecha && np.fecha !== npMin() ? np.fecha : undefined,
       }).then((o) => {
         listo(); closeSheet($('#sheet-new')); resetForm(form); cotizada = null; updateSummary(form);
@@ -246,7 +271,7 @@
     setTimeout(() => { // simula la latencia de la API
       const o = store.add({
         nombre: d.nombre.trim(), direccion: d.direccion.trim(), zona: d.zona,
-        telefono: d.telefono.replace(/\D/g, ''), cobro: parseMoney(d.cobro), notas: d.notas.trim(),
+        telefono: d.telefono.replace(/\D/g, ''), cobro: cobroFinal(form), notas: d.notas.trim(),
       });
       btn.removeAttribute('aria-busy');
       label.textContent = 'Crear pedido';
@@ -402,6 +427,7 @@
       direccion: { valor: o.direccion, max: 120, ayuda: 'Si cambia la zona, el envío se vuelve a calcular.' },
       telefono: { valor: o.telefono, tipo: 'tel', max: 14 },
       notas: { valor: o.notas || '', tipo: 'area', max: 300 },
+      nombre: { valor: o.nombre, max: 80 },
     }[campo];
     if (!op) return;
     window.LE.editarEnLinea(btn, { ...op, guardar: async (v) => {
@@ -411,22 +437,19 @@
         return store.editarPedido(currentId, { destinatario_telefono: t });
       }
       if (campo === 'direccion' && v.length < 5) throw new Error('Escribe la dirección de entrega');
+      if (campo === 'nombre') {
+        if (v.length < 2) throw new Error('Escribe el nombre de quien recibe');
+        return store.editarPedido(currentId, { destinatario_nombre: v });
+      }
       return store.editarPedido(currentId, { [campo]: v });
     } });
   });
 
-  // Resumen de la izquierda en laptop: un riel delgado; se abre al pasar el mouse o al tocar la flecha
+  // Resumen de la izquierda en laptop: un riel delgado; se abre (encima de la lista) solo con la flecha de abajo
   const hero = () => $('.app-hero');
-  let heroFijo = false, heroEspera;
   const abrirHero = (si) => { hero()?.classList.toggle('abierta', si); $('.rail-abrir')?.setAttribute('aria-expanded', String(si)); };
-  on('hero-toggle', () => { heroFijo = !(heroFijo && hero().classList.contains('abierta')); abrirHero(heroFijo); });
-  document.addEventListener('DOMContentLoaded', () => {
-    const h = hero(); if (!h) return;
-    h.addEventListener('mouseenter', () => { if (!window.LE.esLaptop()) return; clearTimeout(heroEspera); heroEspera = setTimeout(() => abrirHero(true), 140); });
-    h.addEventListener('mouseleave', () => { clearTimeout(heroEspera); if (!heroFijo) abrirHero(false); });
-    document.addEventListener('pointerdown', (e) => { if (heroFijo && !h.contains(e.target)) { heroFijo = false; abrirHero(false); } });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && h.classList.contains('abierta')) { heroFijo = false; abrirHero(false); } });
-  });
+  on('hero-toggle', () => abrirHero(!hero().classList.contains('abierta')));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && hero()?.classList.contains('abierta')) abrirHero(false); });
 
 
   // ---------- Acciones ----------

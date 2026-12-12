@@ -198,42 +198,27 @@
 .optional { font-weight: 400; color: var(--text-placeholder); }
 .field-help { font-size: var(--fs-2xs); color: var(--text-secondary); line-height: 1.4; }
 
-.zone-field { border: none; }
-.zone-field legend { margin-bottom: 6px; }
-.zone-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.zone-option { position: relative; }
-.zone-option input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
-.zone-option label {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--bg-input);
-  border: 1.5px solid var(--border-subtle);
-  cursor: pointer;
-  transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
-}
-.zone-option b { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; }
-.zone-option small { font-size: var(--fs-2xs); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.zone-option input:checked + label { border-color: var(--brand-azul); background: var(--bg-surface); box-shadow: 0 0 0 3px var(--focus-ring); }
-:root[data-theme="dark"] .zone-option input:checked + label { border-color: var(--accent); }
-.zone-option input:focus-visible + label { outline: 2.5px solid var(--brand-azul); outline-offset: 2px; }
+/* Selectores compactos del nuevo pedido (municipio, envío incluido o no): una cápsula con un pulgar que se desliza */
+.seg { --n: 2; --i: 0; position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--n), 1fr); margin-top: 6px; padding: 3px; border-radius: 999px; background: var(--bg-subtle); }
+.seg[hidden] { display: none; }
+.seg label { position: relative; z-index: 1; display: grid; place-items: center; min-height: 32px; padding: 0 10px; border-radius: 999px; cursor: pointer;
+  font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); text-align: center; line-height: 1.15; transition: color .3s var(--ease); }
+.seg label:hover { color: var(--text-primary); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { color: var(--text-primary); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--brand-azul); outline-offset: 1px; }
+.seg-pulgar { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 999px; background: var(--bg-surface);
+  box-shadow: 0 2px 8px -3px rgba(20, 10, 80, .45), 0 0 0 1px var(--border-subtle); transform: translateX(calc(var(--i) * 100%)); transition: transform .5s cubic-bezier(.34, 1.56, .64, 1); }
+:root[data-theme="dark"] .seg-pulgar { background: var(--brand-azul); }
+.envio-seg { animation: edit-entra .28s var(--ease) both; }
+.envio-seg label:has(input[value="sumar"]:checked) { color: var(--brand-azul); }
+:root[data-theme="dark"] .envio-seg label:has(input[value="sumar"]:checked) { color: var(--accent); }
 
-.order-summary {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: var(--space-2xs);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  border: 1.5px dashed var(--border-strong);
-  font-size: var(--fs-sm);
-  color: var(--text-secondary);
-}
-.order-summary div { display: flex; justify-content: space-between; gap: var(--space-sm); }
-.order-summary b { color: var(--text-primary); font-weight: 600; }
-.order-summary strong { color: var(--text-primary); font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+/* Total en una sola línea, debajo del valor */
+.cobro-total { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); flex-wrap: wrap; margin-top: 8px; padding: 0 4px; font-size: var(--fs-xs); color: var(--text-secondary); }
+.cobro-total b { color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cobro-cobra { display: inline-flex; align-items: baseline; gap: 6px; }
+.cobro-total strong { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--text-primary); font-variant-numeric: tabular-nums; }
 
 /* =====================================================================
    Entregar al repartidor: escanear → revisar (recibo) → listo

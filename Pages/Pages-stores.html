@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261212f">
-<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261212f">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261212g">
+<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261212g">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -121,14 +121,10 @@
       <p class="sheet-sub">Lo recogemos en tu comercio y lo llevamos hasta tu cliente.</p>
 
       <form class="order-form" id="order-form" novalidate>
-        <fieldset class="field zone-field">
-          <legend class="field-label">Municipio de entrega</legend>
-          <div class="zone-options" id="zone-options"></div>
-        </fieldset>
-
         <div class="field">
           <label class="field-label" for="f-direccion">Dirección de entrega</label>
           <input class="field-input" id="f-direccion" name="direccion" type="text" placeholder="Calle 72 #10-34, apto 501" autocomplete="street-address" required>
+          <div class="seg muni-seg" id="zone-options" role="radiogroup" aria-label="Municipio de entrega"></div>
           <p class="field-hint" aria-live="polite"></p>
         </div>
         <div class="field">
@@ -141,10 +137,18 @@
           <input class="field-input" id="f-telefono" name="telefono" type="tel" inputmode="numeric" placeholder="300 123 4567" autocomplete="off" data-format="phone" required>
           <p class="field-hint" aria-live="polite"></p>
         </div>
-        <div class="field">
+        <div class="field cobro-field">
           <label class="field-label" for="f-cobro">Valor a cobrar al cliente</label>
-          <input class="field-input" id="f-cobro" name="cobro" type="text" inputmode="numeric" placeholder="$0" data-format="money" aria-describedby="cobro-help">
-          <p class="field-help" id="cobro-help">Contraentrega: el repartidor lo cobra y te lo entrega. Déjalo en $0 si ya está pago.</p>
+          <input class="field-input" id="f-cobro" name="cobro" type="text" inputmode="numeric" placeholder="$0 · ya está pago" data-format="money" aria-describedby="cobro-total">
+          <div class="seg envio-seg" id="envio-seg" role="radiogroup" aria-label="¿Ese valor ya incluye el envío?" hidden>
+            <span class="seg-pulgar" aria-hidden="true"></span>
+            <label><input type="radio" name="envio" value="incluido" checked><span>Ya incluye el envío</span></label>
+            <label><input type="radio" name="envio" value="sumar"><span>Sumarle el envío</span></label>
+          </div>
+          <p class="cobro-total" id="cobro-total" aria-live="polite">
+            <span>Envío a <b id="sum-zona">Bogotá</b> <b id="sum-tarifa">—</b></span>
+            <span class="cobro-cobra"><span id="sum-cobra-txt">El repartidor cobra</span> <strong id="sum-cobro">$0</strong></span>
+          </p>
         </div>
         <div class="field">
           <span class="field-label" id="f-fecha-label">Fecha de entrega</span>
@@ -159,11 +163,6 @@
         <div class="field">
           <label class="field-label" for="f-notas">Notas para el repartidor <span class="optional">(opcional)</span></label>
           <textarea class="field-input" id="f-notas" name="notas" rows="2" placeholder="Entregar en portería, preguntar por Sr. Gómez"></textarea>
-        </div>
-
-        <div class="order-summary" aria-live="polite">
-          <div><span>Envío a <b id="sum-zona">Bogotá</b></span><strong id="sum-tarifa">$10.000</strong></div>
-          <div><span>El repartidor cobrará</span><strong id="sum-cobro">$0</strong></div>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" id="order-submit">
@@ -291,10 +290,10 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261212f"></script>
+<script src="../Scripts/Scripts-app.js?v=20261212g"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261212f"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261212g"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>
