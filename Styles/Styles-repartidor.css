@@ -566,3 +566,17 @@ details[open] > summary svg { transform: rotate(180deg); }
 .cf-ayuda { margin: var(--space-md) 0 0; padding: 0 var(--space-sm); text-align: center; font-size: var(--fs-sm); line-height: 1.5; color: #5D5889; }
 .codigo-full .codigo-ayuda { color: #5D5889; }
 @media (prefers-reduced-motion: reduce) { .cf-entra, .cf-cambia .cf-num, .cf-cambia .cf-barras { animation: none; } }
+
+/* Recuadros de fotos con los acentos secundarios de la marca (manual: cielo, lavanda, menta),
+   no con el azul y el lima principales: lugar = cielo, quién recibió = lavanda, pago = menta */
+.foto-slot { --ac: #8FD3FF; --ac-tinta: #1D5C86; }
+.foto-slot[data-tipo="persona"] { --ac: #C3B9FF; --ac-tinta: #4B3A9E; }
+.foto-slot[data-tipo="pago"] { --ac: #7EE0C3; --ac-tinta: #17705A; }
+:root[data-theme="dark"] .foto-slot { --ac-tinta: var(--ac); }
+.foto-slot { border-color: color-mix(in srgb, var(--ac) 70%, var(--border-subtle)); }
+.foto-ico { background: color-mix(in srgb, var(--ac) 26%, var(--bg-surface)); color: var(--ac-tinta); }
+:root[data-theme="dark"] .foto-ico { background: color-mix(in srgb, var(--ac) 16%, transparent); color: var(--ac); }
+.foto-n { background: var(--ac); color: #12092E; }
+.foto-slot[data-estado="lista"] { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 9%, var(--bg-surface)); }
+.foto-slot[data-estado="lista"] .foto-n { background: var(--ac); color: #12092E; }
+.foto-slot:hover { border-color: var(--ac); }
