@@ -9,7 +9,7 @@
 // cada paquete: queda a su nombre y en reparto. Luego los entrega UNO POR UNO, en el orden en que los escaneó.
 (() => {
   'use strict';
-  const { $, $$, ZONAS, ESTADOS, FINALES, MOTIVOS, REAL, money, formatPhone, escapeHTML, mapsUrl, formatGuia,
+  const { $, $$, initials, ZONAS, ESTADOS, FINALES, MOTIVOS, REAL, money, formatPhone, escapeHTML, mapsUrl, formatGuia,
           store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, on } = window.LE;
 
   const COMERCIO = { nombre: 'el comercio', direccion: '', zona: '', telefono: '' };
@@ -47,104 +47,159 @@
   const hora0 = (o) => (o.entrega_asignado_en ? Date.parse(o.entrega_asignado_en) : Infinity);
   const ruta = (all) => all.filter((o) => tarea(o) === 'repartir').sort((a, b) => (hora0(a) - hora0(b)) || a.codigo.localeCompare(b.codigo));
 
-  let pasoActual = null;
   const FASE = { repartir: 0, devolver: 1, recoger: 2, llevar: 3, recibir: 4, esperar: 5, hecho: 6 };
   const pendientes = (all) => ordenar(all.filter((o) => ACTIVAS.includes(tarea(o)) || tarea(o) === 'esperar'));
   const ordenar = (list) => [...list].sort((a, b) => (FASE[tarea(a)] - FASE[tarea(b)]) || (tarea(a) === 'repartir' ? hora0(a) - hora0(b) : 0) || a.codigo.localeCompare(b.codigo));
 
-  // ---------- Guía del día: los pasos y qué hacer ahora ----------
-  function renderGuia(all) {
-    const el = $('#guia-rep'); if (!el) return;
-    const n = Object.fromEntries([...ACTIVAS, 'esperar', 'hecho'].map((k) => [k, all.filter((o) => tarea(o) === k)]));
-    // el primer paso con algo por hacer; si solo queda esperar, se espera
-    // con pedidos en la mano, la ruta va primero (recoger y llevar siguen antes: hasta no terminarlos no hay entregas)
-    pasoActual = ['recoger', 'llevar', 'repartir', 'devolver', 'recibir'].find((k) => n[k].length) || null;
-    const tuvo = (k) => all.some((o) => {
-      const t = meToca(o);
-      if (k === 'recoger' || k === 'llevar') return t.recoger;
-      if (k === 'devolver') return t.entregar && (o.reintentos > 0 || o.estado === 'devolucion');
-      return t.entregar;
-    });
-    const idx = pasoActual ? ACTIVAS.indexOf(pasoActual) : (n.esperar.length ? 2 : 99);
-    const pasos = PASOS.filter((p) => tuvo(p.k) || n[p.k].length);
-    const stepper = pasos.length ? `<ol class="guia-pasos">${pasos.map((p) => {
-      const i = ACTIVAS.indexOf(p.k), c = n[p.k].length;
-      const estado = (c && p.k === pasoActual) || (!pasoActual && p.k === 'recibir' && n.esperar.length) ? 'actual' : !c && i < idx ? 'hecho' : 'pendiente';
-      return `<li data-estado="${estado}"><span class="guia-bola">${estado === 'hecho' ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>' : c || ''}</span><span class="guia-nombre">${p.corto}</span></li>`;
-    }).join('')}</ol>` : '';
-
-    const pl = (c, a, b) => `${c} ${c === 1 ? a : b}`;
-    let titulo = '', texto = '', extra = '', tono = 'info', codigo = true;
-    if (pasoActual === 'recoger') {
-      const porCom = new Map();
-      n.recoger.forEach((o) => { const c = comercioDe(o); const g = porCom.get(c.nombre) || { ...c, n: 0 }; g.n++; porCom.set(c.nombre, g); });
-      const coms = [...porCom.values()];
-      titulo = coms.length === 1 ? `Recoge ${pl(n.recoger.length, 'pedido', 'pedidos')} en ${escapeHTML(coms[0].nombre)}` : `Recoge ${pl(n.recoger.length, 'pedido', 'pedidos')} en ${coms.length} comercios`;
-      texto = 'Al llegar, muestra tu código: el comercio lo escanea y te entrega todo con un toque.';
-      extra = `<ul class="guia-coms">${coms.map((c) => `<li><span><b>${escapeHTML(c.nombre)}</b><small>${escapeHTML(c.direccion || '')}</small></span><span class="guia-n">${c.n}</span>
-        <a class="guia-mini" href="${mapsUrl(c)}" target="_blank" rel="noopener" aria-label="Cómo llegar a ${escapeHTML(c.nombre)}">${icon.map}</a>${c.telefono ? `<a class="guia-mini" href="tel:+57${c.telefono}" aria-label="Llamar a ${escapeHTML(c.nombre)}">${icon.phone}</a>` : ''}</li>`).join('')}</ul>`;
-    } else if (pasoActual === 'llevar') {
-      titulo = `Lleva ${pl(n.llevar.length, 'pedido', 'pedidos')} a la bodega`;
-      texto = 'En la bodega muestra tu código: los reciben todos con un toque y salen de tu lista.';
-    } else if (pasoActual === 'recibir') {
-      const faltan = n.esperar.length;
-      titulo = faltan ? `${n.recibir.length} de ${n.recibir.length + faltan} pedidos tuyos ya están en bodega` : `Tus ${pl(n.recibir.length, 'pedido ya está', 'pedidos ya están')} en bodega`;
-      texto = faltan ? 'Puedes recibir los que ya llegaron o esperar a que lleguen todos. Muestra tu código en la bodega.' : 'Acércate a la bodega y muestra tu código para recibirlos.';
-      tono = faltan ? 'info' : 'listo';
-    } else if (pasoActual === 'repartir') {
-      pintarGuia(el, 'listo', stepper + rutaHTML(all));
-      return;
-    } else if (pasoActual === 'devolver') {
-      titulo = `Devuelve ${pl(n.devolver.length, 'pedido', 'pedidos')} en la bodega`;
-      texto = 'No se pudieron entregar: llévalos hoy a la bodega y muestra tu código. Si el cliente aparece, entrégalo desde el pedido.';
-      tono = 'alerta';
-    } else if (n.esperar.length) {
-      titulo = 'Espera tus pedidos';
-      texto = `${pl(n.esperar.length, 'pedido tuyo aún no llega', 'pedidos tuyos aún no llegan')} a la bodega. Te avisamos aquí cuando estén listos.`;
-      tono = 'espera';
-    } else if (all.length) {
-      titulo = '¡Ruta completada!'; texto = 'No tienes nada pendiente. Si hay más paquetes en bodega, escanéalos para seguir entregando.'; codigo = false; tono = 'listo';
-    } else {
-      titulo = 'Toma tus pedidos en la bodega'; texto = 'Escanea la guía de cada paquete que vas a entregar. Los entregas en el orden en que los escanees.'; codigo = false; tono = 'espera';
-    }
-    const escanear = faseEntrega(all) && pasoActual !== 'devolver'
-      ? `<button type="button" class="guia-codigo" data-action="abrir-escaner">${icon.scan}<span><b>Escanear pedidos</b><small>guía por guía, en bodega</small></span></button>` : '';
-    pintarGuia(el, tono, `${stepper}
-      <div class="guia-ahora">
-        <span class="guia-kicker">${pasoActual || n.esperar.length ? 'Ahora' : 'Hoy'}</span>
-        <h2 class="guia-titulo">${titulo}</h2>
-        <p class="guia-texto">${texto}</p>
-        ${extra}
-        ${codigo ? `<button type="button" class="guia-codigo" data-action="ver-carnet">${icon.barras}<span><b>Mostrar mi código</b><small>lo escanean y listo</small></span></button>` : ''}
-        ${escanear}
-      </div>`);
-  }
-  // Solo repinta si cambió (así no se corta el deslizar mientras la lista se actualiza sola)
-  function pintarGuia(el, tono, html) {
-    el.dataset.tono = tono;
-    if (el._html === html) return false;
-    el._html = html; el.innerHTML = html;
-    return true;
-  }
-
-  // ---------- Ruta de entrega: resumen; la entrega se hace en pantalla completa, uno a la vez ----------
-  function rutaHTML(all) {
-    const lista = ruta(all);
-    const o = lista[0], sig = lista[1];
-    const hechos = entregasHechas(all);
-    const total = hechos + lista.length;
-    return `
-      <div class="guia-ahora">
-        <span class="guia-kicker">Ahora · entrega ${hechos + 1} de ${total}</span>
-        <span class="ruta-barra ruta-barra-clara" aria-hidden="true"><i style="--p:${total ? hechos / total : 0}"></i></span>
-        <h2 class="guia-titulo">${escapeHTML(o.nombre)}</h2>
-        <p class="guia-texto">${escapeHTML(o.direccion)} · ${o.cobro > 0 ? `cobrar <b>${money(o.cobro)}</b>` : 'ya pagado'}</p>
-        <button type="button" class="guia-codigo" data-action="foco-abrir">${icon.play}<span><b>${hechos ? 'Seguir entregando' : 'Comenzar ruta'}</b><small>un pedido a la vez, en pantalla completa</small></span></button>
-        ${sig ? `<p class="guia-sig">Después: <b>${escapeHTML(sig.nombre)}</b>${lista.length > 2 ? ` y ${lista.length - 2} más` : ''}</p>` : '<p class="guia-sig">Es el último pedido de tu ruta.</p>'}
-        <button type="button" class="guia-link" data-action="abrir-escaner">Escanear más pedidos</button>
-      </div>`;
-  }
+  const pl = (c, a, b) => `${c} ${c === 1 ? a : b}`;
+  const cobroDe = (lista) => lista.reduce((t, o) => t + (o.cobro || 0), 0);
   const entregasHechas = (all) => all.filter((x) => meToca(x).entregar && (x.historial || []).some(([e]) => e === 'en_reparto') && ['entregado', 'devolucion', 'no_entregado'].includes(x.estado)).length;
+
+  // ---------- Los dos momentos del día ----------
+  function pintarMomentos(all, n) {
+    const rec = n.recoger.length + n.llevar.length;
+    const ent = n.recibir.length + n.esperar.length + n.repartir.length + n.devolver.length;
+    const actual = rec ? 'recoger' : ent ? 'entregar' : null;
+    const item = (k, nombre, c, tuvo) => {
+      const est = actual === k ? 'actual' : actual === 'recoger' && k === 'entregar' ? 'pendiente' : tuvo && !c ? 'hecho' : 'pendiente';
+      return `<li data-estado="${est}"><span class="mom-n">${est === 'hecho' ? icon.check : c}</span><span class="mom-txt"><b>${nombre}</b><small>${est === 'hecho' ? 'Listo' : est === 'actual' ? 'Ahora' : c ? pl(c, 'pedido', 'pedidos') : 'Después'}</small></span></li>`;
+    };
+    const html = item('recoger', 'Recoger', rec, all.some((o) => meToca(o).recoger)) + item('entregar', 'Entregar', ent, all.some((o) => meToca(o).entregar));
+    const el = $('#momentos'); if (el._html !== html) { el._html = html; el.innerHTML = html; }
+  }
+
+  // ---------- Tarjeta condensada de un grupo (un comercio, la bodega): todo junto, no pedido por pedido ----------
+  function grupoHTML({ kicker, nombre, sub, pedidos, tono = '', mapa, tel, codigo = '', extra = '' }) {
+    const total = cobroDe(pedidos);
+    return `
+      <article class="grupo"${tono ? ` data-tono="${tono}"` : ''}>
+        <div class="grupo-cab">
+          <span class="prep-avatar" aria-hidden="true">${initials(nombre)}</span>
+          <span class="grupo-txt"><span class="prep-kicker">${kicker}</span><b>${escapeHTML(nombre)}</b>${sub ? `<small>${escapeHTML(sub)}</small>` : ''}</span>
+          <span class="grupo-n"><b>${pedidos.length}</b><small>${pedidos.length === 1 ? 'pedido' : 'pedidos'}</small></span>
+        </div>
+        <p class="grupo-cobro">${total ? `<b>${money(total)}</b> por cobrar al entregar` : 'Todos ya pagados'}</p>
+        <div class="grupo-acc">
+          ${codigo ? `<button type="button" class="btn btn-primary grupo-codigo" data-action="ver-carnet">${icon.barras}<span>Mostrar mi código</span></button>` : ''}
+          ${mapa ? `<a class="grupo-btn" href="${mapsUrl(mapa)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>` : ''}
+          ${tel ? `<a class="grupo-btn" href="tel:+57${tel}">${icon.phone}<span>Llamar</span></a>` : ''}
+        </div>
+        ${codigo ? `<p class="grupo-ayuda">${codigo}</p>` : ''}
+        ${extra}
+        <details class="grupo-lista">
+          <summary>Ver ${pedidos.length === 1 ? 'la guía' : `las ${pedidos.length} guías`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <ul role="list">${[...pedidos].sort((a, b) => a.codigo.localeCompare(b.codigo)).map((o) => `
+            <li><button type="button" data-action="open-job" data-id="${o.id}">
+              <span class="grupo-guia">${formatGuia(o.codigo)}</span>
+              <span class="grupo-para">${escapeHTML(o.nombre)}</span>
+              <span class="grupo-valor">${o.cobro > 0 ? money(o.cobro) : 'Pagado'}</span>
+            </button></li>`).join('')}</ul>
+        </details>
+      </article>`;
+  }
+  const seccion = (titulo, n, cuerpo, mas = '') => `<section class="momento"><div class="section-head"><h2 class="section-title">${titulo}</h2>${n ? `<span class="count-chip">${n}</span>` : ''}${mas}</div>${cuerpo}</section>`;
+  const aviso = (titulo, texto, accion = '', tono = '') => `<div class="aviso"${tono ? ` data-tono="${tono}"` : ''}><b>${titulo}</b><p>${texto}</p>${accion}</div>`;
+  const BTN_ESCANEAR = `<button type="button" class="btn btn-primary" data-action="abrir-escaner">${'__SCAN__'}<span>Escanear pedidos</span></button>`;
+
+  // ---------- Entregar: la parada actual grande y las próximas en línea, una por una ----------
+  function entregaHTML(all) {
+    const lista = ruta(all);
+    const o = lista[0];
+    const hechos = entregasHechas(all), total = hechos + lista.length;
+    const nav = mapsUrl(o);
+    return `
+      <section class="momento entrega">
+        <div class="entrega-top">
+          <div><span class="prep-kicker">Entregando</span><h2 class="section-title">Parada ${hechos + 1} <span>de ${total}</span></h2></div>
+          <button type="button" class="btn btn-ghost entrega-full" data-action="foco-abrir">${icon.expand}<span>Pantalla completa</span></button>
+        </div>
+        <span class="ruta-barra entrega-barra" aria-hidden="true"><i style="--p:${total ? hechos / total : 0}"></i></span>
+        <article class="parada" data-id="${o.id}">
+          <div class="parada-cab"><span class="parada-num">${hechos + 1}</span><span class="ticket-code">${formatGuia(o.codigo)}</span>${o.reintentos > 0 ? `<span class="ticket-intento">Intento ${o.reintentos + 1}</span>` : ''}
+            <span class="parada-cobro${o.cobro > 0 ? '' : ' pagado'}">${o.cobro > 0 ? `Cobrar <b>${money(o.cobro)}</b>` : 'Ya pagado'}</span></div>
+          <h3 class="parada-nombre">${escapeHTML(o.nombre)}</h3>
+          <p class="parada-dir">${escapeHTML(o.direccion)}</p>
+          ${o.notas ? `<p class="parada-nota">${escapeHTML(o.notas)}</p>` : ''}
+          <div class="parada-acc">
+            <a class="btn btn-primary parada-nav" href="${nav}" target="_blank" rel="noopener">${icon.nav}<span>Ir con Google Maps</span></a>
+            ${o.telefono ? `<a class="parada-mini" href="tel:+57${o.telefono}" aria-label="Llamar a ${escapeHTML(o.nombre)}">${icon.phone}</a>` : ''}
+            <button type="button" class="parada-mini" data-action="open-job" data-id="${o.id}" aria-label="Ver el detalle">${icon.info}</button>
+          </div>
+          <div class="swipe" data-to="entregado">
+            <span class="swipe-fill" aria-hidden="true"></span>
+            <span class="swipe-label">Desliza: entregado</span>
+            <button type="button" class="swipe-knob" aria-label="Confirmar: entregado">${icon.arrow}</button>
+          </div>
+          <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${o.id}">No se pudo entregar</button>
+        </article>
+        ${lista.length > 1 ? `
+        <h3 class="sub-titulo">Próximas paradas</h3>
+        <ol class="paradas" role="list">${lista.slice(1).map((x, i) => `
+          <li><button type="button" data-action="open-job" data-id="${x.id}">
+            <span class="paradas-n">${hechos + 2 + i}</span>
+            <span class="paradas-txt"><b>${escapeHTML(x.nombre)}</b><small>${escapeHTML(x.direccion)}</small></span>
+            <span class="paradas-cobro${x.cobro > 0 ? '' : ' pagado'}">${x.cobro > 0 ? money(x.cobro) : 'Pagado'}</span>
+          </button></li>`).join('')}</ol>` : '<p class="ultima">Es la última parada de tu ruta.</p>'}
+        <button type="button" class="guia-link" data-action="abrir-escaner">Escanear más pedidos</button>
+      </section>`;
+  }
+
+  // ---------- Lo que toca ahora ----------
+  function pintarMomento(all) {
+    const n = Object.fromEntries([...ACTIVAS, 'esperar', 'hecho'].map((k) => [k, all.filter((o) => tarea(o) === k)]));
+    pintarMomentos(all, n);
+    const partes = [];
+    const porLugar = (lista) => {
+      const m = new Map();
+      lista.forEach((o) => { const c = comercioDe(o); const g = m.get(c.nombre) || { ...c, pedidos: [] }; g.pedidos.push(o); m.set(c.nombre, g); });
+      return [...m.values()].sort((a, b) => b.pedidos.length - a.pedidos.length);
+    };
+    if (n.recoger.length) {
+      partes.push(seccion('Para recoger', n.recoger.length, porLugar(n.recoger).map((c) => grupoHTML({
+        kicker: 'Recoge en', nombre: c.nombre, sub: c.direccion, pedidos: c.pedidos, mapa: c, tel: c.telefono,
+        codigo: 'Al llegar, el comercio escanea tu código y te entrega todos con un toque.',
+      })).join('')));
+    }
+    if (n.llevar.length) {
+      partes.push(seccion('Llevar a la bodega', n.llevar.length, grupoHTML({
+        kicker: 'Entrega en', nombre: 'Bodega LoEntrego', pedidos: n.llevar, codigo: 'En la bodega escanean tu código y los reciben todos con un toque.',
+      })));
+    }
+    if (!n.recoger.length && !n.llevar.length) {
+      if (n.repartir.length) partes.push(entregaHTML(all));
+      if (n.devolver.length) {
+        partes.push(seccion('Devolver en bodega', n.devolver.length, grupoHTML({
+          kicker: 'No se pudieron entregar', nombre: 'Bodega LoEntrego', pedidos: n.devolver, tono: 'alerta',
+          codigo: 'Llévalos hoy a la bodega. Si el cliente aparece, entrégalo desde el pedido.',
+        })));
+      }
+      if (n.recibir.length) {
+        partes.push(seccion('Listos en bodega', n.recibir.length, grupoHTML({
+          kicker: 'Recoge en', nombre: 'Bodega LoEntrego', pedidos: n.recibir, codigo: 'Escanea la guía de cada paquete para sumarlo a tu ruta.',
+          extra: `<div class="grupo-acc">${BTN_ESCANEAR.replace('btn-primary', 'btn-ghost')}</div>`,
+        })));
+      }
+      if (n.esperar.length) partes.push(aviso(n.repartir.length ? `${pl(n.esperar.length, 'pedido tuyo aún no llega', 'pedidos tuyos aún no llegan')} a la bodega` : 'Espera tus pedidos',
+        'Te avisamos aquí cuando estén listos para recoger.', '', 'espera'));
+      if (!partes.length) {
+        partes.push(all.length
+          ? aviso('¡Ruta completada!', 'No tienes nada pendiente. Si hay más paquetes en bodega, escanéalos para seguir entregando.', BTN_ESCANEAR, 'listo')
+          : aviso('Toma tus pedidos en la bodega', 'Escanea la guía de cada paquete que vas a entregar. Los entregas en el orden en que los escanees.', BTN_ESCANEAR));
+      }
+    }
+    if (n.hecho.length) {
+      partes.push(`<details class="hechos"><summary>Hechos hoy <span class="count-chip">${n.hecho.length}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <ul class="job-list" role="list">${ordenar(n.hecho).map((o) => jobHTML(o)).join('')}</ul></details>`);
+    }
+    // Solo repinta si cambió: así no se corta el deslizar ni se cierran las listas abiertas
+    const el = $('#momento'), html = partes.join('').replace(/__SCAN__/g, icon.scan);
+    if (el._html === html) return;
+    const abiertos = $$('details[open]', el).map((d) => d.querySelector('summary')?.textContent);
+    el._html = html; el.innerHTML = html;
+    $$('details', el).forEach((d) => { if (abiertos.includes(d.querySelector('summary')?.textContent)) d.open = true; });
+    const o = ruta(all)[0];
+    if (o && !n.recoger.length && !n.llevar.length) bindSwipe($('#momento .swipe'), o);
+  }
 
   const icon = {
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>',
@@ -153,6 +208,8 @@
     scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>',
+    nav: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 3.4a1 1 0 0 0-1.06-.23l-16 6a1 1 0 0 0 .05 1.9l6.65 2.04 2.04 6.65a1 1 0 0 0 1.9.05l6-16a1 1 0 0 0-.23-1.06Z"/></svg>',
+    expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
     barras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>',
   };
@@ -207,22 +264,10 @@
   function render({ animate = false } = {}) {
     const all = REAL ? store.all() : store.all().filter((o) => (o.repartidor || 'r1') === 'r1');
     renderHero(all);
-    renderGuia(all);
-    // Todos sus pedidos, numerados en el orden de trabajo (la ruta en el orden en que los escaneó; lo demás por guía)
-    const pend = pendientes(all), hechos = ordenar(all.filter((o) => tarea(o) === 'hecho'));
-    $('#jobs-n').textContent = pend.length;
-    $('#job-list').innerHTML = pend.map((o, i) => jobHTML(o, i + 1)).join('');
-    $('#job-hechos').innerHTML = hechos.map((o) => jobHTML(o)).join('');
-    $('#hechos-titulo').hidden = !hechos.length;
-    const activos = pend.filter((o) => tarea(o) !== 'esperar').length;
-    $('#btn-comenzar').hidden = !activos;
-    $('#btn-comenzar-txt').textContent = foco.ids.length && foco.ids.some((id) => pend.some((o) => o.id === id)) ? 'Seguir' : 'Comenzar';
-    $('#jobs-empty').hidden = pend.length > 0 || hechos.length > 0;
-    $('#empty-title').textContent = all.length ? '¡Ruta completada!' : 'Aún no tienes pedidos';
-    $('#empty-sub').textContent = all.length ? 'No tienes nada pendiente por ahora.' : 'Cuando te asignen pedidos aparecerán aquí.';
-    if (animate) window.LoEntregoMotion?.listChanged($$('.job-item', $('#job-list')));
-    if (!$('#foco').hidden) pintarFoco();
+    pintarMomento(all);
+    if (animate) window.LoEntregoMotion?.listChanged($$('.grupo, .parada, .paradas li', $('#momento')));
     if (currentId && $('#sheet-job').dataset.state === 'open') renderJob(currentId);
+    if (!$('#foco').hidden) pintarFoco();
   }
 
   // ---------- Hoja del pedido ----------
@@ -282,7 +327,10 @@
       </dl>`;
     if (enReparto) bindSwipe($('#job-detail .swipe'), o);
   }
-  function openJob(id) { currentId = id; renderJob(id); openSheet('sheet-job'); }
+  function openJob(id) {
+    currentId = id; renderJob(id); openSheet('sheet-job');
+    $$('[data-action="open-job"]').forEach((b) => b.toggleAttribute('data-activo', b.dataset.id === id && !b.classList.contains('quick')));
+  }
 
   // ---------- Deslizar para confirmar ----------
   function bindSwipe(swipe, order) {
@@ -328,14 +376,14 @@
   let carnet = null, carnetTimer = 0, ultimo = '';
   async function verCarnet() {
     closeSheet($('#sheet-job'));
-    openSheet('sheet-carnet');
+    openSheet('sheet-account');
     if (!carnet) {
       try { carnet = REAL ? await store.carnet() : { nombre: 'Repartidor de prueba', secreto: '3132333435363738393031323334353637383930' }; }
       catch (e) { $('#carnet-cuerpo').innerHTML = `<p class="sheet-sub">${escapeHTML(e.message)}</p>`; return; }
     }
     pintarCarnet();
     clearInterval(carnetTimer);
-    carnetTimer = setInterval(() => { if ($('#sheet-carnet').dataset.state !== 'open') { clearInterval(carnetTimer); return; } pintarCarnet(); }, 1000);
+    carnetTimer = setInterval(() => { if ($('#sheet-account').dataset.state !== 'open') { clearInterval(carnetTimer); return; } pintarCarnet(); }, 1000);
   }
   async function pintarCarnet() {
     const { totp, barras, segundosRestantes, PASO } = window.LECarnet;
@@ -409,7 +457,7 @@
   //  Recorre los pedidos pendientes en el mismo orden de la lista. Lo que se va cerrando queda marcado y se sigue con el próximo.
   const foco = { ids: [], i: 0 };
   function abrirFoco() {
-    const pend = pendientes(store.all()).filter((o) => tarea(o) !== 'esperar');
+    const pend = ruta(store.all());
     if (!pend.length) return;
     const antes = foco.ids[foco.i];
     foco.ids = pend.map((o) => o.id);

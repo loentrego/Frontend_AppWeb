@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261211a">
-<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261211a">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261212a">
+<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261212a">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -36,10 +36,7 @@
             <h1 class="app-title" data-yo="nombre"></h1>
           </div>
         </div>
-        <div class="header-acciones">
-          <button type="button" class="codigo-btn" data-action="ver-carnet" aria-label="Mi código: muéstralo en el comercio y en la bodega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg><span>Mi código</span></button>
-        <button type="button" class="avatar-btn" data-action="open-sheet" data-target="sheet-account" aria-label="Abrir mi cuenta" aria-haspopup="dialog" data-yo="iniciales"></button>
-        </div>
+        <button type="button" class="avatar-btn" data-action="ver-carnet" aria-label="Mi cuenta y mi código" aria-haspopup="dialog" data-yo="iniciales"></button>
       </header>
 
       <div class="stats">
@@ -59,35 +56,14 @@
         </div>
       </div>
 
+      <!-- Los dos momentos del día: recoger y entregar -->
+      <ol class="momentos" id="momentos" aria-label="Tu día"></ol>
     </section>
 
     <div class="app-panel">
 
-      <!-- Guía del día: los pasos y qué hacer ahora -->
-      <section class="guia-rep" id="guia-rep" aria-label="Qué hacer ahora" aria-live="polite"></section>
-
-      <!-- ============ MIS PEDIDOS ============ -->
-      <section class="jobs" aria-labelledby="jobs-title">
-        <div class="section-head jobs-head">
-          <h2 class="section-title" id="jobs-title">Tus pedidos</h2>
-          <span class="count-chip" id="jobs-n">0</span>
-          <button type="button" class="btn btn-primary comenzar-btn" id="btn-comenzar" data-action="foco-abrir" hidden>
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
-            <span id="btn-comenzar-txt">Comenzar</span>
-          </button>
-        </div>
-
-        <ul class="job-list" id="job-list" role="list"></ul>
-        <p class="hechos-titulo" id="hechos-titulo" hidden>Hechos hoy</p>
-        <ul class="job-list job-hechos" id="job-hechos" role="list"></ul>
-
-        <div class="empty-state" id="jobs-empty" hidden>
-          <span class="isotipo isotipo-empty" aria-hidden="true"></span>
-          <p class="empty-title" id="empty-title">¡Ruta completada!</p>
-          <p class="empty-sub" id="empty-sub"></p>
-        </div>
-      </section>
-
+      <!-- Lo que toca ahora: recoger (por comercio, condensado) o entregar (parada por parada) -->
+      <div class="momento-wrap" id="momento" aria-live="polite"></div>
     </div>
   </main>
 
@@ -146,18 +122,6 @@
   </div>
 
   <!-- ============ HOJA: MI CÓDIGO (carnet) ============ -->
-  <div class="sheet-overlay" id="sheet-carnet" data-state="closed" data-action="close-sheet-bg">
-    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="carnet-title" tabindex="-1">
-      <span class="sheet-handle" aria-hidden="true"></span>
-      <button type="button" class="icon-btn sheet-close" data-action="close-sheet" aria-label="Cerrar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-      <h2 class="sheet-title" id="carnet-title">Mi código</h2>
-      <div id="carnet-cuerpo"><p class="sheet-sub">Cargando…</p></div>
-    </section>
-  </div>
-
-  <!-- ============ HOJA: ESCANEAR PEDIDOS (fase de entrega) ============ -->
   <div class="sheet-overlay" id="sheet-escaner" data-state="closed" data-action="close-sheet-bg">
     <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="esc-title" tabindex="-1">
       <span class="sheet-handle" aria-hidden="true"></span>
@@ -194,6 +158,8 @@
           <p class="account-role" data-yo="usuario"></p>
         </div>
       </div>
+      <span class="sheet-section-label">Mi código</span>
+      <div id="carnet-cuerpo"><p class="sheet-sub">Cargando…</p></div>
       <dl class="detail-list">
         <div class="detail-row"><div><dt>Celular</dt><dd data-yo="celular"></dd></div></div>
         <div class="detail-row"><div><dt>Correo</dt><dd data-yo="correo"></dd></div></div>
@@ -218,11 +184,11 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261207d"></script>
+<script src="../Scripts/Scripts-app.js?v=20261212a"></script>
 <script src="../Scripts/carnet.js?v=20261201c"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-repartidor.js?v=20261211a"></script>
+<script src="../Scripts/Scripts-repartidor.js?v=20261212a"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

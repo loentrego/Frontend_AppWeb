@@ -92,7 +92,8 @@
   // Fecha de entrega: la programada; si ya se entregó, el día en que se entregó de verdad
   const fechaTxt = (d) => d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' });
   const fechaEntrega = (o) => (o.estado === 'entregado' && o.cerrado_en ? fechaTxt(new Date(o.cerrado_en)) : o.fecha_entrega ? fechaTxt(new Date(o.fecha_entrega + 'T12:00:00-05:00')) : '—');
-  const mapsUrl = (o) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(`${o.direccion}, ${ZONAS[o.zona]?.nombre || ''}, Colombia`);
+  // Cómo llegar: abre Google Maps (la app del celular, o maps.google.com en el computador) con la ruta hasta la dirección
+  const mapsUrl = (o) => 'https://maps.google.com/?daddr=' + encodeURIComponent([o.direccion, ZONAS[o.zona]?.nombre, 'Colombia'].filter(Boolean).join(', '));
 
   // ---------- Pedidos ----------
   // Sin datos de ejemplo: la app arranca vacía. Con la API, los pedidos llegan de GET /api/pedidos.
@@ -292,6 +293,12 @@
 
   // ---------- Hojas inferiores ----------
   let lastFocus = null;
+  // En laptop las hojas son un panel fijo a la derecha: la lista se corre para dejarle espacio (nada queda tapado)
+  function marcarPanel() {
+    const abiertas = $$('.sheet-overlay[data-state="open"]');
+    $('.app')?.classList.toggle('panel-abierto', abiertas.length > 0);
+    if (!abiertas.length) $$('[data-activo]').forEach((el) => el.removeAttribute('data-activo'));
+  }
   function openSheet(id) {
     const overlay = document.getElementById(id);
     if (!overlay) return;
@@ -299,11 +306,13 @@
     overlay.dataset.state = 'open';
     $('.sheet', overlay)?.focus({ preventScroll: true });
     window.LoEntregoMotion?.sheetOpened(overlay);
+    marcarPanel();
     document.dispatchEvent(new CustomEvent('le:sheet-open', { detail: overlay }));
   }
   function closeSheet(overlay) {
     if (!overlay || overlay.dataset.state !== 'open') return;
     overlay.dataset.state = 'closed';
+    marcarPanel();
     document.dispatchEvent(new CustomEvent('le:sheet-close', { detail: overlay }));
     lastFocus?.focus?.({ preventScroll: true });
   }

@@ -602,9 +602,32 @@
   [data-disp="escritorio"] .filters { flex-wrap: wrap; overflow: visible; }
   [data-disp="escritorio"] .section-title { font-size: 1.5rem; }
   [data-disp="escritorio"] .fab { right: 40px; bottom: 32px; }
-  [data-disp="escritorio"] .sheet-overlay { position: fixed; align-items: center; justify-content: center; padding: 24px; }
-  [data-disp="escritorio"] .sheet { max-width: 620px; max-height: 88vh; border-radius: 28px; padding: var(--space-lg) var(--space-xl) var(--space-xl); transform: translateY(24px) scale(.98); transition: transform var(--dur-med) var(--ease); }
+  /* Las hojas son un panel fijo a la derecha (no ventanas encima): la lista se corre y sigue a la vista */
+  [data-disp="escritorio"] { --panel-w: clamp(400px, 34vw, 500px); }
+  [data-disp="escritorio"] .sheet-overlay { position: fixed; inset: 0 0 0 auto; width: var(--panel-w); padding: 0; display: block; background: none; backdrop-filter: none; pointer-events: none; }
+  [data-disp="escritorio"] .sheet-overlay[data-state="open"] { pointer-events: auto; }
+  [data-disp="escritorio"] .sheet { max-width: none; height: 100dvh; max-height: none; border-radius: 0; padding: var(--space-xl) var(--space-xl) var(--space-2xl);
+    border-left: 1px solid var(--border-subtle); box-shadow: -30px 0 60px -40px rgba(10, 6, 40, .55); transform: translateX(104%); transition: transform .42s cubic-bezier(.22, .9, .25, 1); }
   [data-disp="escritorio"] .sheet-overlay[data-state="open"] .sheet { transform: none; }
+  [data-disp="escritorio"] .sheet { padding-top: 76px; }
+  [data-disp="escritorio"] .sheet-close { top: 22px; right: var(--space-xl); }
+  [data-disp="escritorio"] .app-panel { transition: padding-right .42s cubic-bezier(.22, .9, .25, 1); }
+  [data-disp="escritorio"] .app.panel-abierto .app-panel { padding-right: calc(var(--panel-w) + clamp(24px, 2.5vw, 40px)); }
+  [data-disp="escritorio"] .app.panel-abierto .fab { right: calc(var(--panel-w) + 40px); }
+  [data-disp="escritorio"] .fab { transition: right .42s cubic-bezier(.22, .9, .25, 1), transform var(--dur-fast) var(--ease); }
+  /* El pedido que está abierto en el panel se marca en la lista */
+  [data-disp="escritorio"] [data-activo].order-item, [data-disp="escritorio"] [data-activo].job-item { border-color: var(--brand-azul); box-shadow: 0 0 0 3px var(--focus-ring), var(--shadow-card); }
+  :root[data-theme="dark"][data-disp="escritorio"] [data-activo].order-item { border-color: var(--accent); }
+  /* Repartidor en laptop: la zona de trabajo en dos columnas (la parada a la izquierda, las próximas a la derecha) */
+  [data-disp="escritorio"] .momento-wrap { max-width: 1200px; }
+  [data-disp="escritorio"] .entrega { grid-template-columns: minmax(0, 1.25fr) minmax(280px, 1fr); column-gap: var(--space-xl); align-items: start; }
+  [data-disp="escritorio"] .entrega > .entrega-top, [data-disp="escritorio"] .entrega > .entrega-barra { grid-column: 1 / -1; }
+  [data-disp="escritorio"] .entrega > .parada { grid-column: 1; grid-row: 3 / span 4; }
+  [data-disp="escritorio"] .entrega > .sub-titulo, [data-disp="escritorio"] .entrega > .paradas, [data-disp="escritorio"] .entrega > .ultima, [data-disp="escritorio"] .entrega > .guia-link { grid-column: 2; }
+  [data-disp="escritorio"] .entrega > .sub-titulo { margin-top: 0; }
+  [data-disp="escritorio"] .momento:has(> .grupo + .grupo) { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); }
+  [data-disp="escritorio"] .momento > .section-head { grid-column: 1 / -1; }
+  [data-disp="escritorio"] .app-panel.panel-lleno { padding-right: 0; }
   [data-disp="escritorio"] .sheet-handle { display: none; }
   [data-disp="escritorio"] .app .toast-region { bottom: 32px; }
 }

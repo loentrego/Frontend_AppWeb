@@ -292,10 +292,9 @@
     const hoy = hoyJornada();
     hist.dia = dia > hoy ? hoy : dia;
     const d = hist.dia;
-    $('#hist-dia-txt').innerHTML = !d ? '<b>Todas las fechas</b>'
-      : d === hoy ? `<b>Hoy</b> <small>${corto(d)}</small>` : d === correrDia(hoy, -1) ? `<b>Ayer</b> <small>${corto(d)}</small>` : `<b>${corto(d)}</b> <small>${d.slice(0, 4)}</small>`;
-    $('#hist-sig').disabled = !d || d >= hoy;
-    $('#hist-todas').hidden = !d;
+    $('#hist-chip').hidden = !d;
+    if (d) $('#hist-dia-txt').textContent = d === hoy ? 'Hoy' : d === correrDia(hoy, -1) ? 'Ayer' : corto(d) + (d.slice(0, 4) === hoy.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`);
+    $('#hist-dia').classList.toggle('activo', !!d);
   }
   function pintarCal() {
     const hoy = hoyJornada(), [a, m] = calMes.split('-').map(Number), n = diasMes[calMes] || {};
@@ -336,8 +335,6 @@
     (b.disabled ? $('#hist-cal [data-n="-1"]') : b).focus({ preventScroll: true });
   });
   on('cal-dia', (el) => { abrirCal(false); irADia(el.dataset.dia); $('#hist-dia').focus({ preventScroll: true }); });
-  // Desde "todas las fechas", la flecha de atrás empieza en ayer
-  on('hist-mover', (el) => { abrirCal(false); irADia(correrDia(hist.dia || hoyJornada(), Number(el.dataset.n))); });
   on('hist-todas', () => { abrirCal(false); irADia(''); $('#hist-dia').focus({ preventScroll: true }); });
   on('hist-ver', (el) => {
     hist.ver = el.dataset.ver;
@@ -570,7 +567,10 @@
   on('cambio-ok', () => { guardar(K_CAMB, []); renderPreparar(store.all()); });
   document.addEventListener('le:sheet-open', (e) => { if (e.detail?.id === 'sheet-entregar') closeSheet($('#sheet-separar')); });
 
-  on('open-order', (el) => openOrder(el.dataset.id));
+  on('open-order', (el) => {
+    openOrder(el.dataset.id);
+    $$('[data-action="open-order"]').forEach((b) => b.toggleAttribute('data-activo', b.dataset.id === el.dataset.id));   // en laptop se marca el abierto
+  });
   // Descargas de guías: el botón se bloquea mientras se arma el PDF
   async function bajar(btn, pedir, listo) {
     if (!REAL) { toast('Las guías se descargan en app.loentrego.com'); return; }

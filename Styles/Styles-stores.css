@@ -45,7 +45,7 @@
 .hist-todas { flex: none; min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--bg-subtle); font-size: var(--fs-xs); font-weight: 600; color: var(--text-primary); }
 .hist-todas:hover { background: var(--border-subtle); }
 
-.hist-buscar { display: flex; align-items: center; gap: 10px; margin: 0 6px; padding: 0 12px; min-height: 46px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-subtle); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.hist-buscar { display: flex; align-items: center; gap: 8px; margin: 6px; padding: 0 6px 0 12px; min-height: 46px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-subtle); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
 .hist-buscar:focus-within { border-color: var(--brand-azul); box-shadow: 0 0 0 4px var(--focus-ring); }
 :root[data-theme="dark"] .hist-buscar:focus-within { border-color: var(--accent); }
 .hist-buscar svg { width: 18px; height: 18px; flex: none; color: var(--text-secondary); }
@@ -279,5 +279,22 @@
 /* Escanear y entregar: siempre a la mano, aunque la lista para separar sea larga */
 .sep-entregar { position: sticky; bottom: 0; z-index: 1; }
 /* La barra fija tapa lo que pasa por detrás, también en el margen de arriba de la hoja */
-.hist-fecha::before { content: ''; position: absolute; left: -14px; right: -14px; bottom: 100%; height: 28px; background: var(--bg-page); }
-[data-disp="escritorio"] .hist-fecha { top: calc(-1 * var(--space-lg) + 10px); }
+.hist-fecha::before { content: ''; position: absolute; left: -14px; right: -14px; bottom: 100%; height: 14px; background: var(--bg-page); }
+@media (min-width: 960px) { [data-disp="escritorio"] .hist-fecha { top: -66px; } }
+
+/* Fecha dentro del buscador: etiqueta + botón de calendario (todo en una fila) */
+.hist-fecha { padding-top: 0; }
+.hist-chip { display: inline-flex; align-items: center; gap: 2px; flex: none; height: 30px; padding: 0 4px 0 10px; border-radius: var(--radius-pill); background: var(--brand-azul); color: #fff; font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; animation: chip .25s var(--ease); }
+.hist-chip[hidden] { display: none; }
+.hist-chip::first-letter { text-transform: uppercase; }
+:root[data-theme="dark"] .hist-chip { background: var(--accent); color: var(--accent-ink); }
+.hist-chip button { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: inherit; }
+.hist-chip button:hover { background: rgba(255, 255, 255, .2); }
+.hist-chip svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+@keyframes chip { from { opacity: 0; transform: scale(.85); } }
+.hist-cal-btn { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 11px; color: var(--text-secondary); transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.hist-cal-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.hist-cal-btn:hover, .hist-cal-btn[aria-expanded="true"] { background: var(--bg-subtle); color: var(--text-primary); }
+.hist-cal-btn.activo { color: var(--brand-azul); }
+:root[data-theme="dark"] .hist-cal-btn.activo { color: var(--accent); }
+.hist-fecha .cal { border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
