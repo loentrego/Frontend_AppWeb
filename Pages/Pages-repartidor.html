@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261201e">
-<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261204a">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261211a">
+<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261211a">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -36,7 +36,10 @@
             <h1 class="app-title" data-yo="nombre"></h1>
           </div>
         </div>
+        <div class="header-acciones">
+          <button type="button" class="codigo-btn" data-action="ver-carnet" aria-label="Mi código: muéstralo en el comercio y en la bodega"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg><span>Mi código</span></button>
         <button type="button" class="avatar-btn" data-action="open-sheet" data-target="sheet-account" aria-label="Abrir mi cuenta" aria-haspopup="dialog" data-yo="iniciales"></button>
+        </div>
       </header>
 
       <div class="stats">
@@ -56,9 +59,6 @@
         </div>
       </div>
 
-      <button type="button" class="carnet-btn" data-action="ver-carnet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg><span><b>Mi código</b><small>Muéstralo en el comercio y en la bodega</small></span></button>
-      <!-- Solo en la fase de entrega (sin recogidas pendientes): escanea las guías en bodega y se las toma -->
-      <button type="button" class="carnet-btn escanear-btn" id="btn-escanear" data-action="abrir-escaner" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg><span><b>Escanear pedidos</b><small>En bodega: escanea la guía de cada paquete que vas a entregar</small></span></button>
     </section>
 
     <div class="app-panel">
@@ -68,17 +68,18 @@
 
       <!-- ============ MIS PEDIDOS ============ -->
       <section class="jobs" aria-labelledby="jobs-title">
-        <div class="section-head">
-          <h2 class="section-title" id="jobs-title">Mis pedidos</h2>
-        </div>
-
-        <div class="filters" role="toolbar" aria-label="Filtrar mis pedidos">
-          <button type="button" class="filter-chip" data-action="filter" data-filter="ahora" aria-pressed="true"><span class="chip-txt">Ahora</span> <span class="n" data-count="ahora">0</span></button>
-          <button type="button" class="filter-chip" data-action="filter" data-filter="pendientes" aria-pressed="false">Todo pendiente <span class="n" data-count="pendientes">0</span></button>
-          <button type="button" class="filter-chip" data-action="filter" data-filter="hechos" aria-pressed="false">Hechos <span class="n" data-count="hechos">0</span></button>
+        <div class="section-head jobs-head">
+          <h2 class="section-title" id="jobs-title">Tus pedidos</h2>
+          <span class="count-chip" id="jobs-n">0</span>
+          <button type="button" class="btn btn-primary comenzar-btn" id="btn-comenzar" data-action="foco-abrir" hidden>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+            <span id="btn-comenzar-txt">Comenzar</span>
+          </button>
         </div>
 
         <ul class="job-list" id="job-list" role="list"></ul>
+        <p class="hechos-titulo" id="hechos-titulo" hidden>Hechos hoy</p>
+        <ul class="job-list job-hechos" id="job-hechos" role="list"></ul>
 
         <div class="empty-state" id="jobs-empty" hidden>
           <span class="isotipo isotipo-empty" aria-hidden="true"></span>
@@ -102,6 +103,19 @@
       <span class="done-bit"></span><span class="done-bit"></span><span class="done-bit"></span><span class="done-bit"></span>
     </div>
     <p class="done-msg" id="done-msg">¡Entregado!</p>
+  </div>
+
+  <!-- ============ PANTALLA COMPLETA: un pedido a la vez ============ -->
+  <div class="foco" id="foco" role="dialog" aria-modal="true" aria-labelledby="foco-nombre" hidden>
+    <header class="foco-top">
+      <button type="button" class="icon-btn" data-action="foco-cerrar" aria-label="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="foco-progreso"><span id="foco-cuenta"></span><span class="ruta-barra" aria-hidden="true"><i id="foco-barra"></i></span></div>
+    </header>
+    <div class="foco-cuerpo" id="foco-cuerpo" aria-live="polite"></div>
+    <footer class="foco-pie">
+      <button type="button" class="btn btn-ghost" data-action="foco-mover" data-n="-1" id="foco-ant"><svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Anterior</button>
+      <button type="button" class="btn btn-ghost" data-action="foco-mover" data-n="1" id="foco-sig">Siguiente<svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </footer>
   </div>
 
   <!-- ============ HOJA: NO SE PUDO ENTREGAR ============ -->
@@ -208,7 +222,7 @@
 <script src="../Scripts/carnet.js?v=20261201c"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-repartidor.js?v=20261207a"></script>
+<script src="../Scripts/Scripts-repartidor.js?v=20261211a"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

@@ -597,7 +597,8 @@
   [data-disp="escritorio"] .preparar { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-sm); }
   [data-disp="escritorio"] .preparar[hidden] { display: none; }
   [data-disp="escritorio"] .preparar > .section-head, [data-disp="escritorio"] .preparar > .cambio, [data-disp="escritorio"] .preparar > .prep-nota { grid-column: 1 / -1; }
-  [data-disp="escritorio"] .guia-rep { grid-template-columns: minmax(260px, .8fr) minmax(0, 1.2fr); align-items: center; padding: var(--space-lg); }
+  [data-disp="escritorio"] .guia-rep { padding: var(--space-lg); }
+  [data-disp="escritorio"] .foco-cuerpo { padding: var(--space-xl); align-content: center; }
   [data-disp="escritorio"] .filters { flex-wrap: wrap; overflow: visible; }
   [data-disp="escritorio"] .section-title { font-size: 1.5rem; }
   [data-disp="escritorio"] .fab { right: 40px; bottom: 32px; }
@@ -610,3 +611,6 @@
 @media (min-width: 1500px) {
   [data-disp="escritorio"] .order-list, [data-disp="escritorio"] .job-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Barras de desplazamiento delgadas y del color de la app (no la gris del sistema) */
+.sheet, .app-hero, .app-panel, .recibo-lista, .esc-lista, .foco-cuerpo { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }

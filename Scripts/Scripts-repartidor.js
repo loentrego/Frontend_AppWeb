@@ -47,19 +47,9 @@
   const hora0 = (o) => (o.entrega_asignado_en ? Date.parse(o.entrega_asignado_en) : Infinity);
   const ruta = (all) => all.filter((o) => tarea(o) === 'repartir').sort((a, b) => (hora0(a) - hora0(b)) || a.codigo.localeCompare(b.codigo));
 
-  // Filtros: lo de ahora (el paso actual), todo lo pendiente y lo ya hecho
-  let filtro = 'ahora', pasoActual = null;
-  const FILTROS = {
-    ahora: (o) => pasoActual && tarea(o) === pasoActual,
-    pendientes: (o) => ACTIVAS.includes(tarea(o)) || tarea(o) === 'esperar',
-    hechos: (o) => tarea(o) === 'hecho',
-  };
-  const VACIOS = {
-    ahora: ['¡Ruta completada!', 'No tienes nada pendiente por ahora.'],
-    pendientes: ['Nada pendiente', 'Cuando te asignen pedidos aparecerán aquí.'],
-    hechos: ['Aún nada terminado', 'Lo que completes hoy aparece aquí.'],
-  };
+  let pasoActual = null;
   const FASE = { repartir: 0, devolver: 1, recoger: 2, llevar: 3, recibir: 4, esperar: 5, hecho: 6 };
+  const pendientes = (all) => ordenar(all.filter((o) => ACTIVAS.includes(tarea(o)) || tarea(o) === 'esperar'));
   const ordenar = (list) => [...list].sort((a, b) => (FASE[tarea(a)] - FASE[tarea(b)]) || (tarea(a) === 'repartir' ? hora0(a) - hora0(b) : 0) || a.codigo.localeCompare(b.codigo));
 
   // ---------- Guía del día: los pasos y qué hacer ahora ----------
@@ -102,7 +92,7 @@
       texto = faltan ? 'Puedes recibir los que ya llegaron o esperar a que lleguen todos. Muestra tu código en la bodega.' : 'Acércate a la bodega y muestra tu código para recibirlos.';
       tono = faltan ? 'info' : 'listo';
     } else if (pasoActual === 'repartir') {
-      if (pintarGuia(el, 'listo', stepper + rutaHTML(all))) bindSwipe($('#guia-rep .swipe'), store.get(el.dataset.ruta));
+      pintarGuia(el, 'listo', stepper + rutaHTML(all));
       return;
     } else if (pasoActual === 'devolver') {
       titulo = `Devuelve ${pl(n.devolver.length, 'pedido', 'pedidos')} en la bodega`;
@@ -137,41 +127,24 @@
     return true;
   }
 
-  // ---------- Ruta de entrega: un pedido a la vez, en el orden en que los escaneó ----------
+  // ---------- Ruta de entrega: resumen; la entrega se hace en pantalla completa, uno a la vez ----------
   function rutaHTML(all) {
     const lista = ruta(all);
     const o = lista[0], sig = lista[1];
-    const hechos = all.filter((x) => meToca(x).entregar && (x.historial || []).some(([e]) => e === 'en_reparto') && ['entregado', 'devolucion', 'no_entregado'].includes(x.estado)).length;
+    const hechos = entregasHechas(all);
     const total = hechos + lista.length;
-    $('#guia-rep').dataset.ruta = o.id;
     return `
-      <div class="ruta">
-        <div class="ruta-top">
-          <span class="guia-kicker">Entrega ${hechos + 1} de ${total}</span>
-          <span class="ruta-barra" aria-hidden="true"><i style="--p:${total ? hechos / total : 0}"></i></span>
-        </div>
-        <article class="ruta-card">
-          <div class="ruta-cab"><span class="ruta-num">${hechos + 1}</span><span class="ticket-code">${formatGuia(o.codigo)}</span>${o.reintentos > 0 ? `<span class="ticket-intento">Intento ${o.reintentos + 1}</span>` : ''}</div>
-          <h2 class="ruta-nombre">${escapeHTML(o.nombre)}</h2>
-          <p class="ruta-dir">${escapeHTML(o.direccion)}</p>
-          ${o.notas ? `<p class="ruta-nota">${escapeHTML(o.notas)}</p>` : ''}
-          <p class="ruta-cobro"><span>${o.cobro > 0 ? 'Cobrar al cliente' : 'Pedido ya pagado'}</span><strong>${o.cobro > 0 ? money(o.cobro) : 'No cobrar'}</strong></p>
-          <div class="quick-actions">
-            ${o.telefono ? `<a class="quick" href="tel:+57${o.telefono}">${icon.phone}<span>Llamar</span></a>` : ''}
-            <a class="quick" href="${mapsUrl(o)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>
-            <button type="button" class="quick" data-action="open-job" data-id="${o.id}">${icon.info}<span>Detalle</span></button>
-          </div>
-          <div class="swipe" data-to="entregado">
-            <span class="swipe-fill" aria-hidden="true"></span>
-            <span class="swipe-label">Desliza: entregado</span>
-            <button type="button" class="swipe-knob" aria-label="Confirmar: entregado">${icon.arrow}</button>
-          </div>
-          <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${o.id}">No se pudo entregar</button>
-        </article>
-        ${sig ? `<p class="ruta-sig"><span>Después</span><b>${escapeHTML(sig.nombre)}</b> · ${escapeHTML(sig.direccion)}${lista.length > 2 ? ` <small>y ${lista.length - 2} más</small>` : ''}</p>` : '<p class="ruta-sig"><span>Último</span>Es el último pedido de tu ruta.</p>'}
-        <button type="button" class="link-btn ruta-mas" data-action="abrir-escaner">Escanear más pedidos</button>
+      <div class="guia-ahora">
+        <span class="guia-kicker">Ahora · entrega ${hechos + 1} de ${total}</span>
+        <span class="ruta-barra ruta-barra-clara" aria-hidden="true"><i style="--p:${total ? hechos / total : 0}"></i></span>
+        <h2 class="guia-titulo">${escapeHTML(o.nombre)}</h2>
+        <p class="guia-texto">${escapeHTML(o.direccion)} · ${o.cobro > 0 ? `cobrar <b>${money(o.cobro)}</b>` : 'ya pagado'}</p>
+        <button type="button" class="guia-codigo" data-action="foco-abrir">${icon.play}<span><b>${hechos ? 'Seguir entregando' : 'Comenzar ruta'}</b><small>un pedido a la vez, en pantalla completa</small></span></button>
+        ${sig ? `<p class="guia-sig">Después: <b>${escapeHTML(sig.nombre)}</b>${lista.length > 2 ? ` y ${lista.length - 2} más` : ''}</p>` : '<p class="guia-sig">Es el último pedido de tu ruta.</p>'}
+        <button type="button" class="guia-link" data-action="abrir-escaner">Escanear más pedidos</button>
       </div>`;
   }
+  const entregasHechas = (all) => all.filter((x) => meToca(x).entregar && (x.historial || []).some(([e]) => e === 'en_reparto') && ['entregado', 'devolucion', 'no_entregado'].includes(x.estado)).length;
 
   const icon = {
     phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>',
@@ -179,6 +152,8 @@
     arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
     scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
     barras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>',
   };
 
@@ -210,13 +185,14 @@
     if (o.estado === 'devolucion') return 'Devolver a la bodega';
     return '';
   }
-  function jobHTML(o) {
+  function jobHTML(o, num) {
     const cobro = o.cobro > 0 ? `<span class="job-amount">${money(o.cobro)}</span>` : '<span class="job-amount paid">Pagado</span>';
     const intento = o.reintentos > 0 ? `<span class="job-intento">Intento ${o.reintentos + 1}</span>` : '';
     const recoger = mioRecoger(o);
     return `
       <li>
         <button type="button" class="order-item job-item" data-action="open-job" data-id="${o.id}" data-estado="${o.estado}" aria-haspopup="dialog">
+          ${num ? `<span class="job-num" aria-label="Pedido ${num}">${num}</span>` : ''}
           <span class="job-main">
             <span class="job-hint">${pista(o)}${intento}</span>
             <span class="job-name">${escapeHTML(recoger ? comercioDe(o).nombre : o.nombre)}</span>
@@ -232,23 +208,20 @@
     const all = REAL ? store.all() : store.all().filter((o) => (o.repartidor || 'r1') === 'r1');
     renderHero(all);
     renderGuia(all);
-    $('#btn-escanear').hidden = !faseEntrega(all);
-    const counts = Object.fromEntries(Object.keys(FILTROS).map((k) => [k, all.filter(FILTROS[k]).length]));
-    $$('[data-count]').forEach((el) => { el.textContent = counts[el.dataset.count] ?? 0; });
-    const nomAhora = { recoger: 'Recoger', llevar: 'A bodega', recibir: 'Recibir', repartir: 'Repartir', devolver: 'Devolver' }[pasoActual];
-    const chipAhora = $('[data-filter="ahora"] .chip-txt'); if (chipAhora) chipAhora.textContent = nomAhora ? `Ahora · ${nomAhora}` : 'Ahora';
-    $('#jobs-title').textContent = filtro === 'ahora' && nomAhora ? 'Pedidos de este paso' : filtro === 'hechos' ? 'Hechos hoy' : 'Mis pedidos';
-    const list = $('#job-list');
-    // Repartiendo, "Ahora" es la ruta de arriba (uno a la vez): aquí no se amontonan
-    const enRuta = filtro === 'ahora' && pasoActual === 'repartir';
-    const visibles = enRuta ? [] : ordenar(all.filter(FILTROS[filtro]));
-    if (enRuta) $('#jobs-title').textContent = 'Tu ruta va arriba, un pedido a la vez';
-    list.innerHTML = visibles.map(jobHTML).join('');
-    $('#jobs-empty').hidden = enRuta || visibles.length > 0;
-    const [t, sub] = VACIOS[filtro];
-    $('#empty-title').textContent = t;
-    $('#empty-sub').textContent = sub;
-    if (animate) window.LoEntregoMotion?.listChanged($$('.job-item', list));
+    // Todos sus pedidos, numerados en el orden de trabajo (la ruta en el orden en que los escaneó; lo demás por guía)
+    const pend = pendientes(all), hechos = ordenar(all.filter((o) => tarea(o) === 'hecho'));
+    $('#jobs-n').textContent = pend.length;
+    $('#job-list').innerHTML = pend.map((o, i) => jobHTML(o, i + 1)).join('');
+    $('#job-hechos').innerHTML = hechos.map((o) => jobHTML(o)).join('');
+    $('#hechos-titulo').hidden = !hechos.length;
+    const activos = pend.filter((o) => tarea(o) !== 'esperar').length;
+    $('#btn-comenzar').hidden = !activos;
+    $('#btn-comenzar-txt').textContent = foco.ids.length && foco.ids.some((id) => pend.some((o) => o.id === id)) ? 'Seguir' : 'Comenzar';
+    $('#jobs-empty').hidden = pend.length > 0 || hechos.length > 0;
+    $('#empty-title').textContent = all.length ? '¡Ruta completada!' : 'Aún no tienes pedidos';
+    $('#empty-sub').textContent = all.length ? 'No tienes nada pendiente por ahora.' : 'Cuando te asignen pedidos aparecerán aquí.';
+    if (animate) window.LoEntregoMotion?.listChanged($$('.job-item', $('#job-list')));
+    if (!$('#foco').hidden) pintarFoco();
     if (currentId && $('#sheet-job').dataset.state === 'open') renderJob(currentId);
   }
 
@@ -335,6 +308,7 @@
     $('#done-msg').textContent = o.cobro > 0 ? `¡Entregado! +${money(o.cobro)}` : '¡Entregado!';
     await window.LoEntregoMotion?.celebrate($('#done-layer'));
     toast(`Entregado · ${formatGuia(o.codigo)}`);
+    if (!$('#foco').hidden) siguientePendiente();
   }
 
   // ---------- No se pudo entregar: novedad → devolución (reintento automático) ----------
@@ -431,17 +405,104 @@
   }
   document.addEventListener('le:sheet-close', (e) => { if (e.detail?.id === 'sheet-escaner') cerrarCam(); });
 
-  function setFilter(f) { filtro = f; $$('[data-action="filter"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === f))); }
+  // ---------- Pantalla completa: un pedido a la vez ----------
+  //  Recorre los pedidos pendientes en el mismo orden de la lista. Lo que se va cerrando queda marcado y se sigue con el próximo.
+  const foco = { ids: [], i: 0 };
+  function abrirFoco() {
+    const pend = pendientes(store.all()).filter((o) => tarea(o) !== 'esperar');
+    if (!pend.length) return;
+    const antes = foco.ids[foco.i];
+    foco.ids = pend.map((o) => o.id);
+    foco.i = Math.max(0, foco.ids.indexOf(antes));
+    if (tarea(store.get(foco.ids[foco.i])) === 'hecho') foco.i = 0;
+    $('#foco').hidden = false;
+    document.documentElement.classList.add('foco-abierto');
+    pintarFoco();
+    $('#foco [data-action="foco-cerrar"]').focus({ preventScroll: true });
+  }
+  function cerrarFoco() {
+    $('#foco').hidden = true;
+    document.documentElement.classList.remove('foco-abierto');
+    render();
+    $('#btn-comenzar')?.focus({ preventScroll: true });
+  }
+  function moverFoco(n) {
+    const j = foco.i + n;
+    if (j < 0 || j >= foco.ids.length) return;
+    foco.i = j; pintarFoco(true);
+  }
+  function siguientePendiente() {
+    const k = foco.ids.findIndex((id, j) => j > foco.i && ACTIVAS.includes(tarea(store.get(id) || {})));
+    const k0 = k >= 0 ? k : foco.ids.findIndex((id) => ACTIVAS.includes(tarea(store.get(id) || {})));
+    if (k0 < 0) { cerrarFoco(); toast('¡Listo! No te quedan pedidos pendientes'); return; }
+    foco.i = k0; pintarFoco(true);
+  }
+  function pintarFoco(nuevo = false) {
+    const o = store.get(foco.ids[foco.i]);
+    if (!o) { cerrarFoco(); return; }
+    const t = tarea(o), recoger = mioRecoger(o), com = comercioDe(o);
+    const lugar = recoger ? com : o;
+    const listos = foco.ids.filter((id) => !ACTIVAS.includes(tarea(store.get(id) || {}))).length;
+    $('#foco-cuenta').innerHTML = `<b>${foco.i + 1}</b> de ${foco.ids.length}`;
+    $('#foco-barra').style.setProperty('--p', foco.ids.length ? listos / foco.ids.length : 0);
+    $('#foco-ant').disabled = foco.i === 0;
+    $('#foco-sig').disabled = foco.i >= foco.ids.length - 1;
+    const cerrado = !ACTIVAS.includes(t);
+    const html = `
+      <article class="foco-card${cerrado ? ' foco-cerrado' : ''}" data-tarea="${t}">
+        <div class="foco-cab"><span class="foco-num">${foco.i + 1}</span><span class="foco-hint">${pista(o)}</span>${o.reintentos > 0 ? `<span class="ticket-intento">Intento ${o.reintentos + 1}</span>` : ''}</div>
+        <p class="foco-guia">${formatGuia(o.codigo)}</p>
+        <h2 class="foco-nombre" id="foco-nombre">${escapeHTML(o.nombre)}</h2>
+        <p class="foco-dir">${escapeHTML(o.direccion)}</p>
+        ${recoger ? `<p class="foco-donde">Lo recoges en <b>${escapeHTML(com.nombre)}</b>${com.direccion ? ` · ${escapeHTML(com.direccion)}` : ''}</p>` : ''}
+        ${o.notas && !recoger ? `<p class="ruta-nota">${escapeHTML(o.notas)}</p>` : ''}
+        <p class="foco-cobro"><span>${o.cobro > 0 ? (o.estado === 'entregado' ? 'Cobrado' : t === 'repartir' || t === 'devolver' ? 'Cobrar al cliente' : 'Se cobra al entregar') : 'Pedido ya pagado'}</span><strong>${o.cobro > 0 ? money(o.cobro) : 'No cobrar'}</strong></p>
+        ${cerrado ? `<p class="foco-listo">${icon.check}<span>${ESTADOS[o.estado]?.label || 'Listo'}</span></p>` : `
+        <div class="quick-actions">
+          ${(recoger ? com.telefono : o.telefono) ? `<a class="quick" href="tel:+57${recoger ? com.telefono : o.telefono}">${icon.phone}<span>Llamar</span></a>` : ''}
+          <a class="quick" href="${mapsUrl(lugar)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>
+          <button type="button" class="quick" data-action="open-job" data-id="${o.id}">${icon.info}<span>Detalle</span></button>
+        </div>
+        ${t === 'repartir' ? `<div class="swipe" data-to="entregado">
+          <span class="swipe-fill" aria-hidden="true"></span>
+          <span class="swipe-label">Desliza: entregado</span>
+          <button type="button" class="swipe-knob" aria-label="Confirmar: entregado">${icon.arrow}</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${o.id}">No se pudo entregar</button>` : ''}
+        ${['recoger', 'llevar', 'recibir', 'devolver'].includes(t) ? `<button type="button" class="guia-codigo foco-codigo" data-action="ver-carnet">${icon.barras}<span><b>Mostrar mi código</b><small>${t === 'recoger' ? 'el comercio lo escanea y te entrega todo' : 'en la bodega lo escanean y listo'}</small></span></button>` : ''}`}
+      </article>`;
+    const cuerpo = $('#foco-cuerpo');
+    if (cuerpo._html === html) return;   // sin cambios: no se corta el deslizar
+    cuerpo._html = html; cuerpo.innerHTML = html;
+    if (nuevo) { cuerpo.scrollTop = 0; cuerpo.firstElementChild.classList.add('foco-entra'); }
+    if (t === 'repartir') bindSwipe($('#foco .swipe'), o);
+  }
+  on('foco-abrir', abrirFoco);
+  on('foco-cerrar', cerrarFoco);
+  on('foco-mover', (el) => moverFoco(Number(el.dataset.n)));
+  document.addEventListener('keydown', (e) => {
+    if ($('#foco').hidden || $$('.sheet-overlay[data-state="open"]').length) return;
+    if (e.key === 'Escape') cerrarFoco();
+    else if (e.key === 'ArrowRight') moverFoco(1);
+    else if (e.key === 'ArrowLeft') moverFoco(-1);
+  });
+  // Deslizar de lado (fuera del botón de entregado) cambia de pedido
+  let x0 = null;
+  document.addEventListener('pointerdown', (e) => { x0 = e.target.closest?.('#foco-cuerpo') && !e.target.closest('.swipe') ? [e.clientX, e.clientY] : null; });
+  document.addEventListener('pointerup', (e) => {
+    if (!x0) return;
+    const dx = e.clientX - x0[0], dy = e.clientY - x0[1]; x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) moverFoco(dx < 0 ? 1 : -1);
+  });
 
   // ---------- Acciones ----------
   on('open-job', (el) => openJob(el.dataset.id));
   on('open-fail', openFail);
   on('ver-carnet', verCarnet);
   on('abrir-escaner', abrirEscaner);
-  on('esc-listo', () => { closeSheet($('#sheet-escaner')); setFilter('ahora'); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); $('.app-scroll')?.scrollTo?.({ top: 0, behavior: 'smooth' }); });
+  on('esc-listo', () => { closeSheet($('#sheet-escaner')); render(); abrirFoco(); });
   on('ruta-fail', (el) => { currentId = el.dataset.id; openFail(); });
   on('entregar-al-final', () => { const o = store.get(currentId); if (o && confirm(`¿Entregaste ${formatGuia(o.codigo)} a ${o.nombre}? Se quita la novedad de hoy.`)) entregar(o); });
-  on('filter', (el) => { setFilter(el.dataset.filter); render({ animate: true }); });
   document.addEventListener('le:orders', () => render());
 
   document.addEventListener('DOMContentLoaded', () => {

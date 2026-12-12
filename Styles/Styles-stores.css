@@ -27,7 +27,7 @@
 /* Historial */
 .sheet-historial { min-height: 70%; }
 /* Fecha del historial: una sola pieza; el calendario se abre dentro de ella */
-.hist-fecha { margin-bottom: var(--space-xs); border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-card); }
+.hist-fecha { position: sticky; top: calc(-1 * var(--space-sm)); z-index: 3; margin-bottom: var(--space-sm); border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px solid var(--border-subtle); box-shadow: var(--shadow-card); }
 .hist-barra { display: flex; align-items: center; gap: 4px; padding: 6px; }
 .hist-fecha svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .cal-flecha { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--radius-md); color: var(--text-primary); transition: background var(--dur-fast) var(--ease); }
@@ -45,6 +45,17 @@
 .hist-todas { flex: none; min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill); background: var(--bg-subtle); font-size: var(--fs-xs); font-weight: 600; color: var(--text-primary); }
 .hist-todas:hover { background: var(--border-subtle); }
 
+.hist-buscar { display: flex; align-items: center; gap: 10px; margin: 0 6px; padding: 0 12px; min-height: 46px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-subtle); transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.hist-buscar:focus-within { border-color: var(--brand-azul); box-shadow: 0 0 0 4px var(--focus-ring); }
+:root[data-theme="dark"] .hist-buscar:focus-within { border-color: var(--accent); }
+.hist-buscar svg { width: 18px; height: 18px; flex: none; color: var(--text-secondary); }
+.hist-buscar input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; outline: none; font: inherit; font-size: var(--fs-md); color: var(--text-primary); }
+.hist-buscar input::placeholder { color: var(--text-placeholder); }
+.hist-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px; padding: 4px; border-radius: var(--radius-md); background: var(--bg-subtle); }
+.hist-seg button { min-height: 36px; padding: 0 6px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.hist-seg button:hover { color: var(--text-primary); }
+.hist-seg button[aria-pressed="true"] { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(23, 16, 74, .08), 0 4px 10px -6px rgba(23, 16, 74, .3); }
+:root[data-theme="dark"] .hist-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .cal { padding: var(--space-xs) var(--space-sm) var(--space-sm); border-top: 1px solid var(--border-subtle); animation: cal-abre var(--dur-med) var(--ease); }
 .cal[hidden] { display: none; }
 @keyframes cal-abre { from { opacity: 0; transform: translateY(-6px); } }
@@ -69,7 +80,6 @@
 .cal-dia[aria-pressed="true"] small, :root[data-theme="dark"] .cal-dia[aria-pressed="true"] small { color: var(--brand-lima); }
 .cal-dia:disabled { opacity: .35; pointer-events: none; }
 #hist-todas[hidden], #hist-mas[hidden], .edit-btn[hidden] { display: none; }
-.hist-filtros { margin: var(--space-sm) 0; }
 .hist-dia { margin: var(--space-sm) 0 0 var(--space-2xs); font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); }
 .hist-aviso { padding: var(--space-lg) 0; text-align: center; font-size: var(--fs-sm); color: var(--text-secondary); }
 .hist-aviso[hidden] { display: none; }
@@ -268,3 +278,6 @@
 
 /* Escanear y entregar: siempre a la mano, aunque la lista para separar sea larga */
 .sep-entregar { position: sticky; bottom: 0; z-index: 1; }
+/* La barra fija tapa lo que pasa por detrás, también en el margen de arriba de la hoja */
+.hist-fecha::before { content: ''; position: absolute; left: -14px; right: -14px; bottom: 100%; height: 28px; background: var(--bg-page); }
+[data-disp="escritorio"] .hist-fecha { top: calc(-1 * var(--space-lg) + 10px); }
