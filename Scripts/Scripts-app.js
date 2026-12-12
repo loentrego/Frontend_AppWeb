@@ -317,21 +317,22 @@
   // Cuántos paneles caben uno al lado del otro sin que la lista quede de menos de 380 px (cada panel, mínimo 300 px):
   //  pantalla grande (1920) → 4 · laptop o tablet horizontal (1280–1600) → 2 o 3 · tablet vertical → 1
   const RIELES = () => 84 + ($('.riel-der') ? 52 : 0);
-  const maxPaneles = () => Math.max(1, Math.min(4, Math.floor((document.documentElement.clientWidth - RIELES() - 380) / 300)));
-  const anchoPanel = (k) => Math.round(Math.min(480, Math.max(300, (document.documentElement.clientWidth - RIELES() - Math.max(380, 620 - 80 * k)) / k)));
-  // Apilar (solo laptop, al estilo de Obsidian): caben hasta 8 paneles; el enfocado se ve completo y los demás quedan
-  //  como lomos delgados con su nombre en vertical. Se activa con el botón del riel derecho y se recuerda.
+  const maxPaneles = (extra = 0) => Math.max(1, Math.min(4, Math.floor((document.documentElement.clientWidth - RIELES() - extra - 380) / 300)));
+  const anchoPanel = (k, extra = 0) => Math.round(Math.min(480, Math.max(300, (document.documentElement.clientWidth - RIELES() - extra - Math.max(380, 620 - 80 * k)) / k)));
+  // Apilar (laptop y tablet, al estilo de Obsidian): cada ventana se puede plegar en un lomo delgado con su nombre en
+  //  vertical (botón arriba a la izquierda de la ventana); tocar el lomo la despliega. Caben hasta 8 abiertas.
+  //  El botón del riel derecho pliega todas menos la última (o las despliega). Con algo apilado, lo que no cabe
+  //  se pliega en vez de cerrarse.
   const K_PILA = 'loentrego-apilar';
   try { if (localStorage.getItem(K_PILA) === 'si') document.documentElement.dataset.apilar = 'si'; } catch { /* modo privado */ }
-  const apilado = () => esLaptop() && !!$('.riel-der') && document.documentElement.dataset.apilar === 'si';
   const LOMO = 48;
-  let enfocada = null;
+  const ICONO_PLEGAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10" y="4" width="10" height="16" rx="2.5"/><path d="M6.5 6v12M3 8v8"/></svg>';
   const tituloDe = (o) => {
-    const t = $('.ticket-name', o)?.textContent || $('.account-name', o)?.textContent || $('.sheet-title', o)?.textContent || 'Panel';
+    const t = $('.ticket-name', o)?.textContent || $('.account-name', o)?.textContent || $('.sheet-title', o)?.textContent || 'Ventana';
     const g = $('.ticket-code', o)?.textContent;
     return g ? `${t} · ${g}` : t;
   };
-  function lomoDe(o) {
+  function piezasDe(o) {
     let l = $(':scope > .lomo', o);
     if (!l) {
       l = document.createElement('div');
@@ -339,48 +340,60 @@
       l.innerHTML = '<button type="button" class="lomo-abrir" data-action="enfocar-panel"><span class="lomo-txt"></span></button><button type="button" class="lomo-x" data-action="close-sheet" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>';
       o.prepend(l);
     }
+    const sh = $('.sheet', o);
+    if (sh && !$(':scope > .panel-apilar', sh)) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'panel-apilar'; btn.dataset.action = 'plegar-panel';
+      btn.title = 'Apilar esta ventana'; btn.setAttribute('aria-label', 'Apilar esta ventana'); btn.innerHTML = ICONO_PLEGAR;
+      sh.prepend(btn);
+    }
     const t = tituloDe(o);
     $('.lomo-txt', l).textContent = t;
     $('.lomo-abrir', l).setAttribute('aria-label', `Ver ${t}`);
-    return l;
   }
+  let preferida = null;   // la que se acaba de abrir o desplegar: no se pliega para hacerle espacio a otra
   function marcarPanel() {
     let abiertas = $$('.sheet-overlay[data-state="open"]:not(.pantalla)').sort((a, b) => (a._abierta || 0) - (b._abierta || 0));
-    const pila = apilado();
-    if (esLaptop() && abiertas.length > (pila ? 8 : maxPaneles())) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
-    const raiz = document.documentElement.style;
-    const rielDer = esLaptop() && $('.riel-der') ? 52 : 0;
-    raiz.setProperty('--riel-der', rielDer + 'px');
-    if (!abiertas.includes(enfocada)) enfocada = abiertas[abiertas.length - 1] || null;
-    if (pila && abiertas.length) {
-      // Lomos a la izquierda, el enfocado completo; cada uno tapa la parte derecha del anterior
-      const vw = document.documentElement.clientWidth, W = Math.round(Math.min(480, Math.max(380, vw * 0.3)));
-      raiz.setProperty('--panel-w', W + 'px');
-      const vis = abiertas.map((o) => (o === enfocada ? W : LOMO)), total = vis.reduce((x, y) => x + y, 0);
-      let x = vw - rielDer - total;
-      abiertas.forEach((o, i) => {
-        o.style.setProperty('--tx', `${x - (vw - rielDer - W)}px`);
-        o.style.zIndex = String(300 + i);
-        o.toggleAttribute('data-lomo', o !== enfocada);
-        lomoDe(o);
-        x += vis[i];
-      });
-      raiz.setProperty('--pila-w', `${total + rielDer}px`);
-    } else {
-      abiertas.forEach((o, i) => { o.style.setProperty('--col', String(abiertas.length - 1 - i)); o.style.removeProperty('--tx'); o.style.zIndex = ''; o.removeAttribute('data-lomo'); });
-      // Ancho de cada panel según cuántos hay y el ancho de la pantalla (la lista nunca queda de menos de 300 px)
-      if (esLaptop() && abiertas.length) raiz.setProperty('--panel-w', anchoPanel(abiertas.length) + 'px'); else raiz.removeProperty('--panel-w');
-      raiz.setProperty('--pila-w', `calc(${abiertas.length} * var(--panel-w) + ${rielDer}px)`);
+    const raiz = document.documentElement.style, app = $('.app');
+    $$('.sheet-overlay[data-state="closed"]').forEach((o) => { o._plegada = false; o.removeAttribute('data-lomo'); });
+    if (!esLaptop()) {
+      abiertas.forEach((o) => { o.style.removeProperty('--tx'); o.style.zIndex = ''; o.removeAttribute('data-lomo'); });
+      ['--panel-w', '--pila-w', '--paneles'].forEach((k) => raiz.removeProperty(k));
+      app?.classList.toggle('panel-abierto', false);
+      return;
     }
-    $$('.sheet-overlay[data-state="closed"][data-lomo]').forEach((o) => o.removeAttribute('data-lomo'));
+    if (abiertas.length > 8) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
+    const rielDer = $('.riel-der') ? 52 : 0;
+    raiz.setProperty('--riel-der', rielDer + 'px');
+    // Lo que no cabe desplegado: se pliega si se está apilando (o ya hay algo plegado); si no, se cierra el más viejo
+    const plegando = () => document.documentElement.dataset.apilar === 'si' || abiertas.some((o) => o._plegada);
+    const lomos = () => abiertas.filter((o) => o._plegada).length;
+    let desplegadas = abiertas.filter((o) => !o._plegada);
+    while (desplegadas.length > maxPaneles(lomos() * LOMO)) {
+      const o = desplegadas.find((x) => x !== preferida) || desplegadas[0];
+      if (plegando()) { o._plegada = true; desplegadas = desplegadas.filter((x) => x !== o); } else { closeSheet(o); return; }
+    }
+    const vw = document.documentElement.clientWidth, n = lomos();
+    const W = desplegadas.length ? anchoPanel(desplegadas.length, n * LOMO) : 0;
+    raiz.setProperty('--panel-w', (W || 400) + 'px');
+    const vis = abiertas.map((o) => (o._plegada ? LOMO : W)), total = vis.reduce((x, y) => x + y, 0);
+    let x = vw - rielDer - total;
+    abiertas.forEach((o, i) => {
+      piezasDe(o);
+      o.style.setProperty('--tx', `${x - (vw - rielDer - (W || 400))}px`);
+      o.style.zIndex = String(300 + i);
+      o.toggleAttribute('data-lomo', !!o._plegada);
+      x += vis[i];
+    });
+    raiz.setProperty('--pila-w', `${total + rielDer}px`);
     raiz.setProperty('--paneles', String(abiertas.length));
-    $('.app')?.classList.toggle('panel-abierto', abiertas.length > 0);
-    $('.app')?.classList.toggle('paneles-2', esLaptop() && abiertas.length > 1);
-    $('.app')?.classList.toggle('paneles-3', esLaptop() && (abiertas.length > 2 || (pila && abiertas.length > 1)));
+    app?.classList.toggle('panel-abierto', abiertas.length > 0);
+    app?.classList.toggle('paneles-2', abiertas.length > 1);
+    app?.classList.toggle('paneles-3', desplegadas.length > 2 || (desplegadas.length > 1 && n > 0) || n > 2);
     $('.pila-btn')?.setAttribute('aria-pressed', String(document.documentElement.dataset.apilar === 'si'));
     if (!abiertas.length) $$('[data-activo]').forEach((el) => el.removeAttribute('data-activo'));
   }
-  function enfocarPanel(o) { enfocada = o; marcarPanel(); $('.sheet', o)?.focus({ preventScroll: true }); }
+  function enfocarPanel(o) { o._plegada = false; preferida = o; marcarPanel(); $('.sheet', o)?.focus({ preventScroll: true }); }
   addEventListener('resize', () => { if (esLaptop()) marcarPanel(); });
 
   function openSheet(id) {
@@ -389,7 +402,7 @@
     lastFocus = document.activeElement;
     if (overlay.dataset.state !== 'open') overlay._abierta = performance.now();
     overlay.dataset.state = 'open';
-    enfocada = overlay;
+    overlay._plegada = false; preferida = overlay;
     $('.sheet', overlay)?.focus({ preventScroll: true });
     window.LoEntregoMotion?.sheetOpened(overlay);
     marcarPanel();
@@ -413,10 +426,13 @@
     'edit-field': (el) => editarCuenta(el),
     'edit-cancel': (el) => cerrarEdicion(el.closest('.detail-row')),
     'enfocar-panel': (el) => enfocarPanel(el.closest('.sheet-overlay')),
+    'plegar-panel': (el) => { const o = el.closest('.sheet-overlay'); o._plegada = true; if (preferida === o) preferida = null; marcarPanel(); },
     apilar: () => {
       const si = document.documentElement.dataset.apilar !== 'si';
       if (si) document.documentElement.dataset.apilar = 'si'; else delete document.documentElement.dataset.apilar;
       try { localStorage.setItem(K_PILA, si ? 'si' : 'no'); } catch { /* modo privado */ }
+      const abiertas = $$('.sheet-overlay[data-state="open"]:not(.pantalla)').sort((a, b) => (a._abierta || 0) - (b._abierta || 0));
+      abiertas.forEach((o, i) => { o._plegada = si && i < abiertas.length - 1; });   // apilar: todas menos la última · desapilar: todas abiertas
       marcarPanel();
       toast(si ? 'Ventanas apiladas: toca un lomo para verlo' : 'Ventanas lado a lado');
     },
