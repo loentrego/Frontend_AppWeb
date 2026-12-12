@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261212l">
-<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261212l">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261212m">
+<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261212m">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -62,6 +62,10 @@
         <span class="rail-num"><i class="dot dot-move"></i><b data-stat="curso">0</b><small>en curso</small></span>
         <span class="rail-num"><i class="dot dot-ok"></i><b data-stat="entregado">0</b><small>listos</small></span>
       </div>
+      <!-- Laptop y tablet: apilar las ventanas abiertas (encima de la flecha del riel) -->
+      <button type="button" class="pila-btn" data-action="apilar" aria-pressed="false" title="Apilar ventanas" aria-label="Apilar ventanas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="4" width="11" height="16" rx="2.5"/><path d="M6 6.5v11M3 8.5v7"/></svg>
+      </button>
       <button type="button" class="rail-abrir" data-action="hero-toggle" aria-label="Ver el resumen de hoy" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
@@ -109,13 +113,6 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     <span class="fab-label">Nuevo pedido</span>
   </button>
-
-  <!-- Laptop: riel derecho con el botón para apilar las ventanas (en el celular no aparece) -->
-  <aside class="riel-der" aria-label="Ventanas">
-    <button type="button" class="pila-btn" data-action="apilar" aria-pressed="false" title="Apilar ventanas" aria-label="Apilar ventanas">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="4" width="11" height="16" rx="2.5"/><path d="M6 6.5v11M3 8.5v7"/></svg>
-    </button>
-  </aside>
 
   <!-- ============ HOJA: NUEVO PEDIDO ============ -->
   <div class="sheet-overlay" id="sheet-new" data-state="closed" data-action="close-sheet-bg">
@@ -301,10 +298,10 @@
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<script src="../Scripts/Scripts-app.js?v=20261212l"></script>
+<script src="../Scripts/Scripts-app.js?v=20261212m"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261212l"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261212m"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

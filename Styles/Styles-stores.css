@@ -67,7 +67,7 @@
   .rail-hoy { width: 56px; padding: 10px 0 8px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 20px -12px rgba(181, 219, 46, .8); }
   .rail-hoy b { font-size: 1.5rem; }
   .rail-hoy small { opacity: .75; }
-  [data-disp="escritorio"] [data-role="comercio"] .rail-abrir { display: grid; place-items: center; margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff;
+  [data-disp="escritorio"] [data-role="comercio"] .rail-abrir { display: grid; place-items: center; margin-top: 10px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff;
     transition: background var(--dur-fast) var(--ease); }
   [data-role="comercio"] .rail-abrir:hover { background: rgba(255, 255, 255, .22); }
   .rail-abrir svg { width: 18px; height: 18px; transition: transform .45s cubic-bezier(.22, .9, .25, 1); }
@@ -78,7 +78,7 @@
   /* !important: la entrada de GSAP deja estilos en línea en lo que estaba oculto; aquí manda la animación de CSS */
   [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta > .stats { display: grid; opacity: 1 !important; visibility: visible !important; transform: none !important; animation: entra .35s .1s var(--ease) both; }
   [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .rail-mini { display: none; }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .rail-abrir { align-self: flex-end; }
+  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .rail-abrir, [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .pila-btn { align-self: flex-end; }
   [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .rail-abrir svg { transform: rotate(180deg); }
   [data-disp="escritorio"] [data-role="comercio"] .app-hero:not(.abierta) .rail-mini { animation: entra .3s var(--ease) both; }
 }

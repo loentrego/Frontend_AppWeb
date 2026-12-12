@@ -692,17 +692,11 @@
 @media (prefers-reduced-motion: reduce) { .foco.cerrando, .codigo-full.cerrando { animation-duration: .01s; } }
 
 /* ============ Laptop: riel derecho y ventanas apiladas (lomos al estilo de Obsidian) ============ */
-.riel-der, .lomo, .panel-apilar { display: none; }
+.pila-btn, .lomo, .panel-apilar { display: none; }
 @media (min-width: 768px) {
-  [data-disp="escritorio"] .riel-der { position: fixed; z-index: 320; top: 0; right: 0; bottom: 0; width: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 22px 0;
-    background: linear-gradient(180deg, var(--brand-azul), color-mix(in srgb, var(--brand-azul) 70%, #000)); }
-  [data-disp="escritorio"] .app:has(> .riel-der) .app-panel { padding-right: calc(52px + clamp(24px, 2.5vw, 40px)); }
-  [data-disp="escritorio"] .app.panel-abierto:has(> .riel-der) .app-panel { padding-right: calc(var(--pila-w, var(--panel-w)) + clamp(24px, 2.5vw, 40px)); }
-  [data-disp="escritorio"] .app:has(> .riel-der) .fab { right: calc(52px + 32px); }
-  [data-disp="escritorio"] .app.panel-abierto:has(> .riel-der) .fab { right: calc(var(--pila-w, var(--panel-w)) + 32px); }
-  .pila-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
-  .pila-btn:hover { background: rgba(255, 255, 255, .22); }
-  .pila-btn[aria-pressed="true"] { background: var(--brand-lima); color: var(--brand-lima-ink); }
+  [data-disp="escritorio"] [data-role="comercio"] .pila-btn { display: grid; place-items: center; margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+  [data-disp="escritorio"] [data-role="comercio"] .pila-btn:hover { background: rgba(255, 255, 255, .22); }
+  [data-disp="escritorio"] [data-role="comercio"] .pila-btn[aria-pressed="true"] { background: var(--brand-lima); color: var(--brand-lima-ink); }
   .pila-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   /* Lomo: franja con el nombre en vertical; tocarla despliega ese panel */
   [data-disp="escritorio"] .sheet-overlay[data-lomo] > .lomo { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: 48px; display: flex; flex-direction: column; align-items: center;

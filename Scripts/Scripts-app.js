@@ -316,7 +316,7 @@
   const esLaptop = () => document.documentElement.dataset.disp === 'escritorio' && matchMedia('(min-width: 768px)').matches;
   // Cuántos paneles caben uno al lado del otro sin que la lista quede de menos de 380 px (cada panel, mínimo 300 px):
   //  pantalla grande (1920) → 4 · laptop o tablet horizontal (1280–1600) → 2 o 3 · tablet vertical → 1
-  const RIELES = () => 84 + ($('.riel-der') ? 52 : 0);
+  const RIELES = () => ($('.rail-mini') ? 84 : 0);   // el riel izquierdo del comercio
   const maxPaneles = (extra = 0) => Math.max(1, Math.min(4, Math.floor((document.documentElement.clientWidth - RIELES() - extra - 380) / 300)));
   const anchoPanel = (k, extra = 0) => Math.round(Math.min(480, Math.max(300, (document.documentElement.clientWidth - RIELES() - extra - Math.max(380, 620 - 80 * k)) / k)));
   // Apilar (laptop y tablet, al estilo de Obsidian): cada ventana se puede plegar en un lomo delgado con su nombre en
@@ -363,7 +363,7 @@
       return;
     }
     if (abiertas.length > 8) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
-    const rielDer = $('.riel-der') ? 52 : 0;
+    const rielDer = 0;
     raiz.setProperty('--riel-der', rielDer + 'px');
     // Lo que no cabe desplegado: se pliega si se está apilando (o ya hay algo plegado); si no, se cierra el más viejo
     const plegando = () => document.documentElement.dataset.apilar === 'si' || abiertas.some((o) => o._plegada);
