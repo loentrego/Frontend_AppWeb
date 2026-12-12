@@ -637,3 +637,18 @@
 
 /* Barras de desplazamiento delgadas y del color de la app (no la gris del sistema) */
 .sheet, .app-hero, .app-panel, .recibo-lista, .esc-lista, .foco-cuerpo { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+/* Prueba de entrega: fotos que ve el comercio en el pedido */
+.prueba-ver { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.prueba-ver a { position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 14px; overflow: hidden; background: var(--bg-subtle); }
+.prueba-ver img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-med) var(--ease); }
+.prueba-ver a:hover img { transform: scale(1.04); }
+.prueba-ver span { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 99px; background: rgba(10, 6, 40, .72); color: #fff; font-size: var(--fs-2xs); font-weight: 600; }
+.prueba-metodo-txt { margin: 8px 0 0; font-size: var(--fs-sm); color: var(--text-secondary); }
+
+/* Hojas a pantalla completa (el escáner): ocupan todo, también en laptop */
+.sheet-overlay.pantalla { position: fixed; inset: 0; width: auto; display: block; background: var(--bg-page); backdrop-filter: none; pointer-events: none; }
+.sheet-overlay.pantalla[data-state="open"] { pointer-events: auto; }
+.sheet-overlay.pantalla .sheet { height: 100dvh; max-height: none; max-width: none; border-radius: 0; border: 0; padding: 0; transform: translateY(24px); opacity: 0; transition: transform var(--dur-med) var(--ease), opacity var(--dur-med) var(--ease); }
+.sheet-overlay.pantalla[data-state="open"] .sheet { transform: none; opacity: 1; }
+[data-disp="escritorio"] .sheet-overlay.pantalla { inset: 0; width: auto; }

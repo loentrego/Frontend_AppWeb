@@ -171,6 +171,7 @@
     async carnet() { return apiPedir('GET', '/api/repartidor/carnet'); },
     // Repartidor
     async cambiarEstado(id, estado, extra = {}) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/estado`, { estado, ...extra })); },
+    async subirFoto(id, tipo, imagen) { return apiPedir('POST', `/api/repartidor/pedidos/${id}/foto`, { tipo, imagen }); },
     async novedad(id, motivo, nota) { return poner(await apiPedir('POST', `/api/repartidor/pedidos/${id}/novedad`, { motivo, nota })); },
     // Fase de entrega: escanea la guía del paquete en bodega y queda a su nombre, en reparto (en el orden de escaneo)
     async tomar(codigo) { return REAL ? poner(await apiPedir('POST', '/api/repartidor/tomar', { codigo })) : this.tomarPrueba(codigo); },

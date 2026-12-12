@@ -59,7 +59,7 @@
   function pintarMomentos(all, n) {
     const rec = n.recoger.length + n.llevar.length;
     const ent = n.recibir.length + n.esperar.length + n.repartir.length + n.devolver.length;
-    const actual = rec ? 'recoger' : ent ? 'entregar' : null;
+    const actual = rec ? 'recoger' : 'entregar';   // sin recogidas, toca entregar (aunque aún no haya escaneado nada)
     const item = (k, nombre, c, tuvo) => {
       const est = actual === k ? 'actual' : actual === 'recoger' && k === 'entregar' ? 'pendiente' : tuvo && !c ? 'hecho' : 'pendiente';
       return `<li data-estado="${est}"><span class="mom-n">${est === 'hecho' ? icon.check : c}</span><span class="mom-txt"><b>${nombre}</b><small>${est === 'hecho' ? 'Listo' : est === 'actual' ? 'Ahora' : c ? pl(c, 'pedido', 'pedidos') : 'Después'}</small></span></li>`;
@@ -125,11 +125,7 @@
             ${o.telefono ? `<a class="parada-mini" href="tel:+57${o.telefono}" aria-label="Llamar a ${escapeHTML(o.nombre)}">${icon.phone}</a>` : ''}
             <button type="button" class="parada-mini" data-action="open-job" data-id="${o.id}" aria-label="Ver el detalle">${icon.info}</button>
           </div>
-          <div class="swipe" data-to="entregado">
-            <span class="swipe-fill" aria-hidden="true"></span>
-            <span class="swipe-label">Desliza: entregado</span>
-            <button type="button" class="swipe-knob" aria-label="Confirmar: entregado">${icon.arrow}</button>
-          </div>
+          <button type="button" class="btn btn-primary btn-block entregar-btn" data-action="entregar" data-id="${o.id}">${icon.camara}<span>Entregar · tomar fotos</span></button>
           <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${o.id}">No se pudo entregar</button>
         </article>
         ${lista.length > 1 ? `
@@ -143,6 +139,20 @@
         <button type="button" class="guia-link" data-action="abrir-escaner">Escanear más pedidos</button>
       </section>`;
   }
+
+  // Al empezar las entregas: escanear en bodega, paquete por paquete; la ruta sale en ese orden
+  const inicioEntregas = (listos = 0) => `
+    <section class="momento inicio">
+      <span class="prep-kicker">Entregas</span>
+      <h2 class="inicio-titulo">Carga tus pedidos en la bodega</h2>
+      <ol class="inicio-pasos">
+        <li><span>1</span><p><b>Escanea cada paquete</b> que vas a llevar, uno por uno.</p></li>
+        <li><span>2</span><p><b>Tu ruta sale en ese orden:</b> el primero que escanees es la primera parada.</p></li>
+        <li><span>3</span><p><b>Entrégalos paso a paso</b>, con foto del lugar, de quien recibe y del pago.</p></li>
+      </ol>
+      ${listos ? `<p class="inicio-nota">${pl(listos, 'pedido tuyo ya está', 'pedidos tuyos ya están')} en bodega.</p>` : ''}
+      ${BTN_ESCANEAR}
+    </section>`;
 
   // ---------- Lo que toca ahora ----------
   function pintarMomento(all) {
@@ -173,18 +183,13 @@
           codigo: 'Llévalos hoy a la bodega. Si el cliente aparece, entrégalo desde el pedido.',
         })));
       }
-      if (n.recibir.length) {
-        partes.push(seccion('Listos en bodega', n.recibir.length, grupoHTML({
-          kicker: 'Recoge en', nombre: 'Bodega LoEntrego', pedidos: n.recibir, codigo: 'Escanea la guía de cada paquete para sumarlo a tu ruta.',
-          extra: `<div class="grupo-acc">${BTN_ESCANEAR.replace('btn-primary', 'btn-ghost')}</div>`,
-        })));
-      }
+      if (n.recibir.length && !n.repartir.length) partes.push(inicioEntregas(n.recibir.length));
       if (n.esperar.length) partes.push(aviso(n.repartir.length ? `${pl(n.esperar.length, 'pedido tuyo aún no llega', 'pedidos tuyos aún no llegan')} a la bodega` : 'Espera tus pedidos',
         'Te avisamos aquí cuando estén listos para recoger.', '', 'espera'));
       if (!partes.length) {
         partes.push(all.length
           ? aviso('¡Ruta completada!', 'No tienes nada pendiente. Si hay más paquetes en bodega, escanéalos para seguir entregando.', BTN_ESCANEAR, 'listo')
-          : aviso('Toma tus pedidos en la bodega', 'Escanea la guía de cada paquete que vas a entregar. Los entregas en el orden en que los escanees.', BTN_ESCANEAR));
+          : inicioEntregas());
       }
     }
     if (n.hecho.length) {
@@ -198,7 +203,6 @@
     el._html = html; el.innerHTML = html;
     $$('details', el).forEach((d) => { if (abiertos.includes(d.querySelector('summary')?.textContent)) d.open = true; });
     const o = ruta(all)[0];
-    if (o && !n.recoger.length && !n.llevar.length) bindSwipe($('#momento .swipe'), o);
   }
 
   const icon = {
@@ -208,8 +212,11 @@
     scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>',
     info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
     play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>',
+    billete: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>',
+    celular: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
     nav: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 3.4a1 1 0 0 0-1.06-.23l-16 6a1 1 0 0 0 .05 1.9l6.65 2.04 2.04 6.65a1 1 0 0 0 1.9.05l6-16a1 1 0 0 0-.23-1.06Z"/></svg>',
     expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    camara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
     barras: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>',
   };
@@ -308,11 +315,7 @@
         ${tel ? `<a class="quick" href="tel:+57${tel}">${icon.phone}<span>Llamar</span></a>` : ''}
         <a class="quick" href="${mapsUrl(destino)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>
       </div>
-      ${enReparto ? `<div class="swipe" data-to="entregado">
-        <span class="swipe-fill" aria-hidden="true"></span>
-        <span class="swipe-label">Desliza: entregado</span>
-        <button type="button" class="swipe-knob" aria-label="Confirmar: entregado">${icon.arrow}</button>
-      </div>
+      ${enReparto ? `<button type="button" class="btn btn-primary btn-block entregar-btn" data-action="entregar" data-id="${o.id}">${icon.camara}<span>Entregar · tomar fotos</span></button>
       <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="open-fail">No se pudo entregar</button>` : ''}
       ${devolucion ? '<button type="button" class="btn btn-primary btn-block" data-action="entregar-al-final">El cliente apareció: entregado</button>' : ''}`}
       <span class="sheet-section-label">Seguimiento</span>
@@ -325,39 +328,96 @@
         <div class="detail-row"><div><dt>Dirección de entrega</dt><dd>${escapeHTML(o.direccion)}</dd></div></div>
         ${o.motivo ? `<div class="detail-row"><div><dt>Última novedad</dt><dd>${MOTIVOS[o.motivo] || '—'}${o.nota ? ' · ' + escapeHTML(o.nota) : ''}</dd></div></div>` : ''}
       </dl>`;
-    if (enReparto) bindSwipe($('#job-detail .swipe'), o);
   }
   function openJob(id) {
     currentId = id; renderJob(id); openSheet('sheet-job');
     $$('[data-action="open-job"]').forEach((b) => b.toggleAttribute('data-activo', b.dataset.id === id && !b.classList.contains('quick')));
   }
 
-  // ---------- Deslizar para confirmar ----------
-  function bindSwipe(swipe, order) {
-    if (!swipe) return;
-    const knob = $('.swipe-knob', swipe), fill = $('.swipe-fill', swipe);
-    let startX = 0, x = 0, max = 0, dragging = false;
-    const setX = (v) => { x = Math.max(0, Math.min(max, v)); knob.style.transform = `translateX(${x}px)`; fill.style.transform = `scaleX(${(x + knob.offsetWidth) / swipe.offsetWidth})`; swipe.style.setProperty('--p', max ? x / max : 0); };
-    const reset = () => { swipe.classList.add('snap'); setX(0); setTimeout(() => swipe.classList.remove('snap'), 300); };
-    const complete = () => { swipe.classList.add('snap', 'done'); setX(max); navigator.vibrate?.(30); setTimeout(() => entregar(order), 220); };
-    knob.addEventListener('pointerdown', (e) => { dragging = true; max = swipe.offsetWidth - knob.offsetWidth - 8; startX = e.clientX - x; knob.setPointerCapture(e.pointerId); swipe.classList.remove('snap'); });
-    knob.addEventListener('pointermove', (e) => { if (dragging) setX(e.clientX - startX); });
-    const end = () => { if (!dragging) return; dragging = false; if (x >= max * 0.85) complete(); else reset(); };
-    knob.addEventListener('pointerup', end);
-    knob.addEventListener('pointercancel', end);
-    knob.addEventListener('click', (e) => { if (e.detail === 0) { max = swipe.offsetWidth - knob.offsetWidth - 8; complete(); } });
-  }
-  async function entregar(order) {
-    let o;
-    try { o = REAL ? await store.cambiarEstado(order.id, 'entregado') : store.setEstado(order.id, 'entregado'); }
-    catch (e) { toast(e.message, 'error'); renderJob(order.id); return; }
-    if (!o) return;
+  // ---------- Prueba de entrega: foto del lugar, de quien recibe y del pago (si había que cobrar) ----------
+  const FOTOS = [
+    { k: 'lugar', t: 'Lugar de entrega', h: 'La puerta, la portería o el sitio donde lo dejaste' },
+    { k: 'persona', t: 'Quién recibió', h: 'La persona que recibió el paquete' },
+    { k: 'pago', t: 'El pago', h: { efectivo: 'Los billetes que te dieron', virtual: 'El comprobante en el celular del cliente', '': 'El efectivo o el comprobante de la transferencia' } },
+  ];
+  let prueba = null;   // { id, metodo, fotos: { k: { estado: vacia|subiendo|lista|error, url } } }
+  const pideFoto = (o, k) => k !== 'pago' || o.cobro > 0;
+  function abrirPrueba(order) {
+    const o = store.get(order.id) || order;
+    if (!prueba || prueba.id !== o.id) {
+      prueba = { id: o.id, metodo: '', fotos: {} };
+      // Si ya había subido alguna (se cerró la app en la mitad), se muestran
+      FOTOS.forEach(({ k }) => { prueba.fotos[k] = o[`foto_${k}`] ? { estado: 'lista', url: `/api/pedidos/${o.id}/foto/${k}` } : { estado: 'vacia' }; });
+    }
     closeSheet($('#sheet-job'));
-    $('#done-msg').textContent = o.cobro > 0 ? `¡Entregado! +${money(o.cobro)}` : '¡Entregado!';
+    pintarPrueba();
+    openSheet('sheet-prueba');
+  }
+  function pintarPrueba() {
+    const o = store.get(prueba.id); if (!o) return;
+    const cobra = o.cobro > 0;
+    const listas = FOTOS.filter(({ k }) => pideFoto(o, k)).every(({ k }) => prueba.fotos[k].estado === 'lista');
+    const ok = listas && (!cobra || prueba.metodo);
+    const faltan = FOTOS.filter(({ k }) => pideFoto(o, k) && prueba.fotos[k].estado !== 'lista').length;
+    $('#prueba-cuerpo').innerHTML = `
+      <span class="prep-kicker">Prueba de entrega · ${formatGuia(o.codigo)}</span>
+      <h2 class="sheet-title" id="prueba-titulo">${escapeHTML(o.nombre)}</h2>
+      <p class="sheet-sub">${escapeHTML(o.direccion)}</p>
+      ${cobra ? `
+      <div class="prueba-pago">
+        <p><span>Cobrar al cliente</span><b>${money(o.cobro)}</b></p>
+        <div class="prueba-metodo" role="radiogroup" aria-label="¿Cómo pagó?">
+          ${[['efectivo', 'Efectivo', icon.billete], ['virtual', 'Virtual', icon.celular]].map(([v, t, ic]) => `<button type="button" role="radio" aria-checked="${prueba.metodo === v}" data-action="prueba-metodo" data-metodo="${v}">${ic}<span>${t}</span></button>`).join('')}
+        </div>
+      </div>` : '<p class="prueba-pagado">Pedido ya pagado: no cobres nada.</p>'}
+      <div class="prueba-fotos">${FOTOS.filter(({ k }) => pideFoto(o, k)).map(({ k, t, h }, i) => {
+        const f = prueba.fotos[k];
+        return `<button type="button" class="foto-slot" data-action="prueba-foto" data-tipo="${k}" data-estado="${f.estado}">
+          ${f.url ? `<img src="${f.url}" alt="">` : `<span class="foto-ico">${icon.camara}</span>`}
+          <span class="foto-n">${f.estado === 'lista' ? icon.check : i + 1}</span>
+          <span class="foto-txt"><b>${t}</b><small>${f.estado === 'subiendo' ? 'Subiendo…' : f.estado === 'error' ? 'No se subió: toca para intentar de nuevo' : f.estado === 'lista' ? 'Toca para tomarla de nuevo' : (typeof h === 'string' ? h : h[prueba.metodo])}</small></span>
+        </button>`;
+      }).join('')}</div>
+      <button type="button" class="btn btn-primary btn-block sheet-action prueba-ok" data-action="prueba-ok"${ok ? '' : ' disabled'}>${ok ? `${icon.check}<span>Confirmar entrega</span>` : `<span>${faltan ? `Falta${faltan === 1 ? '' : 'n'} ${faltan} foto${faltan === 1 ? '' : 's'}` : 'Elige cómo pagó'}</span>`}</button>`;
+  }
+  // Reduce la foto a 1280 px y JPEG (unos 200 KB) antes de subirla
+  async function reducir(archivo) {
+    let img;
+    try { img = await createImageBitmap(archivo, { imageOrientation: 'from-image' }); }
+    catch { img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = URL.createObjectURL(archivo); }); }
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.72);
+  }
+  let tipoFoto = '';
+  async function subirFoto(archivo) {
+    const id = prueba.id, k = tipoFoto, f = prueba.fotos[k];
+    let datos;
+    try { datos = await reducir(archivo); } catch { toast('No se pudo leer la foto: tómala de nuevo', 'error'); return; }
+    Object.assign(f, { estado: 'subiendo', url: datos, datos });
+    pintarPrueba();
+    try { if (REAL) await store.subirFoto(id, k, datos); f.estado = 'lista'; delete f.datos; navigator.vibrate?.(20); }
+    catch (e) { f.estado = 'error'; toast(e.message, 'error'); }
+    if (prueba?.id === id) pintarPrueba();
+  }
+  async function confirmarEntrega(btn) {
+    const o = store.get(prueba.id);
+    btn.disabled = true;
+    let r;
+    try { r = REAL ? await store.cambiarEstado(o.id, 'entregado', { metodo_pago: o.cobro > 0 ? prueba.metodo : 'ya_pagado' }) : store.setEstado(o.id, 'entregado'); }
+    catch (e) { toast(e.message, 'error'); btn.disabled = false; return; }
+    prueba = null;
+    closeSheet($('#sheet-prueba'));
+    $('#done-msg').textContent = r.cobro > 0 ? `¡Entregado! +${money(r.cobro)}` : '¡Entregado!';
     await window.LoEntregoMotion?.celebrate($('#done-layer'));
-    toast(`Entregado · ${formatGuia(o.codigo)}`);
+    toast(`Entregado · ${formatGuia(r.codigo)}`);
     if (!$('#foco').hidden) siguientePendiente();
   }
+  on('entregar', (el) => { const o = store.get(el.dataset.id); if (o) abrirPrueba(o); });
+  on('prueba-metodo', (el) => { prueba.metodo = el.dataset.metodo; pintarPrueba(); });
+  on('prueba-foto', (el) => { tipoFoto = el.dataset.tipo; const i = $('#prueba-input'); i.value = ''; i.click(); });
+  on('prueba-ok', (el) => confirmarEntrega(el));
 
   // ---------- No se pudo entregar: novedad → devolución (reintento automático) ----------
   function openFail() {
@@ -405,17 +465,22 @@
     const cod = await totp(carnet.secreto);
     const seg = segundosRestantes();
     if (cod !== ultimo) {
+      const primero = !ultimo;
       ultimo = cod;
       $('#carnet-cuerpo').innerHTML = `
-        <div class="carnet">
-          <div class="carnet-cab"><span class="isotipo carnet-iso" aria-hidden="true"></span><div><b>${escapeHTML(carnet.nombre)}</b><small>Repartidor · LoEntrego</small></div></div>
-          <div class="carnet-barras">${barras(cod, { alto: 120, modulo: 4, margen: 40 })}</div>
-          <p class="carnet-num"><b>${cod.slice(0, 3)} ${cod.slice(3)}</b></p>
-          <div class="carnet-tiempo"><i style="--p:1"></i><span><b>${seg}</b> s</span></div>
+        <div class="cf${primero ? ' cf-entra' : ' cf-cambia'}">
+          <div class="cf-quien"><span class="cf-avatar" aria-hidden="true">${initials(carnet.nombre)}</span><span><b>${escapeHTML(carnet.nombre)}</b><small>${icon.check}Repartidor de LoEntrego</small></span></div>
+          <div class="cf-barras">${barras(cod, { alto: 100, modulo: 4, margen: 36 })}</div>
+          <p class="cf-num" aria-label="Código ${cod.split('').join(' ')}">${cod.slice(0, 3)}<i></i>${cod.slice(3)}</p>
+          <div class="cf-tiempo"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="cf-arco" cx="18" cy="18" r="15.5" pathLength="100"/></svg><span>Cambia en <b>${seg}</b> s</span></div>
         </div>
-        <p class="codigo-ayuda">Muéstralo en el comercio y en la bodega: lo escanean y confirman con un toque. Si no lo pueden escanear, que escriban los 6 números. Cambia cada ${PASO} segundos.</p>`;
+        <p class="cf-ayuda">Muéstralo en el comercio y en la bodega: lo escanean y confirman con un toque. Si no lo leen, que escriban los 6 números.</p>`;
     }
-    const t = $('.carnet-tiempo'); if (t) { t.querySelector('b').textContent = seg; t.querySelector('i').style.setProperty('--p', seg / PASO); }
+    const t = $('.cf-tiempo'); if (t) {
+      t.querySelector('b').textContent = seg;
+      t.querySelector('.cf-arco').style.strokeDashoffset = 100 - (seg / PASO) * 100;
+      t.classList.toggle('poco', seg <= 5);
+    }
   }
 
   // ---------- Escanear pedidos (fase de entrega) ----------
@@ -425,6 +490,8 @@
   function errorEsc(m) { const e = $('#esc-error'); e.textContent = m || ''; e.hidden = !m; }
   function cerrarCam() { if (pararCam) { pararCam(); pararCam = null; } }
   function pintarEscaneados() {
+    $('#esc-cuenta').textContent = tomados.length;
+    $('#esc-vacio').hidden = tomados.length > 0;
     $('#esc-lista').innerHTML = tomados.map((o, i) => `<li><span class="esc-n">${i + 1}</span><span><b>${escapeHTML(o.nombre)}</b><small>${formatGuia(o.codigo)} · ${escapeHTML(o.direccion)}</small></span></li>`).join('');
     const b = $('#esc-listo');
     b.disabled = !tomados.length && !ruta(store.all()).length;
@@ -458,6 +525,7 @@
       const o = await store.tomar(codigo);
       leidas.set(codigo, Infinity);
       tomados.push(o); errorEsc('');
+      const fl = $('#esc-flash'); fl.classList.remove('ok'); void fl.offsetWidth; fl.classList.add('ok');
       navigator.vibrate?.([30, 40, 30]);
       pintarEscaneados();
     } catch (e) {
@@ -526,11 +594,7 @@
           <a class="quick" href="${mapsUrl(lugar)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>
           <button type="button" class="quick" data-action="open-job" data-id="${o.id}">${icon.info}<span>Detalle</span></button>
         </div>
-        ${t === 'repartir' ? `<div class="swipe" data-to="entregado">
-          <span class="swipe-fill" aria-hidden="true"></span>
-          <span class="swipe-label">Desliza: entregado</span>
-          <button type="button" class="swipe-knob" aria-label="Confirmar: entregado">${icon.arrow}</button>
-        </div>
+        ${t === 'repartir' ? `<button type="button" class="btn btn-primary btn-block entregar-btn" data-action="entregar" data-id="${o.id}">${icon.camara}<span>Entregar · tomar fotos</span></button>
         <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${o.id}">No se pudo entregar</button>` : ''}
         ${['recoger', 'llevar', 'recibir', 'devolver'].includes(t) ? `<button type="button" class="guia-codigo foco-codigo" data-action="ver-carnet">${icon.barras}<span><b>Mostrar mi código</b><small>${t === 'recoger' ? 'el comercio lo escanea y te entrega todo' : 'en la bodega lo escanean y listo'}</small></span></button>` : ''}`}
       </article>`;
@@ -538,7 +602,6 @@
     if (cuerpo._html === html) return;   // sin cambios: no se corta el deslizar
     cuerpo._html = html; cuerpo.innerHTML = html;
     if (nuevo) { cuerpo.scrollTop = 0; cuerpo.firstElementChild.classList.add('foco-entra'); }
-    if (t === 'repartir') bindSwipe($('#foco .swipe'), o);
   }
   on('foco-abrir', abrirFoco);
   on('foco-cerrar', cerrarFoco);
@@ -565,11 +628,12 @@
   on('abrir-escaner', abrirEscaner);
   on('esc-listo', () => { closeSheet($('#sheet-escaner')); render(); abrirFoco(); });
   on('ruta-fail', (el) => { currentId = el.dataset.id; openFail(); });
-  on('entregar-al-final', () => { const o = store.get(currentId); if (o && confirm(`¿Entregaste ${formatGuia(o.codigo)} a ${o.nombre}? Se quita la novedad de hoy.`)) entregar(o); });
+  on('entregar-al-final', () => { const o = store.get(currentId); if (o) abrirPrueba(o); });
   document.addEventListener('le:orders', () => render());
 
   document.addEventListener('DOMContentLoaded', () => {
     render();
+    $('#prueba-input').addEventListener('change', (e) => { const f = e.target.files?.[0]; if (f && prueba) subirFoto(f); });
     $('#esc-form').addEventListener('submit', (e) => { e.preventDefault(); const v = $('#esc-guia').value; $('#esc-guia').value = ''; tomar(v); });
     const form = $('#fail-form');
     const listoFail = () => { const m = form.motivo.value; $('#fail-submit').disabled = !m || (m === 'otro' && !form.nota.value.trim()); };

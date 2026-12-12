@@ -99,6 +99,11 @@
         ${o.estado === 'no_entregado' ? `<div class="detail-row"><div><dt>Motivo</dt><dd>${MOTIVOS[o.motivo] || '—'}${o.nota ? ' · ' + escapeHTML(o.nota) : ''}</dd></div></div>` : ''}
         ${o.repartidor_entrega ? `<div class="detail-row"><div><dt>Repartidor</dt><dd>${escapeHTML(o.repartidor_entrega)}</dd></div></div>` : ''}
       </dl>
+      ${o.estado === 'entregado' && (o.foto_lugar || o.foto_persona || o.foto_pago) ? `
+      <span class="sheet-section-label">Prueba de entrega</span>
+      <div class="prueba-ver">${[['lugar', 'Lugar'], ['persona', 'Quién recibió'], ['pago', 'Pago']].filter(([k]) => o[`foto_${k}`]).map(([k, t]) => `
+        <a href="/api/pedidos/${o.id}/foto/${k}" target="_blank" rel="noopener"><img src="/api/pedidos/${o.id}/foto/${k}" alt="${t}" loading="lazy"><span>${t}</span></a>`).join('')}</div>
+      ${o.metodo_pago && o.metodo_pago !== 'ya_pagado' ? `<p class="prueba-metodo-txt">Pagó en <b>${o.metodo_pago === 'efectivo' ? 'efectivo' : 'virtual (transferencia)'}</b></p>` : ''}` : ''}
 
       <div class="pdf-card">
         <span class="pdf-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
