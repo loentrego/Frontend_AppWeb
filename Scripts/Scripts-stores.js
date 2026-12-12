@@ -203,6 +203,7 @@
     form.reset();
     $$('.field', form).forEach((f) => { f.dataset.state = ''; });
     $$('.field-hint', form).forEach((h) => { h.textContent = ''; });
+    setFecha(npMin()); abrirNpCal(false);
     updateSummary(form);
   }
 
@@ -224,6 +225,7 @@
       store.crear({
         destinatario_nombre: d.nombre.trim(), destinatario_telefono: d.telefono.replace(/\D/g, ''), direccion: d.direccion.trim(),
         municipio: ZONAS[d.zona]?.nombre || '', notas: d.notas.trim(), cobro: parseMoney(d.cobro),
+        fecha_entrega: np.fecha && np.fecha !== npMin() ? np.fecha : undefined,
       }).then((o) => {
         listo(); closeSheet($('#sheet-new')); resetForm(form); cotizada = null; updateSummary(form);
         render({ newId: o.id });
@@ -231,6 +233,7 @@
       }).catch((e) => {
         listo();
         const mapa = { nombre: 'nombre', telefono: 'telefono', direccion: 'direccion' };
+        if (e.campos?.fecha_entrega) { $('#f-fecha-hint').textContent = e.campos.fecha_entrega; $('#f-fecha').closest('.field').dataset.state = 'error'; delete e.campos.fecha_entrega; }
         Object.entries(e.campos || {}).forEach(([k, v]) => { const i = form.elements[mapa[k] || k]; if (i && i.closest) marcarCampo(i, v); });
         toast(e.message, 'error');
       });
@@ -293,6 +296,30 @@
   let calMes = '';
   const diasMes = {};   // mes → { dia: n }; se vuelve a pedir cada vez que se abre el mes
 
+  // ---------- Fecha de entrega del nuevo pedido: mañana por defecto, hasta 30 días ----------
+  const np = { fecha: '', mes: '' };
+  const npMin = () => correrDia(hoyJornada(), 1), npMax = () => correrDia(hoyJornada(), 30);
+  function setFecha(dia) {
+    np.fecha = dia;
+    const txt = dia === npMin() ? `<b>Mañana</b> <small>${corto(dia)}</small>` : dia === correrDia(hoyJornada(), 2) ? `<b>Pasado mañana</b> <small>${corto(dia)}</small>` : `<b>${corto(dia)}</b>`;
+    $('#f-fecha-txt').innerHTML = txt;
+    $('#f-fecha').classList.toggle('programada', dia !== npMin());
+    $('#f-fecha-hint').textContent = '';
+    $('#f-fecha').closest('.field').dataset.state = '';
+  }
+  function abrirNpCal(si) {
+    $('#np-cal').hidden = !si;
+    $('#f-fecha').setAttribute('aria-expanded', String(si));
+    if (si) { np.mes = np.fecha.slice(0, 7); pintarNpCal(); }
+  }
+  const pintarNpCal = () => { $('#np-cal').innerHTML = calHTML({ mes: np.mes, elegido: np.fecha, min: npMin(), max: npMax(), accionMes: 'np-mes', accionDia: 'np-dia' }); };
+  on('np-cal', () => abrirNpCal($('#np-cal').hidden));
+  on('np-mes', (el) => {
+    np.mes = correrMes(np.mes, Number(el.dataset.n)); pintarNpCal();
+    const b = $(`#np-cal [data-n="${el.dataset.n}"]`); (b.disabled ? $('#np-cal [data-n]:not(:disabled)') : b)?.focus({ preventScroll: true });
+  });
+  on('np-dia', (el) => { setFecha(el.dataset.dia); abrirNpCal(false); $('#f-fecha').focus({ preventScroll: true }); });
+
   function setDia(dia) {
     const hoy = hoyJornada();
     hist.dia = dia > hoy ? hoy : dia;
@@ -301,23 +328,30 @@
     if (d) $('#hist-dia-txt').textContent = d === hoy ? 'Hoy' : d === correrDia(hoy, -1) ? 'Ayer' : corto(d) + (d.slice(0, 4) === hoy.slice(0, 4) ? '' : ` ${d.slice(0, 4)}`);
     $('#hist-dia').classList.toggle('activo', !!d);
   }
-  function pintarCal() {
-    const hoy = hoyJornada(), [a, m] = calMes.split('-').map(Number), n = diasMes[calMes] || {};
+  // Calendario del mes (lo usan el historial y el formulario de nuevo pedido).
+  //  n: { 'AAAA-MM-DD': pedidos } · min / max: días que se pueden elegir · acciones: data-action de flechas y días
+  function calHTML({ mes, elegido, min = '', max = '', n = null, accionMes, accionDia }) {
+    const hoy = hoyJornada(), [a, m] = mes.split('-').map(Number), c = n || {};
     const hueco = (new Date(Date.UTC(a, m - 1, 1)).getUTCDay() + 6) % 7, total = new Date(Date.UTC(a, m, 0)).getUTCDate();   // la semana empieza en lunes
     const celdas = Array.from({ length: total }, (_, i) => {
-      const dia = `${calMes}-${String(i + 1).padStart(2, '0')}`, k = n[dia] || 0;
-      return `<button type="button" class="cal-dia" data-action="cal-dia" data-dia="${dia}" aria-pressed="${dia === hist.dia}"${dia === hoy ? ' aria-current="date"' : ''}${dia > hoy ? ' disabled' : ''}${k ? ' data-con' : ''}${i ? '' : ` style="grid-column:${hueco + 1}"`} aria-label="${corto(dia)}${k ? `, ${plural(k, 'pedido', 'pedidos')}` : ''}">
+      const dia = `${mes}-${String(i + 1).padStart(2, '0')}`, k = c[dia] || 0;
+      const fuera = (min && dia < min) || (max && dia > max);
+      return `<button type="button" class="cal-dia" data-action="${accionDia}" data-dia="${dia}" aria-pressed="${dia === elegido}"${dia === hoy ? ' aria-current="date"' : ''}${fuera ? ' disabled' : ''}${k ? ' data-con' : ''}${i ? '' : ` style="grid-column:${hueco + 1}"`} aria-label="${corto(dia)}${k ? `, ${plural(k, 'pedido', 'pedidos')}` : ''}">
         <span>${i + 1}</span><small>${k > 999 ? '999+' : k || ''}</small></button>`;
     }).join('');
-    const suma = Object.values(n).reduce((x, y) => x + y, 0);
-    $('#hist-cal').innerHTML = `
+    const suma = Object.values(c).reduce((x, y) => x + y, 0);
+    const sub = n === null ? '&nbsp;' : n ? (suma ? plural(suma, 'pedido', 'pedidos') : 'Sin pedidos') : '&nbsp;';
+    return `
       <div class="cal-cab">
-        <button type="button" class="cal-flecha" data-action="cal-mes" data-n="-1" aria-label="Mes anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
-        <p aria-live="polite"><b>${MES_TXT(calMes)}</b> ${a}<small>${diasMes[calMes] ? (suma ? plural(suma, 'pedido', 'pedidos') : 'Sin pedidos') : '&nbsp;'}</small></p>
-        <button type="button" class="cal-flecha" data-action="cal-mes" data-n="1" aria-label="Mes siguiente"${calMes >= hoy.slice(0, 7) ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        <button type="button" class="cal-flecha" data-action="${accionMes}" data-n="-1" aria-label="Mes anterior"${min && mes <= min.slice(0, 7) ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+        <p aria-live="polite"><b>${MES_TXT(mes)}</b> ${a}<small>${sub}</small></p>
+        <button type="button" class="cal-flecha" data-action="${accionMes}" data-n="1" aria-label="Mes siguiente"${max && mes >= max.slice(0, 7) ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       </div>
       <div class="cal-semana" aria-hidden="true">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div>
       <div class="cal-dias">${celdas}</div>`;
+  }
+  function pintarCal() {
+    $('#hist-cal').innerHTML = calHTML({ mes: calMes, elegido: hist.dia, max: hoyJornada(), n: diasMes[calMes] || (REAL ? undefined : null), accionMes: 'cal-mes', accionDia: 'cal-dia' });
   }
   async function verMes(mes) {
     calMes = mes; pintarCal();
@@ -632,6 +666,7 @@
 
     // Al abrir "Nuevo pedido", enfocar el primer campo útil
     document.addEventListener('le:sheet-open', (e) => {
+      if (e.detail.id === 'sheet-new' && (!np.fecha || np.fecha < npMin())) setFecha(npMin());
       if (e.detail.id === 'sheet-new') setTimeout(() => $('#f-direccion').focus({ preventScroll: true }), 350);
     });
   });

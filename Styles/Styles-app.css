@@ -611,9 +611,25 @@
   [data-disp="escritorio"] .sheet-overlay[data-state="open"] .sheet { transform: none; }
   [data-disp="escritorio"] .sheet { padding-top: 76px; }
   [data-disp="escritorio"] .sheet-close { top: 22px; right: var(--space-xl); }
+  [data-disp="escritorio"] .sheet-overlay .ticket ~ .sheet-close, [data-disp="escritorio"] .has-ticket .sheet-close { top: 22px; right: var(--space-xl); background: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary); }
   [data-disp="escritorio"] .app-panel { transition: padding-right .42s cubic-bezier(.22, .9, .25, 1); }
-  [data-disp="escritorio"] .app.panel-abierto .app-panel { padding-right: calc(var(--panel-w) + clamp(24px, 2.5vw, 40px)); }
-  [data-disp="escritorio"] .app.panel-abierto .fab { right: calc(var(--panel-w) + 40px); }
+  /* Dos paneles abiertos: la columna izquierda se encoge a un riel (logo y cuenta) para que la lista siga cómoda */
+  [data-disp="escritorio"] .app-scroll { transition: grid-template-columns .42s cubic-bezier(.22, .9, .25, 1); }
+  [data-disp="escritorio"] .app.paneles-2 .app-scroll { grid-template-columns: 92px minmax(0, 1fr); }
+  [data-disp="escritorio"] .app.paneles-2 .app-hero { padding: 28px 0; align-items: center; overflow: hidden; }
+  [data-disp="escritorio"] .app.paneles-2 .app-hero > :not(.app-header) { display: none; }
+  [data-disp="escritorio"] .app.paneles-2 .app-header { flex-direction: column; gap: var(--space-md); margin: 0; }
+  [data-disp="escritorio"] .app.paneles-2 .app-header-brand > :not(.isotipo) { display: none; }
+  [data-disp="escritorio"] .app.paneles-2 .app-hero > .app-header { animation: entra .3s var(--ease);}
+  [data-disp="escritorio"] .app.panel-abierto .app-panel { padding-right: calc(var(--paneles, 1) * var(--panel-w) + clamp(24px, 2.5vw, 40px)); }
+  /* Mosaico: cada panel en su columna (--col 0 = pegado al borde). Al abrir o cerrar otro, se corre deslizándose.
+     El fondo no se desvanece al cerrar: el panel sale deslizándose completo y después se oculta. */
+  [data-disp="escritorio"] .sheet-overlay:not(.pantalla) { right: calc(var(--col, 0) * var(--panel-w)); opacity: 1;
+    transition: right .42s cubic-bezier(.22, .9, .25, 1), width .42s cubic-bezier(.22, .9, .25, 1), visibility 0s linear .42s; }
+  [data-disp="escritorio"] .sheet-overlay:not(.pantalla)[data-state="open"] { transition: right .42s cubic-bezier(.22, .9, .25, 1), width .42s cubic-bezier(.22, .9, .25, 1), visibility 0s; }
+  [data-disp="escritorio"] .sheet-overlay:not(.pantalla) .sheet { transition: transform .42s cubic-bezier(.22, .9, .25, 1), box-shadow .3s; }
+  [data-disp="escritorio"] .sheet-overlay[style*="--col: 1"] .sheet { box-shadow: -18px 0 40px -34px rgba(10, 6, 40, .5); }
+  [data-disp="escritorio"] .app.panel-abierto .fab { right: calc(var(--paneles, 1) * var(--panel-w) + 40px); }
   [data-disp="escritorio"] .fab { transition: right .42s cubic-bezier(.22, .9, .25, 1), transform var(--dur-fast) var(--ease); }
   /* El pedido que está abierto en el panel se marca en la lista */
   [data-disp="escritorio"] [data-activo].order-item, [data-disp="escritorio"] [data-activo].job-item { border-color: var(--brand-azul); box-shadow: 0 0 0 3px var(--focus-ring), var(--shadow-card); }
@@ -652,3 +668,10 @@
 .sheet-overlay.pantalla .sheet { height: 100dvh; max-height: none; max-width: none; border-radius: 0; border: 0; padding: 0; transform: translateY(24px); opacity: 0; transition: transform var(--dur-med) var(--ease), opacity var(--dur-med) var(--ease); }
 .sheet-overlay.pantalla[data-state="open"] .sheet { transform: none; opacity: 1; }
 [data-disp="escritorio"] .sheet-overlay.pantalla { inset: 0; width: auto; }
+
+/* Al cerrar: la hoja baja (o sale a la derecha en laptop) con una curva más rápida que al abrir */
+.sheet-overlay[data-state="closed"] .sheet { transition-timing-function: cubic-bezier(.55, 0, .75, .2); }
+/* Pantallas completas (pedido uno a uno, Mi código): salen desvaneciéndose */
+.foco.cerrando, .codigo-full.cerrando { animation: sale-pantalla .26s cubic-bezier(.55, 0, .75, .2) forwards; }
+@keyframes sale-pantalla { to { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .foco.cerrando, .codigo-full.cerrando { animation-duration: .01s; } }

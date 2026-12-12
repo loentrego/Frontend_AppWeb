@@ -295,15 +295,25 @@
   // ---------- Hojas inferiores ----------
   let lastFocus = null;
   // En laptop las hojas son un panel fijo a la derecha: la lista se corre para dejarle espacio (nada queda tapado)
+  // En laptop las hojas son paneles a la derecha, en mosaico: el más nuevo pegado al borde y el anterior a su lado.
+  //  Caben dos; si se abre un tercero, se cierra el más viejo. La lista se corre para dejarles espacio.
+  const esLaptop = () => document.documentElement.dataset.disp === 'escritorio' && matchMedia('(min-width: 960px)').matches;
   function marcarPanel() {
-    const abiertas = $$('.sheet-overlay[data-state="open"]');
+    let abiertas = $$('.sheet-overlay[data-state="open"]:not(.pantalla)').sort((a, b) => (a._abierta || 0) - (b._abierta || 0));
+    if (esLaptop() && abiertas.length > 2) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
+    abiertas.forEach((o, i) => o.style.setProperty('--col', String(abiertas.length - 1 - i)));
+    const raiz = document.documentElement.style;
+    if (abiertas.length > 1) raiz.setProperty('--panel-w', 'clamp(360px, 27vw, 440px)'); else raiz.removeProperty('--panel-w');
+    raiz.setProperty('--paneles', String(abiertas.length));
     $('.app')?.classList.toggle('panel-abierto', abiertas.length > 0);
+    $('.app')?.classList.toggle('paneles-2', esLaptop() && abiertas.length > 1);   // con dos paneles, la columna izquierda se vuelve un riel
     if (!abiertas.length) $$('[data-activo]').forEach((el) => el.removeAttribute('data-activo'));
   }
   function openSheet(id) {
     const overlay = document.getElementById(id);
     if (!overlay) return;
     lastFocus = document.activeElement;
+    if (overlay.dataset.state !== 'open') overlay._abierta = performance.now();
     overlay.dataset.state = 'open';
     $('.sheet', overlay)?.focus({ preventScroll: true });
     window.LoEntregoMotion?.sheetOpened(overlay);

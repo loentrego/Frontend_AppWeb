@@ -298,3 +298,20 @@
 .hist-cal-btn.activo { color: var(--brand-azul); }
 :root[data-theme="dark"] .hist-cal-btn.activo { color: var(--accent); }
 .hist-fecha .cal { border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+
+/* Fecha de entrega en el nuevo pedido: un botón con el día y el calendario debajo */
+.fecha-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 14px; border-radius: var(--radius-md); background: var(--bg-input); border: 1.5px solid var(--border-subtle); text-align: left; transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease); }
+.fecha-btn:hover { border-color: var(--border-strong); }
+.fecha-btn[aria-expanded="true"] { border-color: var(--brand-azul); box-shadow: 0 0 0 4px var(--focus-ring); }
+:root[data-theme="dark"] .fecha-btn[aria-expanded="true"] { border-color: var(--accent); }
+.fecha-btn svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; color: var(--brand-azul); }
+:root[data-theme="dark"] .fecha-btn svg { color: var(--accent); }
+.fecha-btn #f-fecha-txt { flex: 1; min-width: 0; font-size: var(--fs-md); }
+.fecha-btn b { font-weight: 600; }
+.fecha-btn b::first-letter, .fecha-btn small::first-letter { text-transform: uppercase; }
+.fecha-btn small { margin-left: 4px; font-size: var(--fs-sm); color: var(--text-secondary); }
+.fecha-btn.programada { background: color-mix(in srgb, var(--brand-lima) 12%, var(--bg-input)); }
+.fecha-chev { width: 18px !important; height: 18px !important; color: var(--text-secondary) !important; transition: transform var(--dur-fast) var(--ease); }
+.fecha-btn[aria-expanded="true"] .fecha-chev { transform: rotate(180deg); }
+.np-cal { margin-top: 8px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-surface); box-shadow: var(--shadow-card); }
+.field[data-state="error"] .fecha-btn { border-color: var(--danger); }
