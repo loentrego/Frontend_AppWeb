@@ -635,15 +635,15 @@
   [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-header { flex-direction: column; gap: var(--space-md); margin: 0; }
   [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-header-brand > :not(.isotipo) { display: none; }
   [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero > .app-header { animation: entra .3s var(--ease);}
-  [data-disp="escritorio"] .app.panel-abierto .app-panel { padding-right: calc(var(--paneles, 1) * var(--panel-w) + clamp(24px, 2.5vw, 40px)); }
+  [data-disp="escritorio"] .app.panel-abierto .app-panel { padding-right: calc(var(--pila-w, var(--panel-w)) + clamp(24px, 2.5vw, 40px)); }
   /* Mosaico: cada panel en su columna (--col 0 = pegado al borde). Al abrir o cerrar otro, se corre deslizándose.
      El fondo no se desvanece al cerrar: el panel sale deslizándose completo y después se oculta. */
   /* Rendimiento: los paneles se mueven solo con transform (en la GPU); nada de animar right, width ni el relleno de la lista */
-  [data-disp="escritorio"] .sheet-overlay:not(.pantalla) { right: 0; opacity: 1; transform: translateX(calc(var(--col, 0) * -100%)); will-change: transform;
+  [data-disp="escritorio"] .sheet-overlay:not(.pantalla) { right: var(--riel-der, 0px); opacity: 1; transform: translateX(var(--tx, calc(var(--col, 0) * -100%))); will-change: transform;
     transition: transform .38s cubic-bezier(.22, .9, .25, 1), visibility 0s linear .38s; }
   [data-disp="escritorio"] .sheet-overlay:not(.pantalla)[data-state="open"] { transition: transform .38s cubic-bezier(.22, .9, .25, 1), visibility 0s; }
   [data-disp="escritorio"] .sheet-overlay[style*="--col: 1"] .sheet { box-shadow: -18px 0 40px -34px rgba(10, 6, 40, .5); }
-  [data-disp="escritorio"] .app.panel-abierto .fab { right: calc(var(--paneles, 1) * var(--panel-w) + 40px); }
+  [data-disp="escritorio"] .app.panel-abierto .fab { right: calc(var(--pila-w, var(--panel-w)) + 40px); }
   [data-disp="escritorio"] .app.paneles-3 .fab .fab-label { display: none; }
   /* El pedido que está abierto en el panel se marca en la lista */
   [data-disp="escritorio"] [data-activo].order-item, [data-disp="escritorio"] [data-activo].job-item { border-color: var(--brand-azul); box-shadow: 0 0 0 3px var(--focus-ring), var(--shadow-card); }
@@ -689,3 +689,29 @@
 .foco.cerrando, .codigo-full.cerrando { animation: sale-pantalla .26s cubic-bezier(.55, 0, .75, .2) forwards; }
 @keyframes sale-pantalla { to { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .foco.cerrando, .codigo-full.cerrando { animation-duration: .01s; } }
+
+/* ============ Laptop: riel derecho y ventanas apiladas (lomos al estilo de Obsidian) ============ */
+.riel-der, .lomo { display: none; }
+@media (min-width: 960px) {
+  [data-disp="escritorio"] .riel-der { position: fixed; z-index: 320; top: 0; right: 0; bottom: 0; width: 52px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 22px 0;
+    background: linear-gradient(180deg, var(--brand-azul), color-mix(in srgb, var(--brand-azul) 70%, #000)); }
+  [data-disp="escritorio"] .app:has(> .riel-der) .app-panel { padding-right: calc(52px + clamp(24px, 2.5vw, 40px)); }
+  [data-disp="escritorio"] .app.panel-abierto:has(> .riel-der) .app-panel { padding-right: calc(var(--pila-w, var(--panel-w)) + clamp(24px, 2.5vw, 40px)); }
+  [data-disp="escritorio"] .app:has(> .riel-der) .fab { right: calc(52px + 32px); }
+  [data-disp="escritorio"] .app.panel-abierto:has(> .riel-der) .fab { right: calc(var(--pila-w, var(--panel-w)) + 32px); }
+  .pila-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+  .pila-btn:hover { background: rgba(255, 255, 255, .22); }
+  .pila-btn[aria-pressed="true"] { background: var(--brand-lima); color: var(--brand-lima-ink); }
+  .pila-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* Lomo: franja con el nombre en vertical; tocarla despliega ese panel */
+  [data-disp="escritorio"] .sheet-overlay[data-lomo] > .lomo { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: 48px; display: flex; flex-direction: column; align-items: center;
+    background: var(--bg-surface); border-left: 1px solid var(--border-subtle); box-shadow: -12px 0 24px -20px rgba(10, 6, 40, .5); animation: lomo-entra .25s var(--ease) both; }
+  @keyframes lomo-entra { from { opacity: 0; } }
+  .lomo-abrir { flex: 1; width: 100%; display: flex; justify-content: center; padding: 18px 0; color: var(--text-primary); }
+  .lomo-abrir:hover { background: var(--bg-subtle); }
+  .lomo-txt { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: calc(100dvh - 90px); }
+  .lomo-x { display: grid; place-items: center; width: 32px; height: 32px; margin: 8px 0 14px; border-radius: 50%; color: var(--text-secondary); }
+  .lomo-x:hover { background: var(--bg-subtle); color: var(--text-primary); }
+  .lomo-x svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  [data-disp="escritorio"] .sheet-overlay[data-lomo] .sheet { overflow: hidden; }
+}

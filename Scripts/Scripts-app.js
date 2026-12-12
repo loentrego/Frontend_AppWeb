@@ -314,27 +314,79 @@
   // En laptop las hojas son paneles a la derecha, en mosaico: el más nuevo pegado al borde y el anterior a su lado.
   //  Caben dos; si se abre un tercero, se cierra el más viejo. La lista se corre para dejarles espacio.
   const esLaptop = () => document.documentElement.dataset.disp === 'escritorio' && matchMedia('(min-width: 960px)').matches;
+  // Apilar (solo laptop, al estilo de Obsidian): caben hasta 8 paneles; el enfocado se ve completo y los demás quedan
+  //  como lomos delgados con su nombre en vertical. Se activa con el botón del riel derecho y se recuerda.
+  const K_PILA = 'loentrego-apilar';
+  try { if (localStorage.getItem(K_PILA) === 'si') document.documentElement.dataset.apilar = 'si'; } catch { /* modo privado */ }
+  const apilado = () => esLaptop() && !!$('.riel-der') && document.documentElement.dataset.apilar === 'si';
+  const LOMO = 48;
+  let enfocada = null;
+  const tituloDe = (o) => {
+    const t = $('.ticket-name', o)?.textContent || $('.account-name', o)?.textContent || $('.sheet-title', o)?.textContent || 'Panel';
+    const g = $('.ticket-code', o)?.textContent;
+    return g ? `${t} · ${g}` : t;
+  };
+  function lomoDe(o) {
+    let l = $(':scope > .lomo', o);
+    if (!l) {
+      l = document.createElement('div');
+      l.className = 'lomo';
+      l.innerHTML = '<button type="button" class="lomo-abrir" data-action="enfocar-panel"><span class="lomo-txt"></span></button><button type="button" class="lomo-x" data-action="close-sheet" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>';
+      o.prepend(l);
+    }
+    const t = tituloDe(o);
+    $('.lomo-txt', l).textContent = t;
+    $('.lomo-abrir', l).setAttribute('aria-label', `Ver ${t}`);
+    return l;
+  }
   function marcarPanel() {
     let abiertas = $$('.sheet-overlay[data-state="open"]:not(.pantalla)').sort((a, b) => (a._abierta || 0) - (b._abierta || 0));
-    if (esLaptop() && abiertas.length > 3) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
-    abiertas.forEach((o, i) => o.style.setProperty('--col', String(abiertas.length - 1 - i)));
+    const pila = apilado();
+    if (esLaptop() && abiertas.length > (pila ? 8 : 3)) { closeSheet(abiertas[0]); return; }   // closeSheet vuelve a llamar aquí
     const raiz = document.documentElement.style;
-    // Ancho de cada panel según cuántos hay (1: amplio · 2: medio · 3: angosto, para que la lista no desaparezca)
-    if (abiertas.length > 2) raiz.setProperty('--panel-w', 'clamp(300px, 23vw, 400px)');
-    else if (abiertas.length > 1) raiz.setProperty('--panel-w', 'clamp(340px, 27vw, 440px)');
-    else raiz.removeProperty('--panel-w');
+    const rielDer = esLaptop() && $('.riel-der') ? 52 : 0;
+    raiz.setProperty('--riel-der', rielDer + 'px');
+    if (!abiertas.includes(enfocada)) enfocada = abiertas[abiertas.length - 1] || null;
+    if (pila && abiertas.length) {
+      // Lomos a la izquierda, el enfocado completo; cada uno tapa la parte derecha del anterior
+      const vw = document.documentElement.clientWidth, W = Math.round(Math.min(480, Math.max(380, vw * 0.3)));
+      raiz.setProperty('--panel-w', W + 'px');
+      const vis = abiertas.map((o) => (o === enfocada ? W : LOMO)), total = vis.reduce((x, y) => x + y, 0);
+      let x = vw - rielDer - total;
+      abiertas.forEach((o, i) => {
+        o.style.setProperty('--tx', `${x - (vw - rielDer - W)}px`);
+        o.style.zIndex = String(300 + i);
+        o.toggleAttribute('data-lomo', o !== enfocada);
+        lomoDe(o);
+        x += vis[i];
+      });
+      raiz.setProperty('--pila-w', `${total + rielDer}px`);
+    } else {
+      abiertas.forEach((o, i) => { o.style.setProperty('--col', String(abiertas.length - 1 - i)); o.style.removeProperty('--tx'); o.style.zIndex = ''; o.removeAttribute('data-lomo'); });
+      // Ancho de cada panel según cuántos hay (1: amplio · 2: medio · 3: angosto, para que la lista no desaparezca)
+      if (abiertas.length > 2) raiz.setProperty('--panel-w', 'clamp(300px, 23vw, 400px)');
+      else if (abiertas.length > 1) raiz.setProperty('--panel-w', 'clamp(340px, 27vw, 440px)');
+      else raiz.removeProperty('--panel-w');
+      raiz.setProperty('--pila-w', `calc(${abiertas.length} * var(--panel-w) + ${rielDer}px)`);
+    }
+    $$('.sheet-overlay[data-state="closed"][data-lomo]').forEach((o) => o.removeAttribute('data-lomo'));
     raiz.setProperty('--paneles', String(abiertas.length));
     $('.app')?.classList.toggle('panel-abierto', abiertas.length > 0);
     $('.app')?.classList.toggle('paneles-2', esLaptop() && abiertas.length > 1);
-    $('.app')?.classList.toggle('paneles-3', esLaptop() && abiertas.length > 2);   // con dos paneles, la columna izquierda se vuelve un riel
+    $('.app')?.classList.toggle('paneles-3', esLaptop() && (abiertas.length > 2 || (pila && abiertas.length > 1)));
+    $('.pila-btn')?.setAttribute('aria-pressed', String(document.documentElement.dataset.apilar === 'si'));
     if (!abiertas.length) $$('[data-activo]').forEach((el) => el.removeAttribute('data-activo'));
   }
+  function enfocarPanel(o) { enfocada = o; marcarPanel(); $('.sheet', o)?.focus({ preventScroll: true }); }
+  addEventListener('resize', () => { if (apilado()) marcarPanel(); });
+
   function openSheet(id) {
     const overlay = document.getElementById(id);
     if (!overlay) return;
     lastFocus = document.activeElement;
     if (overlay.dataset.state !== 'open') overlay._abierta = performance.now();
     overlay.dataset.state = 'open';
+    enfocada = overlay;
     $('.sheet', overlay)?.focus({ preventScroll: true });
     window.LoEntregoMotion?.sheetOpened(overlay);
     marcarPanel();
@@ -357,6 +409,14 @@
     // Lápiz de Mi cuenta: edita ahí mismo (el del detalle del pedido lo maneja cada página)
     'edit-field': (el) => editarCuenta(el),
     'edit-cancel': (el) => cerrarEdicion(el.closest('.detail-row')),
+    'enfocar-panel': (el) => enfocarPanel(el.closest('.sheet-overlay')),
+    apilar: () => {
+      const si = document.documentElement.dataset.apilar !== 'si';
+      if (si) document.documentElement.dataset.apilar = 'si'; else delete document.documentElement.dataset.apilar;
+      try { localStorage.setItem(K_PILA, si ? 'si' : 'no'); } catch { /* modo privado */ }
+      marcarPanel();
+      toast(si ? 'Ventanas apiladas: toca un lomo para verlo' : 'Ventanas lado a lado');
+    },
     'reset-demo': () => { store.reset(); toast('Datos de prueba restablecidos'); },
     logout: () => {
       localStorage.removeItem('auth_token');
@@ -450,6 +510,6 @@
   window.LE = {
     $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
     money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega, fechaTxt,
-    store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on, editarEnLinea, cerrarEdicion, esLaptop,
+    store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on, editarEnLinea, cerrarEdicion, esLaptop, enfocarPanel,
   };
 })();

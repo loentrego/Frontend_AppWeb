@@ -144,6 +144,7 @@
     const ov = panelPedido(id);
     ov.dataset.pedido = id;
     renderDetail(id, $('.order-detail', ov));
+    if (ov.dataset.state === 'open' && ov.hasAttribute('data-lomo')) { window.LE.enfocarPanel(ov); return; }   // apilado: se despliega su lomo
     if (ov.dataset.state === 'open') { $('.sheet', ov).animate([{ boxShadow: 'inset 0 0 0 3px var(--accent)' }, { boxShadow: 'inset 0 0 0 0 transparent' }], 600); return; }   // ya está abierto: se resalta
     openSheet(ov.id);
   }
