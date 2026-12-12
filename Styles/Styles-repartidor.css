@@ -454,3 +454,18 @@ details[open] > summary svg { transform: rotate(180deg); }
 .prep-kicker { font-size: var(--fs-2xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #4C6A0A; }
 :root[data-theme="dark"] .prep-kicker { color: var(--accent); }
 .grupo-btn, .parada-nav, .parada-mini, .grupo-acc a { text-decoration: none; }
+
+/* ============ MI CÓDIGO EN PANTALLA COMPLETA ============ */
+.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cuenta-codigo { gap: 10px; margin-bottom: var(--space-md); min-height: 54px; font-size: var(--fs-md); }
+.codigo-full { position: fixed; inset: 0; z-index: 320; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) var(--space-md) max(24px, env(safe-area-inset-bottom));
+  background: radial-gradient(120% 70% at 50% 0%, #4A36D6 0%, var(--brand-azul) 40%, var(--brand-azul-profundo) 100%); animation: codigo-entra .35s var(--ease); }
+.codigo-full[hidden] { display: none; }
+@keyframes codigo-entra { from { opacity: 0; } }
+.codigo-cerrar { position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; width: 44px; height: 44px; background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .24); color: #fff; }
+.codigo-cuerpo { width: 100%; max-width: 460px; display: grid; gap: var(--space-md); }
+.codigo-full .carnet { padding: var(--space-lg) var(--space-md); border-radius: 28px; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .6); animation: carnet-sube .45s cubic-bezier(.2, .9, .25, 1.15); }
+@keyframes carnet-sube { from { opacity: 0; transform: translateY(24px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .codigo-full, .codigo-full .carnet { animation: none; } }
+.codigo-full .carnet-num b { font-size: clamp(2.6rem, 2rem + 4vw, 3.4rem); letter-spacing: .14em; }
+.codigo-ayuda { margin: 0; text-align: center; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-on-brand-2); }

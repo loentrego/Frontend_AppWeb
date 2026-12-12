@@ -373,18 +373,33 @@
   }
 
   // ---------- Mi código (carnet): 6 dígitos que cambian cada 30 s (sin la cédula: es un dato privado) ----------
-  let carnet = null, carnetTimer = 0, ultimo = '';
+  let carnet = null, carnetTimer = 0, ultimo = '', despierta = null;
+  const codigoAbierto = () => !$('#codigo-full').hidden;
   async function verCarnet() {
-    closeSheet($('#sheet-job'));
-    openSheet('sheet-account');
+    closeSheet($('#sheet-job')); closeSheet($('#sheet-account'));
+    const capa = $('#codigo-full');
+    capa.hidden = false;
+    document.documentElement.classList.add('foco-abierto');
+    $('.codigo-cerrar', capa).focus({ preventScroll: true });
+    try { despierta = await navigator.wakeLock?.request('screen'); } catch { /* la pantalla puede apagarse sola */ }
     if (!carnet) {
       try { carnet = REAL ? await store.carnet() : { nombre: 'Repartidor de prueba', secreto: '3132333435363738393031323334353637383930' }; }
-      catch (e) { $('#carnet-cuerpo').innerHTML = `<p class="sheet-sub">${escapeHTML(e.message)}</p>`; return; }
+      catch (e) { $('#carnet-cuerpo').innerHTML = `<p class="codigo-ayuda">${escapeHTML(e.message)}</p>`; return; }
     }
+    ultimo = '';
     pintarCarnet();
     clearInterval(carnetTimer);
-    carnetTimer = setInterval(() => { if ($('#sheet-account').dataset.state !== 'open') { clearInterval(carnetTimer); return; } pintarCarnet(); }, 1000);
+    carnetTimer = setInterval(() => { if (!codigoAbierto()) { clearInterval(carnetTimer); return; } pintarCarnet(); }, 1000);
   }
+  function cerrarCodigo() {
+    if (!codigoAbierto()) return;
+    $('#codigo-full').hidden = true;
+    if ($('#foco').hidden) document.documentElement.classList.remove('foco-abierto');
+    clearInterval(carnetTimer);
+    despierta?.release?.(); despierta = null;
+  }
+  on('codigo-cerrar', cerrarCodigo);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && codigoAbierto()) { e.stopImmediatePropagation(); cerrarCodigo(); } }, true);
   async function pintarCarnet() {
     const { totp, barras, segundosRestantes, PASO } = window.LECarnet;
     const cod = await totp(carnet.secreto);
@@ -394,11 +409,11 @@
       $('#carnet-cuerpo').innerHTML = `
         <div class="carnet">
           <div class="carnet-cab"><span class="isotipo carnet-iso" aria-hidden="true"></span><div><b>${escapeHTML(carnet.nombre)}</b><small>Repartidor · LoEntrego</small></div></div>
-          <div class="carnet-barras">${barras(cod, { alto: 90, modulo: 4, margen: 40 })}</div>
+          <div class="carnet-barras">${barras(cod, { alto: 120, modulo: 4, margen: 40 })}</div>
           <p class="carnet-num"><b>${cod.slice(0, 3)} ${cod.slice(3)}</b></p>
           <div class="carnet-tiempo"><i style="--p:1"></i><span><b>${seg}</b> s</span></div>
         </div>
-        <p class="sheet-sub carnet-ayuda">Muéstralo en el comercio y en la bodega: lo escanean y confirman con un toque. Si no lo pueden escanear, que escriban los 6 números. Cambia cada ${PASO} segundos.</p>`;
+        <p class="codigo-ayuda">Muéstralo en el comercio y en la bodega: lo escanean y confirman con un toque. Si no lo pueden escanear, que escriban los 6 números. Cambia cada ${PASO} segundos.</p>`;
     }
     const t = $('.carnet-tiempo'); if (t) { t.querySelector('b').textContent = seg; t.querySelector('i').style.setProperty('--p', seg / PASO); }
   }

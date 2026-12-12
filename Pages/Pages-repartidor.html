@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261212a">
-<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261212a">
+<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261212b">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -36,7 +36,7 @@
             <h1 class="app-title" data-yo="nombre"></h1>
           </div>
         </div>
-        <button type="button" class="avatar-btn" data-action="ver-carnet" aria-label="Mi cuenta y mi código" aria-haspopup="dialog" data-yo="iniciales"></button>
+        <button type="button" class="avatar-btn" data-action="open-sheet" data-target="sheet-account" aria-label="Abrir mi cuenta" aria-haspopup="dialog" aria-haspopup="dialog" data-yo="iniciales"></button>
       </header>
 
       <div class="stats">
@@ -79,6 +79,13 @@
       <span class="done-bit"></span><span class="done-bit"></span><span class="done-bit"></span><span class="done-bit"></span>
     </div>
     <p class="done-msg" id="done-msg">¡Entregado!</p>
+  </div>
+
+  <!-- ============ MI CÓDIGO: pantalla completa, para que lo escaneen ============ -->
+  <div class="codigo-full" id="codigo-full" role="dialog" aria-modal="true" aria-labelledby="codigo-full-titulo" hidden>
+    <button type="button" class="icon-btn codigo-cerrar" data-action="codigo-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2 class="solo-lector" id="codigo-full-titulo">Mi código</h2>
+    <div class="codigo-cuerpo" id="carnet-cuerpo"><p class="codigo-ayuda">Cargando…</p></div>
   </div>
 
   <!-- ============ PANTALLA COMPLETA: un pedido a la vez ============ -->
@@ -158,8 +165,10 @@
           <p class="account-role" data-yo="usuario"></p>
         </div>
       </div>
-      <span class="sheet-section-label">Mi código</span>
-      <div id="carnet-cuerpo"><p class="sheet-sub">Cargando…</p></div>
+      <button type="button" class="btn btn-primary btn-block cuenta-codigo" data-action="ver-carnet">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>
+        Mostrar mi código
+      </button>
       <dl class="detail-list">
         <div class="detail-row"><div><dt>Celular</dt><dd data-yo="celular"></dd></div></div>
         <div class="detail-row"><div><dt>Correo</dt><dd data-yo="correo"></dd></div></div>
@@ -188,7 +197,7 @@
 <script src="../Scripts/carnet.js?v=20261201c"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-repartidor.js?v=20261212a"></script>
+<script src="../Scripts/Scripts-repartidor.js?v=20261212b"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>
