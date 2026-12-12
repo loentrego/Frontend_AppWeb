@@ -150,6 +150,12 @@
   }
   let revisando = '';
   const PASO_TXT = { recoger: 'Recoger', bodega: 'Bodega', entregar: 'Entregar' };
+  // Un dibujito para cada paso: la tienda donde recoge, la bodega y la casa del cliente
+  const PASO_ICONO = {
+    recoger: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5 5.6 4h12.8L20 9.5"/><path d="M4 9.5c0 1.4 1.1 2.5 2.7 2.5S9.3 10.9 9.3 9.5c0 1.4 1.2 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1.1 2.5 2.6 2.5S20 10.9 20 9.5"/><path d="M5.5 12v8h13v-8M10 20v-4.5h4V20"/></svg>',
+    bodega: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3Z"/><path d="M7 20v-7h10v7M7 16.5h10"/></svg>',
+    entregar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><path d="m9.5 9.8 2.5-1.4 2.5 1.4v2.8l-2.5 1.4-2.5-1.4Z"/></svg>',
+  };
   function pasosHTML(d, actual) {
     const orden = ['recoger', 'bodega', 'entregar'], k = orden.indexOf(actual);
     const sub = {
@@ -162,7 +168,7 @@
       const hizo = { recoger: d.recogidos.length, bodega: d.enBodega.length, entregar: d.entregas.length }[x];
       const estado = i < k ? (hizo ? 'hecho' : 'vacio') : i === k ? 'actual' : 'pendiente';
       return `<button type="button" class="paso-dia" data-action="ver-paso" data-paso="${x}" data-estado="${estado}" aria-pressed="${revisando === x}" ${estado === 'actual' ? 'aria-current="step"' : ''}>
-        <span class="paso-bola">${estado === 'hecho' ? icon.check : estado === 'vacio' ? '—' : i + 1}</span>
+        <span class="paso-bola">${PASO_ICONO[x]}${estado === 'hecho' ? `<i class="paso-ok">${icon.check}</i>` : ''}</span>
         <span class="paso-txt"><b>${PASO_TXT[x]}</b><small>${sub[x]}</small></span>
       </button>`;
     }).join('<i class="paso-linea" aria-hidden="true"></i>')}</nav>`;
@@ -306,6 +312,9 @@
     };
     $$('[data-stat]').forEach((el) => { el.textContent = v[el.dataset.stat] ?? 0; });
     $$('[data-money]').forEach((el) => { el.textContent = money(v[el.dataset.money]); });
+    // En el riel: $45 mil, $1,2 M
+    const corto = (n) => (n >= 1e6 ? `$${(n / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 })} M` : n >= 1e3 ? `$${Math.round(n / 1e3)} mil` : money(n));
+    $$('[data-money-corto]').forEach((el) => { el.textContent = corto(v[el.dataset.moneyCorto] || 0); });
   }
 
   // ---------- Lista de pedidos ----------

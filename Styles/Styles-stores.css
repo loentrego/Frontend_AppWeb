@@ -49,41 +49,6 @@
 /* Si el espacio es poco (panel angosto o celular pequeño), el selector queda solo con las muestras */
 @container (max-width: 400px) { .tinta-switch button span { display: none; } .tinta-switch button { padding: 0 10px; } }
 
-/* Laptop: el resumen de la izquierda es un riel delgado (logo, cuenta y los tres números).
-   Al pasar el mouse (o tocar la flecha) se abre encima de la lista con todo el detalle. */
-.rail-mini, .rail-abrir { display: none; }
-@media (min-width: 768px) {
-  [data-disp="escritorio"] [data-role="comercio"] .app-scroll { grid-template-columns: 84px minmax(0, 1fr); }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero { position: relative; z-index: 30; width: 84px; padding: 26px 0 22px; align-items: center; gap: var(--space-md); overflow: hidden;
-    transition: width .45s cubic-bezier(.22, .9, .25, 1), padding .45s cubic-bezier(.22, .9, .25, 1), box-shadow .35s; }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero > .stats { display: none; }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero .app-header { flex-direction: column; gap: var(--space-md); margin: 0; }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero .app-header-brand > :not(.isotipo) { display: none; }
-  [data-disp="escritorio"] [data-role="comercio"] .rail-mini { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: var(--space-xs); }
-  .rail-num { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; }
-  .rail-num b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-  .rail-num small { font-size: 10px; font-weight: 600; opacity: .7; white-space: nowrap; }
-  .rail-num .dot { margin-bottom: 1px; }
-  .rail-hoy { width: 56px; padding: 10px 0 8px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 20px -12px rgba(181, 219, 46, .8); }
-  .rail-hoy b { font-size: 1.5rem; }
-  .rail-hoy small { opacity: .75; }
-  [data-disp="escritorio"] [data-role="comercio"] .rail-abrir { display: grid; place-items: center; margin-top: 10px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff;
-    transition: background var(--dur-fast) var(--ease); }
-  [data-role="comercio"] .rail-abrir:hover { background: rgba(255, 255, 255, .22); }
-  .rail-abrir svg { width: 18px; height: 18px; transition: transform .45s cubic-bezier(.22, .9, .25, 1); }
-  /* Abierto: el riel se ensancha encima de la lista */
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta { width: 360px; padding: 32px 28px 22px; align-items: stretch; overflow-y: auto; box-shadow: 34px 0 70px -30px rgba(16, 8, 70, .6); }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .app-header { flex-direction: row; gap: var(--space-sm); }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .app-header-brand > * { display: revert; animation: entra .3s .12s var(--ease) both; }
-  /* !important: la entrada de GSAP deja estilos en línea en lo que estaba oculto; aquí manda la animación de CSS */
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta > .stats { display: grid; opacity: 1 !important; visibility: visible !important; transform: none !important; animation: entra .35s .1s var(--ease) both; }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .rail-mini { display: none; }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .rail-abrir, [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .pila-btn { align-self: flex-end; }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero.abierta .rail-abrir svg { transform: rotate(180deg); }
-  [data-disp="escritorio"] [data-role="comercio"] .app-hero:not(.abierta) .rail-mini { animation: entra .3s var(--ease) both; }
-}
-@keyframes entra { from { opacity: 0; transform: translateY(10px); } }
-
 /* Historial */
 .sheet-historial { min-height: 70%; }
 /* Fecha del historial: una sola pieza; el calendario se abre dentro de ella */

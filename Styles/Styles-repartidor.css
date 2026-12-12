@@ -615,21 +615,25 @@ details[open] > summary svg { transform: rotate(180deg); }
 .paso-dia:hover { background: var(--bg-subtle); }
 .paso-dia[aria-pressed="true"] { background: var(--bg-subtle); box-shadow: inset 0 0 0 1.5px var(--brand-azul); }
 :root[data-theme="dark"] .paso-dia[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
-.paso-bola { position: relative; display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-sm);
-  border: 2px solid var(--border-strong); color: var(--text-secondary); transition: background var(--dur-med) var(--ease), border-color var(--dur-med) var(--ease); }
-.paso-bola svg { width: 16px; height: 16px; }
-.paso-dia[data-estado="hecho"] .paso-bola { background: var(--brand-lima); border-color: var(--brand-lima); color: var(--brand-lima-ink); }
-.paso-dia[data-estado="actual"] .paso-bola { background: var(--brand-azul); border-color: var(--brand-azul); color: #fff; }
-:root[data-theme="dark"] .paso-dia[data-estado="actual"] .paso-bola { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-.paso-dia[data-estado="actual"] .paso-bola::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid currentColor; opacity: 0; animation: pulso-paso 2.2s var(--ease) infinite; }
-:root:not([data-theme="dark"]) .paso-dia[data-estado="actual"] .paso-bola::after { border-color: var(--brand-azul); }
-@keyframes pulso-paso { 0% { transform: scale(.85); opacity: .55; } 100% { transform: scale(1.35); opacity: 0; } }
+/* Cada paso con su dibujito (tienda, bodega, casa) dentro de la burbuja; el ✓ va en una medallita */
+.paso-bola { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 14px; border: 2px solid var(--border-strong); color: var(--text-secondary);
+  background: var(--bg-surface); transition: background var(--dur-med) var(--ease), border-color var(--dur-med) var(--ease), transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.paso-bola > svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.paso-dia:hover .paso-bola { transform: translateY(-2px); }
+.paso-ok { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--brand-lima); color: var(--brand-lima-ink); box-shadow: 0 0 0 2px var(--bg-surface); }
+.paso-ok svg { width: 11px; height: 11px; }
+.paso-dia[data-estado="hecho"] .paso-bola { background: color-mix(in srgb, var(--brand-lima) 22%, var(--bg-surface)); border-color: var(--brand-lima); color: var(--text-primary); }
+.paso-dia[data-estado="actual"] .paso-bola { background: var(--brand-azul); border-color: var(--brand-azul); color: #fff; box-shadow: 0 10px 20px -12px rgba(52, 34, 168, .9); }
+:root[data-theme="dark"] .paso-dia[data-estado="actual"] .paso-bola { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
+.paso-dia[data-estado="actual"] .paso-bola::after { content: ''; position: absolute; inset: -6px; border-radius: 18px; border: 2px solid var(--brand-azul); opacity: 0; animation: pulso-paso 2.2s var(--ease) infinite; }
+:root[data-theme="dark"] .paso-dia[data-estado="actual"] .paso-bola::after { border-color: var(--accent); }
+@keyframes pulso-paso { 0% { transform: scale(.9); opacity: .55; } 100% { transform: scale(1.25); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .paso-dia[data-estado="actual"] .paso-bola::after { animation: none; } }
+.paso-dia[data-estado="vacio"] .paso-bola { border-style: dashed; opacity: .6; }
 .paso-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .paso-txt b { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; color: var(--text-primary); }
 .paso-txt small { font-size: var(--fs-2xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .paso-dia[data-estado="pendiente"] .paso-txt b, .paso-dia[data-estado="vacio"] .paso-txt b { color: var(--text-secondary); }
-.paso-dia[data-estado="vacio"] .paso-bola { border-style: dashed; font-weight: 600; }
 .paso-linea { flex: 0 0 14px; height: 2px; border-radius: 2px; background: var(--border-strong); }
 @media (max-width: 480px) {
   .pasos-dia { gap: 2px; padding: 4px; }

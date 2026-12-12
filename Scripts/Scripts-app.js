@@ -530,6 +530,11 @@
     } });
   }
 
+  // Riel izquierdo en laptop y tablet (comercio y repartidor): se abre encima de la lista solo con la flecha de abajo
+  const abrirHero = (si) => { $('.app-hero')?.classList.toggle('abierta', si); $('.rail-abrir')?.setAttribute('aria-expanded', String(si)); };
+  actions['hero-toggle'] = () => abrirHero(!$('.app-hero')?.classList.contains('abierta'));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.app-hero.abierta')) abrirHero(false); });
+
   window.LE = {
     $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
     money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega, fechaTxt,

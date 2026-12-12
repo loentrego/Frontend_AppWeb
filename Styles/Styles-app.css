@@ -629,12 +629,6 @@
   [data-disp="escritorio"] .sheet-close { top: 22px; right: var(--space-xl); }
   [data-disp="escritorio"] .sheet-overlay .ticket ~ .sheet-close, [data-disp="escritorio"] .has-ticket .sheet-close { top: 22px; right: var(--space-xl); background: var(--bg-surface); border-color: var(--border-subtle); color: var(--text-primary); }
   /* Dos paneles abiertos: la columna izquierda se encoge a un riel (logo y cuenta) para que la lista siga cómoda */
-  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-scroll { grid-template-columns: 92px minmax(0, 1fr); }
-  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero { padding: 28px 0; align-items: center; overflow: hidden; }
-  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero > :not(.app-header) { display: none; }
-  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-header { flex-direction: column; gap: var(--space-md); margin: 0; }
-  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-header-brand > :not(.isotipo) { display: none; }
-  [data-disp="escritorio"] .app.paneles-2:not([data-role="comercio"]) .app-hero > .app-header { animation: entra .3s var(--ease);}
   [data-disp="escritorio"] .app.panel-abierto .app-panel { padding-right: calc(var(--pila-w, var(--panel-w)) + clamp(24px, 2.5vw, 40px)); }
   /* Mosaico: cada panel en su columna (--col 0 = pegado al borde). Al abrir o cerrar otro, se corre deslizándose.
      El fondo no se desvanece al cerrar: el panel sale deslizándose completo y después se oculta. */
@@ -694,9 +688,9 @@
 /* ============ Laptop: riel derecho y ventanas apiladas (lomos al estilo de Obsidian) ============ */
 .pila-btn, .lomo, .panel-apilar { display: none; }
 @media (min-width: 768px) {
-  [data-disp="escritorio"] [data-role="comercio"] .pila-btn { display: grid; place-items: center; margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
-  [data-disp="escritorio"] [data-role="comercio"] .pila-btn:hover { background: rgba(255, 255, 255, .22); }
-  [data-disp="escritorio"] [data-role="comercio"] .pila-btn[aria-pressed="true"] { background: var(--brand-lima); color: var(--brand-lima-ink); }
+  [data-disp="escritorio"] [data-role] .pila-btn { display: grid; place-items: center; margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+  [data-disp="escritorio"] [data-role] .pila-btn:hover { background: rgba(255, 255, 255, .22); }
+  [data-disp="escritorio"] [data-role] .pila-btn[aria-pressed="true"] { background: var(--brand-lima); color: var(--brand-lima-ink); }
   .pila-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   /* Lomo: franja azul oscuro con el número arriba, el nombre, una línea fina y la guía en lima; la × abajo */
   [data-disp="escritorio"] .sheet-overlay[data-lomo] > .lomo { position: absolute; z-index: 5; top: 0; bottom: 0; left: 0; width: 48px; display: flex; flex-direction: column; align-items: center;
@@ -731,3 +725,41 @@
   .ticket-name { font-size: 1.5rem; }
   .ticket-amount strong { font-size: 1.25rem; }
 }
+
+/* Laptop: el resumen de la izquierda es un riel delgado (logo, cuenta y los números del día); en comercio y repartidor.
+   Al pasar el mouse (o tocar la flecha) se abre encima de la lista con todo el detalle. */
+.rail-mini, .rail-abrir { display: none; }
+@media (min-width: 768px) {
+  [data-disp="escritorio"] [data-role] .app-scroll { grid-template-columns: 84px minmax(0, 1fr); }
+  [data-disp="escritorio"] [data-role] .app-hero { position: relative; z-index: 30; width: 84px; padding: 26px 0 22px; align-items: center; gap: var(--space-md); overflow: hidden;
+    transition: width .45s cubic-bezier(.22, .9, .25, 1), padding .45s cubic-bezier(.22, .9, .25, 1), box-shadow .35s; }
+  [data-disp="escritorio"] [data-role] .app-hero > .stats { display: none; }
+  [data-disp="escritorio"] [data-role] .app-hero .app-header { flex-direction: column; gap: var(--space-md); margin: 0; }
+  [data-disp="escritorio"] [data-role] .app-hero .app-header-brand > :not(.isotipo) { display: none; }
+  [data-disp="escritorio"] [data-role] .rail-mini { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: var(--space-xs); }
+  .rail-num { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; }
+  .rail-num b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .rail-num small { font-size: 10px; font-weight: 600; opacity: .7; white-space: nowrap; }
+  .rail-num .dot { margin-bottom: 1px; }
+  .rail-hoy { width: 56px; padding: 10px 0 8px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 20px -12px rgba(181, 219, 46, .8); }
+  .rail-hoy b { font-size: 1.5rem; }
+  .rail-hoy small { opacity: .75; }
+  [data-disp="escritorio"] [data-role] .rail-abrir { display: grid; place-items: center; margin-top: 10px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff;
+    transition: background var(--dur-fast) var(--ease); }
+  [data-role] .rail-abrir:hover { background: rgba(255, 255, 255, .22); }
+  .rail-abrir svg { width: 18px; height: 18px; transition: transform .45s cubic-bezier(.22, .9, .25, 1); }
+  /* Abierto: el riel se ensancha encima de la lista */
+  [data-disp="escritorio"] [data-role] .app-hero.abierta { width: 360px; padding: 32px 28px 22px; align-items: stretch; overflow-y: auto; box-shadow: 34px 0 70px -30px rgba(16, 8, 70, .6); }
+  [data-disp="escritorio"] [data-role] .app-hero.abierta .app-header { flex-direction: row; gap: var(--space-sm); }
+  [data-disp="escritorio"] [data-role] .app-hero.abierta .app-header-brand > * { display: revert; animation: entra .3s .12s var(--ease) both; }
+  /* !important: la entrada de GSAP deja estilos en línea en lo que estaba oculto; aquí manda la animación de CSS */
+  [data-disp="escritorio"] [data-role] .app-hero.abierta > .stats { display: grid; opacity: 1 !important; visibility: visible !important; transform: none !important; animation: entra .35s .1s var(--ease) both; }
+  [data-disp="escritorio"] [data-role] .app-hero.abierta .rail-mini { display: none; }
+  [data-disp="escritorio"] [data-role] .app-hero.abierta .rail-abrir, [data-disp="escritorio"] [data-role] .app-hero.abierta .pila-btn { align-self: flex-end; }
+  [data-disp="escritorio"] [data-role] .app-hero.abierta .rail-abrir svg { transform: rotate(180deg); }
+  [data-disp="escritorio"] [data-role] .app-hero:not(.abierta) .rail-mini { animation: entra .3s var(--ease) both; }
+}
+@keyframes entra { from { opacity: 0; transform: translateY(10px); } }
+
+.rail-num .rail-de { font-size: 12px; opacity: .65; }
+.rail-num b[data-money-corto] { font-size: .95rem; white-space: nowrap; }

@@ -478,13 +478,6 @@
     } });
   });
 
-  // Resumen de la izquierda en laptop: un riel delgado; se abre (encima de la lista) solo con la flecha de abajo
-  const hero = () => $('.app-hero');
-  const abrirHero = (si) => { hero()?.classList.toggle('abierta', si); $('.rail-abrir')?.setAttribute('aria-expanded', String(si)); };
-  on('hero-toggle', () => abrirHero(!hero().classList.contains('abierta')));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && hero()?.classList.contains('abierta')) abrirHero(false); });
-
-
   // ---------- Acciones ----------
   // ---------- Entregar al repartidor: escanear → revisar (recibo) → listo ----------
   //  El código del repartidor son 6 números que cambian cada 30 s. Al leerlo, el servidor da un pase de 20 minutos:
