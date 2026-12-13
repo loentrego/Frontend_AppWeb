@@ -325,3 +325,32 @@
 .fecha-btn[aria-expanded="true"] .fecha-chev { transform: rotate(180deg); }
 .np-cal { margin-top: 8px; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--bg-surface); box-shadow: var(--shadow-card); }
 .field[data-state="error"] .fecha-btn { border-color: var(--danger); }
+
+/* Número de solicitud: chip junto a "Pedidos de hoy" y renglón en el detalle */
+.sol-chip { display: inline-flex; align-items: baseline; gap: 6px; margin-left: auto; padding: 4px 10px; border-radius: 999px; background: var(--bg-surface); border: 1px dashed var(--border-strong); font-size: var(--fs-2xs); color: var(--text-secondary); }
+.sol-chip[hidden] { display: none; }
+.sol-chip b, .sol-dd, .recibo-sol b { font-family: var(--font-display); font-weight: 800; letter-spacing: .06em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.sol-chip b { font-size: var(--fs-sm); }
+.recibo-sol { margin: 0 0 6px; font-size: var(--fs-xs); color: var(--text-secondary); }
+.recibo-sol b { margin-left: 4px; font-size: var(--fs-sm); }
+.recibo-ayuda { margin: 0 0 8px; font-size: var(--fs-xs); color: var(--text-secondary); }
+
+/* Tachar cada pedido al pasar el paquete */
+.recibo-lista li { display: block; padding: 0; }
+.recibo-item { position: relative; width: 100%; display: grid; grid-template-columns: auto 1fr auto 26px; align-items: center; gap: 10px; padding: 10px 6px; border-radius: 12px; text-align: left; color: inherit;
+  transition: background var(--dur-fast) var(--ease); }
+.recibo-item:hover { background: var(--bg-subtle); }
+.recibo-item::after { content: ''; position: absolute; left: 44px; right: 40px; top: 50%; height: 2px; border-radius: 2px; background: currentColor; opacity: .55;
+  transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.65, 0, .35, 1); }
+.recibo-item[aria-pressed="true"]::after { transform: scaleX(1); }
+.recibo-item[aria-pressed="true"] .recibo-dato, .recibo-item[aria-pressed="true"] .recibo-cobro, .recibo-item[aria-pressed="true"] .recibo-i { opacity: .45; transition: opacity .3s .15s; }
+.recibo-marca { width: 24px; height: 24px; border-radius: 8px; border: 2px solid var(--border-strong); display: grid; place-items: center; transition: background .2s, border-color .2s, transform .35s cubic-bezier(.34, 1.8, .5, 1); }
+.recibo-item[aria-pressed="true"] .recibo-marca { background: var(--brand-lima); border-color: var(--brand-lima); transform: scale(1.08); }
+.recibo-item[aria-pressed="true"] .recibo-marca::before { content: ''; width: 10px; height: 5px; border: 2.5px solid var(--brand-lima-ink); border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+
+/* El botón de entregar se va llenando a medida que se tachan */
+#ent-confirmar { position: relative; overflow: hidden; isolation: isolate; }
+#ent-confirmar:disabled { opacity: 1; background: var(--bg-subtle); color: var(--text-secondary); box-shadow: none; cursor: not-allowed; }
+#ent-confirmar:disabled::before { content: ''; position: absolute; inset: 0; z-index: -1; width: var(--avance, 0%); background: color-mix(in srgb, var(--brand-lima) 35%, transparent); transition: width .4s cubic-bezier(.65, 0, .35, 1); }
+#ent-confirmar.listo { animation: listo-pop .5s cubic-bezier(.34, 1.8, .5, 1); }
+@keyframes listo-pop { 40% { transform: scale(1.03); } }

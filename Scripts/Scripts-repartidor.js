@@ -66,6 +66,7 @@
           <span class="grupo-n"><b>${pedidos.length}</b><small>${pedidos.length === 1 ? 'pedido' : 'pedidos'}</small></span>
         </div>
         <p class="grupo-cobro">${total ? `<b>${money(total)}</b> por cobrar al entregar` : 'Todos ya pagados'}</p>
+        ${solicitudesDe(pedidos)}
         <div class="grupo-acc">
           ${codigo ? `<button type="button" class="btn btn-primary grupo-codigo" data-action="ver-carnet">${icon.barras}<span>Mostrar mi código</span></button>` : ''}
           ${mapa ? `<a class="grupo-btn" href="${mapsUrl(mapa)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>` : ''}
@@ -81,6 +82,32 @@
               <span class="grupo-para">${escapeHTML(o.nombre)}</span>
               <span class="grupo-valor">${o.cobro > 0 ? money(o.cobro) : 'Pagado'}</span>
             </button></li>`).join('')}</ul>
+        </details>
+      </article>`;
+  }
+  // Número de solicitud del comercio: el repartidor lo compara con el que ve el comercio en su pantalla
+  function solicitudesDe(pedidos) {
+    const cs = [...new Set(pedidos.map((o) => o.solicitud).filter(Boolean))];
+    return cs.length ? `<p class="grupo-sol"><span>Solicitud${cs.length > 1 ? 'es' : ''} ${cs.map((c) => `<b>${c.slice(0, 3)}·${c.slice(3)}</b>`).join(' ')}</span><small>Debe coincidir con la del comercio</small></p>` : '';
+  }
+  // Bodega: una tarjeta propia (oscura), con cuántos paquetes lleva y de qué comercios, y su código para que se los reciban
+  function bodegaHTML(pedidos) {
+    const por = new Map();
+    pedidos.forEach((o) => { const c = comercioDe(o).nombre; por.set(c, (por.get(c) || 0) + 1); });
+    return `
+      <article class="bodega-card">
+        <div class="bodega-top">
+          <span class="bodega-ico" aria-hidden="true">${PASO_ICONO.bodega}</span>
+          <div><span class="prep-kicker">Entrega en</span><b>Bodega LoEntrego</b></div>
+        </div>
+        <div class="bodega-cifra"><b>${pedidos.length}</b><span>${pedidos.length === 1 ? 'paquete contigo' : 'paquetes contigo'}</span></div>
+        <ul class="bodega-de" role="list">${[...por].map(([c, k]) => `<li><span class="prep-avatar" aria-hidden="true">${initials(c)}</span><span>${escapeHTML(c)}</span><b>${k}</b></li>`).join('')}</ul>
+        <button type="button" class="btn btn-primary bodega-codigo" data-action="ver-carnet">${icon.barras}<span>Mostrar mi código en bodega</span></button>
+        <p class="bodega-ayuda">En la bodega escanean tu código y te reciben todos los paquetes con un toque.</p>
+        <details class="grupo-lista bodega-lista">
+          <summary>Ver ${pedidos.length === 1 ? 'la guía' : `las ${pedidos.length} guías`}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <ul role="list">${[...pedidos].sort((a, b) => a.codigo.localeCompare(b.codigo)).map((o) => `
+            <li><button type="button" data-action="open-job" data-id="${o.id}"><span class="grupo-guia">${formatGuia(o.codigo)}</span><span class="grupo-para">${escapeHTML(comercioDe(o).nombre)}</span></button></li>`).join('')}</ul>
         </details>
       </article>`;
   }
@@ -247,9 +274,8 @@
       }
       partes.push(`<p class="acomp-sigue">${icon.flecha}Cuando recojas todo, te digo cómo seguir: llevarlos a la bodega.</p>`);
     } else if (paso === 'bodega') {
-      partes.push(guia('Lleva todo a la bodega', `Tienes ${pl(n.llevar.length, 'paquete', 'paquetes')} contigo. Al llegar, muestra tu código y te los reciben todos con un toque.`));
-      partes.push(`<section class="momento">${grupoHTML({ kicker: 'Entrega en', nombre: 'Bodega LoEntrego', pedidos: n.llevar, codigo: ' ' })}</section>`);
-      partes.push(`<p class="acomp-sigue">${icon.flecha}Después: cargas los pedidos para entregar y te llevo parada por parada.</p>`);
+      partes.push(guia('Lleva todo a la bodega', 'Ve directo a la bodega con los paquetes que recogiste.'));
+      partes.push(`<section class="momento">${bodegaHTML(n.llevar)}</section>`);
     } else if (n.repartir.length) {
       const lista = ruta(all), hechos = entregasHechas(all), o = lista[0];
       partes.push(guia(`Parada ${hechos + 1} <span>de ${hechos + lista.length}</span>`,
@@ -497,10 +523,12 @@
     try { r = REAL ? await store.cambiarEstado(o.id, 'entregado', { metodo_pago: o.cobro > 0 ? prueba.metodo : 'ya_pagado' }) : store.setEstado(o.id, 'entregado'); }
     catch (e) { toast(e.message, 'error'); btn.disabled = false; return; }
     prueba = null;
+    const origen = btn.getBoundingClientRect();
     closeSheet($('#sheet-prueba'));
-    $('#done-msg').textContent = r.cobro > 0 ? `¡Entregado! +${money(r.cobro)}` : '¡Entregado!';
-    await window.LoEntregoMotion?.celebrate($('#done-layer'));
-    toast(`Entregado · ${formatGuia(r.codigo)}`);
+    const hechas = entregasHechas(store.all()), quedan = ruta(store.all()).length;
+    await window.LE.celebrar({ desde: { getBoundingClientRect: () => origen }, numero: hechas, unidad: hechas === 1 ? 'entrega hoy' : 'entregas hoy',
+      kicker: r.cobro > 0 ? `Cobraste ${money(r.cobro)}` : 'Pedido entregado', titulo: quedan ? '¡Entregado!' : '¡Ruta completa!',
+      sub: quedan ? `Vas muy bien. Te quedan ${pl(quedan, 'parada', 'paradas')}.` : 'Entregaste todo lo de hoy. Gracias por tu trabajo.', boton: quedan ? 'Siguiente parada' : 'Listo', duracion: quedan ? 3000 : 4200 });
     if (!$('#foco').hidden) siguientePendiente();
   }
   on('entregar', (el) => { const o = store.get(el.dataset.id); if (o) abrirPrueba(o); });

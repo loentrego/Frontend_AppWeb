@@ -686,3 +686,30 @@ details[open] > summary svg { transform: rotate(180deg); }
 .espera-alt { margin-top: var(--space-md); font-size: var(--fs-sm); color: var(--text-secondary); }
 .espera-alt .link-btn { display: inline; margin: 0; font-size: inherit; font-weight: 700; color: var(--brand-azul); text-decoration: underline; text-underline-offset: 3px; }
 :root[data-theme="dark"] .espera-alt .link-btn { color: var(--accent); }
+
+/* Número de solicitud en la tarjeta del comercio */
+.grupo-sol { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 2px 0 var(--space-sm); padding: 8px 12px; border-radius: 12px; border: 1px dashed var(--border-strong); font-size: var(--fs-xs); color: var(--text-secondary); }
+.grupo-sol b { margin-left: 4px; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 800; letter-spacing: .06em; color: var(--text-primary); }
+.grupo-sol small { font-size: var(--fs-2xs); }
+
+/* Bodega: su propia tarjeta, oscura, distinta a la de recoger */
+.bodega-card { position: relative; overflow: hidden; display: grid; gap: var(--space-md); padding: var(--space-lg); border-radius: 26px; color: #fff;
+  background: radial-gradient(140% 90% at 100% 0%, #4A36D6 0%, #2A1D9A 45%, #1E1670 100%); box-shadow: 0 24px 50px -28px rgba(30, 22, 112, .9); }
+.bodega-card::after { content: ''; position: absolute; right: -40px; bottom: -60px; width: 220px; height: 220px; border-radius: 50%; border: 28px solid rgba(181, 219, 46, .08); pointer-events: none; }
+.bodega-top { display: flex; align-items: center; gap: 12px; }
+.bodega-top .prep-kicker { color: var(--brand-lima); }
+.bodega-top b { display: block; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 800; }
+.bodega-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: rgba(255, 255, 255, .1); color: var(--brand-lima); }
+.bodega-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bodega-cifra { display: flex; align-items: baseline; gap: 10px; }
+.bodega-cifra b { font-family: var(--font-display); font-size: 4rem; line-height: .9; font-weight: 800; color: var(--brand-lima); font-variant-numeric: tabular-nums; }
+.bodega-cifra span { font-size: var(--fs-md); font-weight: 600; color: rgba(255, 255, 255, .8); }
+.bodega-de { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.bodega-de li { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 5px; border-radius: 999px; background: rgba(255, 255, 255, .08); font-size: var(--fs-sm); }
+.bodega-de .prep-avatar { width: 26px; height: 26px; font-size: 10px; }
+.bodega-de b { color: var(--brand-lima); }
+.bodega-codigo { min-height: 54px; }
+.bodega-ayuda { font-size: var(--fs-xs); color: rgba(255, 255, 255, .7); }
+.bodega-lista { border-top: 1px solid rgba(255, 255, 255, .14); }
+.bodega-lista summary, .bodega-lista .grupo-guia, .bodega-lista .grupo-para { color: rgba(255, 255, 255, .85); }
+.bodega-lista li button:hover { background: rgba(255, 255, 255, .06); }

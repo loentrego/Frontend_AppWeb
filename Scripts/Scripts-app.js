@@ -535,9 +535,101 @@
   actions['hero-toggle'] = () => abrirHero(!$('.app-hero')?.classList.contains('abierta'));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.app-hero.abierta')) abrirHero(false); });
 
+  // ---------- Celebración (al estilo Robinhood): la pantalla se inunda de color desde el botón, llueve confeti
+  //  con los colores de la marca, el número sube contando y el titular entra con rebote. Se cierra sola o al tocar.
+  //  op: { desde (elemento), numero, unidad, titulo, sub, kicker, boton, duracion }
+  function celebrar(op = {}) {
+    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $('.celebra')?.remove();
+    const el = document.createElement('div');
+    el.className = 'celebra';
+    el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'assertive');
+    const r = op.desde?.getBoundingClientRect?.();
+    el.style.setProperty('--cx', `${r ? r.left + r.width / 2 : innerWidth / 2}px`);
+    el.style.setProperty('--cy', `${r ? r.top + r.height / 2 : innerHeight * 0.7}px`);
+    el.innerHTML = `<canvas class="celebra-confeti" aria-hidden="true"></canvas>
+      <div class="celebra-cont">
+        ${op.kicker ? `<span class="celebra-kicker">${escapeHTML(op.kicker)}</span>` : ''}
+        ${op.numero != null ? `<div class="celebra-cifra"><b class="celebra-num">0</b><span class="celebra-unidad">${escapeHTML(op.unidad || '')}</span></div>` : ''}
+        <h2 class="celebra-titulo">${String(op.titulo || '¡Listo!').split(' ').map((w, i) => `<span style="--i:${i}">${escapeHTML(w)}</span>`).join(' ')}</h2>
+        ${op.sub ? `<p class="celebra-sub">${escapeHTML(op.sub)}</p>` : ''}
+        <button type="button" class="celebra-btn">${escapeHTML(op.boton || 'Seguir')}</button>
+      </div>`;
+    document.body.append(el);
+    requestAnimationFrame(() => el.classList.add('activa'));
+    navigator.vibrate?.([18, 60, 18, 60, 40]);
+
+    // El número sube contando, con un toquecito de vibración por paso (si son pocos)
+    const num = $('.celebra-num', el), meta = Number(op.numero) || 0;
+    if (num) {
+      if (quieto || meta <= 0) num.textContent = String(meta);
+      else {
+        const t0 = performance.now() + 350, dur = Math.min(1100, 300 + meta * 120);
+        let ultimo = 0;
+        const paso = (t) => {
+          const k = Math.max(0, Math.min(1, (t - t0) / dur)), v = Math.round(meta * (1 - Math.pow(1 - k, 3)));
+          num.textContent = String(v);
+          if (v !== ultimo && meta <= 20) { navigator.vibrate?.(8); ultimo = v; }
+          if (k < 1) requestAnimationFrame(paso); else num.classList.add('llego');
+        };
+        requestAnimationFrame(paso);
+      }
+    }
+
+    // Confeti en un canvas: cintas y puntos con física sencilla (gravedad, giro, aire)
+    const cv = $('.celebra-confeti', el), ctx = cv.getContext('2d');
+    let vivo = !quieto, raf = 0;
+    if (vivo) {
+      const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+      const COLORES = ['#B5DB2E', '#FFFFFF', '#8FD3FF', '#C3B9FF', '#7EE0C3', '#FFB547', '#FF6B83'];
+      const ox = r ? r.left + r.width / 2 : W / 2, oy = r ? r.top + r.height / 2 : H * 0.7;
+      const pieza = (i, x, y, vx, vy, demora) => ({ x, y, vx, vy, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35,
+        w: 6 + Math.random() * 7, h: 3 + Math.random() * 4, c: COLORES[i % COLORES.length], punto: Math.random() < 0.25, osc: Math.random() * 6.3, demora });
+      const n = Math.min(160, Math.round(W / 6));
+      // 1) el estallido desde el botón · 2) una lluvia suave desde arriba que lo hace durar
+      const piezas = [
+        ...Array.from({ length: n }, (_, i) => { const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.9, vel = 9 + Math.random() * 13;
+          return pieza(i, ox, oy, Math.cos(ang) * vel, Math.sin(ang) * vel, Math.random() * 90); }),
+        ...Array.from({ length: Math.round(n * 0.7) }, (_, i) => pieza(i + 3, Math.random() * W, -20 - Math.random() * 120, (Math.random() - 0.5) * 2, 1 + Math.random() * 2, 500 + Math.random() * 900)),
+      ];
+      const t0 = performance.now();
+      const dibujar = (t) => {
+        const dt = t - t0;
+        ctx.clearRect(0, 0, W, H);
+        let quedan = 0;
+        for (const p of piezas) {
+          if (dt < p.demora) { quedan++; continue; }
+          p.vy += p.vy > 3.2 ? 0.04 : 0.32; p.vx *= 0.985; p.vy *= 0.985; p.osc += 0.12;
+          p.x += p.vx + Math.sin(p.osc) * 0.6; p.y += p.vy; p.rot += p.vr;
+          if (p.y < H + 30) quedan++;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
+          if (p.punto) { ctx.beginPath(); ctx.arc(0, 0, p.h, 0, 6.3); ctx.fill(); }
+          else { const k = Math.abs(Math.cos(p.osc)); ctx.fillRect(-p.w / 2, -p.h / 2 * k, p.w, p.h * k + 0.5); }
+          ctx.restore();
+        }
+        if (vivo && quedan && dt < 5200) raf = requestAnimationFrame(dibujar);
+      };
+      raf = requestAnimationFrame(dibujar);
+    }
+
+    return new Promise((resolve) => {
+      let hecho = false;
+      const cerrar = () => {
+        if (hecho) return; hecho = true; vivo = false; cancelAnimationFrame(raf);
+        el.classList.remove('activa'); el.classList.add('saliendo');
+        setTimeout(() => { el.remove(); resolve(); }, 420);
+      };
+      el.addEventListener('click', cerrar);
+      addEventListener('keydown', function esc(e) { if (e.key === 'Escape' || e.key === 'Enter') { removeEventListener('keydown', esc); cerrar(); } });
+      setTimeout(cerrar, op.duracion || 3600);
+      setTimeout(() => $('.celebra-btn', el)?.focus({ preventScroll: true }), 500);
+    });
+  }
+
   window.LE = {
     $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
     money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega, fechaTxt,
-    store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on, editarEnLinea, cerrarEdicion, esLaptop, enfocarPanel,
+    store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on, editarEnLinea, cerrarEdicion, esLaptop, enfocarPanel, celebrar,
   };
 })();

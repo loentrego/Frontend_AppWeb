@@ -59,6 +59,10 @@
     const visibles = all.filter(esDeHoy);
     list.innerHTML = visibles.map((o) => orderItemHTML(o)).join('');
     $('#n-hoy').textContent = visibles.length;
+    // Número de solicitud de hoy (todos los pedidos que el comercio crea en la jornada)
+    const solHoy = visibles.find((o) => o.solicitud)?.solicitud;
+    $('#sol-hoy').hidden = !solHoy;
+    if (solHoy) $('#sol-hoy').innerHTML = `<small>Solicitud</small><b>${solHoy.slice(0, 3)}·${solHoy.slice(3)}</b>`;
     $('#orders-empty').hidden = visibles.length > 0;
 
     // Sin entregar de días anteriores: plegado; si no hay, no aparece
@@ -94,6 +98,7 @@
       <span class="sheet-section-label">Entrega</span>
       <dl class="detail-list">
         <div class="detail-row"><div><dt>Quién recibe</dt><dd>${escapeHTML(o.nombre)}</dd></div>${editBtn('nombre', 'nombre')}</div>
+        ${o.solicitud ? `<div class="detail-row"><div><dt>Número de solicitud</dt><dd class="sol-dd">${o.solicitud.slice(0, 3)}·${o.solicitud.slice(3)}</dd></div></div>` : ''}
         <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${fechaEntrega(o)}</dd></div></div>
         <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección', 'direccion')}</div>
         <div class="detail-row"><div><dt>Envío</dt><dd>${ZONAS[o.zona] ? ZONAS[o.zona].nombre + ' · ' : ''}${money(o.tarifa ?? ZONAS[o.zona]?.tarifa)}</dd></div></div>
@@ -522,7 +527,7 @@
     try {
       const r = await store.verRepartidor(q);
       cerrarCamara();
-      pase = r.pase; entrega = r;
+      pase = r.pase; entrega = r; revisados = new Set();
       pintarRecibo();
       pasoEntregar('resultado');
       navigator.vibrate?.(30);
@@ -550,33 +555,63 @@
           <div><b>Entrega al repartidor</b><small>${escapeHTML(hoyTxt())}</small></div>
           <span class="recibo-n"><b>${n}</b><small>${n === 1 ? 'pedido' : 'pedidos'}</small></span>
         </div>
+        ${solicitudes(ped)}
+        <p class="recibo-ayuda">Toca cada pedido cuando le pases el paquete al repartidor: se tacha. Con todos tachados se puede entregar.</p>
         <ol class="recibo-lista">${ped.map((p, i) => `
-          <li><span class="recibo-i">${String(i + 1).padStart(2, '0')}</span>
+          <li><button type="button" class="recibo-item" data-action="tachar" data-id="${p.id}" aria-pressed="${revisados.has(p.id)}">
+            <span class="recibo-i">${String(i + 1).padStart(2, '0')}</span>
             <span class="recibo-dato"><b class="recibo-guia">${formatGuia(p.codigo)}</b><small>${escapeHTML(p.destinatario_nombre)}${p.localidad ? ' · ' + escapeHTML(p.localidad) : ''}</small></span>
-            <span class="recibo-cobro${p.cobro > 0 ? '' : ' pagado'}">${p.cobro > 0 ? money(p.cobro) : 'Pagado'}</span></li>`).join('')}
+            <span class="recibo-cobro${p.cobro > 0 ? '' : ' pagado'}">${p.cobro > 0 ? money(p.cobro) : 'Pagado'}</span>
+            <span class="recibo-marca" aria-hidden="true"></span></button></li>`).join('')}
         </ol>
         <div class="recibo-total"><span>Total</span><span><b>${plural(n, 'pedido', 'pedidos')}</b>${porCobrar ? `<small>Cobra al cliente ${money(porCobrar)}</small>` : ''}</span></div>
       </div>
       <p class="ent-pase">Revisa los paquetes con calma: tienes ${r.pase_min || 20} minutos para confirmar, aunque el código del celular cambie.</p>
-      <button type="button" class="btn btn-primary btn-block sheet-action" data-action="confirmar-entregar">Entregar ${plural(n, 'pedido', 'pedidos')} a ${corto}</button>`
+      <button type="button" class="btn btn-primary btn-block sheet-action" id="ent-confirmar" data-action="confirmar-entregar"></button>`
       : `<p class="ent-vacio">${corto} no tiene pedidos tuyos por recoger ahora.</p>`}
       <button type="button" class="btn btn-ghost btn-block ent-otra" data-action="ent-reescanear">Volver a escanear</button>`;
+    pintarBotonEntregar();
   }
+  // Número de solicitud de los pedidos (normalmente uno: los del día de este comercio)
+  const solicitudTxt = (c) => (c ? `${c.slice(0, 3)}·${c.slice(3)}` : '');
+  function solicitudes(ped) {
+    const cs = [...new Set(ped.map((p) => p.solicitud).filter(Boolean))];
+    return cs.length ? `<p class="recibo-sol">Solicitud${cs.length > 1 ? 'es' : ''} ${cs.map((c) => `<b>${solicitudTxt(c)}</b>`).join(' ')}</p>` : '';
+  }
+  // Solo se entrega cuando todos los pedidos están tachados
+  let revisados = new Set();
+  function pintarBotonEntregar() {
+    const b = $('#ent-confirmar'); if (!b || !entrega) return;
+    const n = entrega.pedidos.length, k = entrega.pedidos.filter((p) => revisados.has(p.id)).length;
+    const corto = escapeHTML(entrega.repartidor.nombre.split(' ')[0]);
+    b.disabled = k < n;
+    b.innerHTML = k < n ? `Tacha los paquetes · <b>${k}</b> de ${n}` : `Entregar ${plural(n, 'pedido', 'pedidos')} a ${corto}`;
+    b.style.setProperty('--avance', `${(k / n) * 100}%`);
+    b.classList.toggle('listo', k === n);
+  }
+  on('tachar', (el) => {
+    const id = el.dataset.id, si = !revisados.has(id);
+    if (si) revisados.add(id); else revisados.delete(id);
+    el.setAttribute('aria-pressed', String(si));
+    navigator.vibrate?.(si ? 12 : 6);
+    pintarBotonEntregar();
+  });
   async function confirmarEntregar(btn) {
+    if (!entrega || entrega.pedidos.some((p) => !revisados.has(p.id))) { toast('Tacha todos los paquetes antes de entregar', 'error'); return; }
     btn.disabled = true;
+    const origen = btn.getBoundingClientRect();   // de aquí sale la celebración
     try {
       const r = await store.entregarARepartidor(pase, entrega.pedidos.map((p) => p.id));
-      const corto = escapeHTML(r.repartidor.nombre.split(' ')[0]);
+      const corto = r.repartidor.nombre.split(' ')[0];
+      pase = ''; entrega = null; revisados = new Set();
+      // La celebración sale del botón; detrás queda lista la hoja para escanear otro o cerrar
       $('#ent-resultado').innerHTML = `
-        <div class="ent-listo">
-          <span class="ent-listo-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
-          <h2 class="sheet-title">¡Listo!</h2>
-          <p class="sheet-sub">${plural(r.entregados, 'pedido entregado', 'pedidos entregados')} a ${corto}. Ya van camino a la bodega.</p>
-        </div>
+        <div class="ent-listo"><h2 class="sheet-title">Entregado a ${escapeHTML(corto)}</h2>
+          <p class="sheet-sub">${plural(r.entregados, 'pedido va', 'pedidos van')} camino a la bodega.</p></div>
         <button type="button" class="btn btn-primary btn-block" data-action="ent-reescanear">Escanear otro repartidor</button>
         <button type="button" class="btn btn-ghost btn-block ent-otra" data-action="close-sheet">Cerrar</button>`;
-      pase = ''; entrega = null;
-      navigator.vibrate?.([30, 40, 30]);
+      await window.LE.celebrar({ desde: { getBoundingClientRect: () => origen }, numero: r.entregados, unidad: r.entregados === 1 ? 'pedido' : 'pedidos',
+        kicker: 'Entrega al repartidor', titulo: '¡Van en camino!', sub: `${corto} ya los tiene. Te avisamos cuando lleguen a la bodega y a cada cliente.`, boton: 'Seguir' });
     } catch (e) {
       btn.disabled = false; toast(e.message, 'error');
       if (e.estado === 410) escanearDeNuevo();
