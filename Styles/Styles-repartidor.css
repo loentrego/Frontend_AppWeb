@@ -655,3 +655,34 @@ details[open] > summary svg { transform: rotate(180deg); }
   [data-disp="escritorio"] .pasos-dia { max-width: 760px; }
   [data-disp="escritorio"] .revisar .job-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-sm); }
 }
+
+/* Laptop y tablet: los tres pasos fijos en el recuadro de la izquierda, uno debajo del otro */
+.pasos-hero { display: none; }
+@media (min-width: 768px) {
+  [data-disp="escritorio"] .pasos-hero { display: block; margin-top: var(--space-md); }
+  [data-disp="escritorio"] .pasos-hero .pasos-dia { flex-direction: column; align-items: stretch; gap: 0; padding: 8px; border-radius: 22px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); box-shadow: none; }
+  [data-disp="escritorio"] .pasos-hero .paso-dia { flex: none; padding: 10px 12px; color: rgba(255, 255, 255, .7); }
+  [data-disp="escritorio"] .pasos-hero .paso-dia:hover { background: rgba(255, 255, 255, .08); }
+  [data-disp="escritorio"] .pasos-hero .paso-dia[aria-pressed="true"] { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1.5px var(--brand-lima); }
+  [data-disp="escritorio"] .pasos-hero .paso-txt b { color: #fff; font-size: var(--fs-md); }
+  [data-disp="escritorio"] .pasos-hero .paso-dia[data-estado="pendiente"] .paso-txt b, [data-disp="escritorio"] .pasos-hero .paso-dia[data-estado="vacio"] .paso-txt b { color: rgba(255, 255, 255, .7); }
+  [data-disp="escritorio"] .pasos-hero .paso-txt small { color: rgba(255, 255, 255, .65); font-size: var(--fs-xs); }
+  [data-disp="escritorio"] .pasos-hero .paso-bola { width: 44px; height: 44px; background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .3); color: rgba(255, 255, 255, .8); }
+  [data-disp="escritorio"] .pasos-hero .paso-dia[data-estado="actual"] .paso-bola { background: var(--brand-lima); border-color: var(--brand-lima); color: var(--brand-lima-ink); box-shadow: 0 10px 22px -12px rgba(181, 219, 46, .9); }
+  [data-disp="escritorio"] .pasos-hero .paso-dia[data-estado="actual"] .paso-bola::after { border-color: var(--brand-lima); }
+  [data-disp="escritorio"] .pasos-hero .paso-dia[data-estado="hecho"] .paso-bola { background: rgba(181, 219, 46, .16); border-color: var(--brand-lima); color: #fff; }
+  [data-disp="escritorio"] .pasos-hero .paso-ok { box-shadow: 0 0 0 2px #2A1D9A; }
+  [data-disp="escritorio"] .pasos-hero .paso-linea { flex: none; align-self: flex-start; width: 2px; height: 14px; margin: 0 0 0 33px; background: rgba(255, 255, 255, .22); }
+  [data-disp="escritorio"] .pasos-hero .paso-dia[data-estado="hecho"] + .paso-linea { background: var(--brand-lima); }
+}
+
+/* Sin recogidas asignadas: una tarjeta de espera tranquila */
+.espera-card { display: flex; align-items: center; gap: var(--space-md); padding: var(--space-lg); border-radius: var(--radius-lg); background: var(--bg-surface); border: 1px dashed var(--border-strong); }
+.espera-ico { position: relative; display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 16px; background: var(--bg-subtle); color: var(--text-secondary); }
+.espera-ico::after { content: ''; position: absolute; inset: -5px; border-radius: 20px; border: 2px solid var(--border-strong); animation: pulso-paso 2.4s var(--ease) infinite; }
+.espera-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.espera-card b { display: block; font-family: var(--font-display); font-size: var(--fs-md); }
+.espera-card small { color: var(--text-secondary); font-size: var(--fs-sm); }
+.espera-alt { margin-top: var(--space-md); font-size: var(--fs-sm); color: var(--text-secondary); }
+.espera-alt .link-btn { display: inline; margin: 0; font-size: inherit; font-weight: 700; color: var(--brand-azul); text-decoration: underline; text-underline-offset: 3px; }
+:root[data-theme="dark"] .espera-alt .link-btn { color: var(--accent); }

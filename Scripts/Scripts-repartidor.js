@@ -159,7 +159,7 @@
   function pasosHTML(d, actual) {
     const orden = ['recoger', 'bodega', 'entregar'], k = orden.indexOf(actual);
     const sub = {
-      recoger: d.porRecoger.length ? `${d.recogidos.length} de ${d.recogidos.length + d.porRecoger.length}` : d.recogidos.length ? pl(d.recogidos.length, 'recogido', 'recogidos') : 'Sin recogidas hoy',
+      recoger: d.porRecoger.length ? `${d.recogidos.length} de ${d.recogidos.length + d.porRecoger.length}` : d.recogidos.length ? pl(d.recogidos.length, 'recogido', 'recogidos') : k === 0 ? 'Esperando asignación' : 'Sin recogidas hoy',
       bodega: d.porLlevar.length ? `${d.porLlevar.length} por llevar` : d.enBodega.length ? pl(d.enBodega.length, 'entregado', 'entregados') : k > 1 ? 'Sin llevar hoy' : 'Después',
       entregar: d.entregas.length || d.enRuta.length ? `${d.entregas.length} de ${d.entregas.length + d.enRuta.length}` : k === 2 ? 'Por cargar' : 'Al final',
     };
@@ -208,12 +208,18 @@
     };
     // Los pasos del día: recoger → llevar a bodega → entregar
     const pasos = ['recoger', 'bodega', 'entregar'];   // siempre los tres, aunque hoy no recoja
-    const paso = n.recoger.length ? 'recoger' : n.llevar.length ? 'bodega' : 'entregar';
+    // Sin nada asignado todavía, el día empieza en Recoger (esperando): no se salta a Entregas
+    const paso = n.recoger.length ? 'recoger' : n.llevar.length ? 'bodega' : all.length ? 'entregar' : 'recoger';
     const partes = [];
     const dia = diaDe(all, n);
+    // En laptop los tres pasos viven fijos en el recuadro de la izquierda; en el celular, arriba del contenido
+    const enRecuadro = window.LE.esLaptop();
+    const pasosAqui = () => (enRecuadro ? '' : pasosHTML(dia, paso));
+    const ph = $('#pasos-hero');
+    if (ph) ph.innerHTML = enRecuadro ? pasosHTML(dia, paso) : '';
     const guia = (titulo, texto, extra = '') => {
       const k = pasos.indexOf(paso);
-      return `${pasosHTML(dia, paso)}<header class="acomp">
+      return `${pasosAqui()}<header class="acomp">
         <span class="prep-kicker">${k > 0 && !dia.recogidos.length && !dia.enBodega.length ? '' : `Paso ${k + 1} de ${pasos.length} · `}${{ recoger: 'Recoger', bodega: 'Bodega', entregar: 'Entregas' }[paso]}</span>
         <div class="acomp-fila"><h2 class="acomp-titulo">${titulo}</h2>${extra}</div>
         <p class="acomp-texto">${texto}</p>
@@ -222,8 +228,13 @@
 
     if (revisando) {
       // Revisar lo que ya hizo (o lo que lleva) en un paso del día
-      partes.push(pasosHTML(dia, paso));
+      partes.push(pasosAqui());
       partes.push(revisarHTML(revisando, dia));
+    } else if (!all.length) {
+      partes.push(guia('Aún no tienes recogidas', 'Cuando te asignen recogidas aparecen aquí, comercio por comercio, y te llevo paso a paso: recoger, llevar a la bodega y entregar.'));
+      partes.push(`<section class="momento"><div class="espera-card"><span class="espera-ico" aria-hidden="true">${PASO_ICONO.recoger}</span>
+        <div><b>Esperando asignación</b><small>Te avisamos aquí apenas tengas pedidos por recoger.</small></div></div>
+        <p class="espera-alt">¿Ya estás en la bodega para entregar? <button type="button" class="link-btn" data-action="abrir-escaner">Escanear pedidos</button></p></section>`);
     } else if (paso === 'recoger') {
       const lugares = porLugar(n.recoger), [ahora, ...despues] = lugares;
       partes.push(guia(`Recoge en ${escapeHTML(ahora.nombre)}`,
@@ -253,9 +264,6 @@
     } else if (all.length && !n.recibir.length) {
       partes.push(guia('¡Terminaste por hoy!', 'No tienes nada pendiente. Si hay más paquetes en la bodega, escanéalos para seguir entregando.'));
       partes.push(`<section class="momento"><div class="aviso" data-tono="listo">${BTN_ESCANEAR}</div></section>`);
-    } else if (!all.length) {
-      partes.push(guia('Hoy aún no tienes pedidos', 'Cuando te asignen recogidas aparecen aquí, comercio por comercio. Si vas a entregar, escanea en la bodega los paquetes que te lleves.'));
-      partes.push(inicioEntregas(0));
     } else {
       partes.push(guia('Carga tus pedidos en la bodega', 'Escanea cada paquete que vas a llevar. Tu ruta sale en el orden en que los escanees.'));
       partes.push(inicioEntregas(n.recibir.length));
@@ -294,6 +302,7 @@
   };
 
   let currentId = null;
+  matchMedia('(min-width: 768px)').addEventListener('change', () => render());
   on('ver-paso', (el) => {
     revisando = el.dataset.paso && revisando !== el.dataset.paso ? el.dataset.paso : '';
     render({ animate: true });

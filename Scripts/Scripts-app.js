@@ -316,7 +316,7 @@
   const esLaptop = () => document.documentElement.dataset.disp === 'escritorio' && matchMedia('(min-width: 768px)').matches;
   // Cuántos paneles caben uno al lado del otro sin que la lista quede de menos de 380 px (cada panel, mínimo 300 px):
   //  pantalla grande (1920) → 4 · laptop o tablet horizontal (1280–1600) → 2 o 3 · tablet vertical → 1
-  const RIELES = () => ($('.rail-mini') ? 84 : 0);   // el riel izquierdo del comercio
+  const RIELES = () => ($('.rail-mini') ? 84 : Math.round($('.app-hero')?.getBoundingClientRect().width || 0));   // el riel del comercio o el recuadro fijo del repartidor
   const maxPaneles = (extra = 0) => Math.max(1, Math.min(4, Math.floor((document.documentElement.clientWidth - RIELES() - extra - 380) / 300)));
   const anchoPanel = (k, extra = 0) => Math.round(Math.min(480, Math.max(300, (document.documentElement.clientWidth - RIELES() - extra - Math.max(380, 620 - 80 * k)) / k)));
   // Apilar (laptop y tablet, al estilo de Obsidian): cada ventana se puede plegar en un lomo delgado con su nombre en
