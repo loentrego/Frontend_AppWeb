@@ -79,13 +79,19 @@
   // Física por TIEMPO (no por cuadro): se ve igual a 60 Hz, a 120 Hz (iPhone Pro) o a 30 Hz (modo de bajo consumo).
   //  paleta: colores; sobre fondos claros (la app) se usan colores fuertes, porque blanco y pasteles no se ven.
   const VIVOS = ['#3422A8', '#B5DB2E', '#FF5A79', '#FFA51F', '#16B892', '#4F7CFF', '#8B5CF6'];
-  function confeti(cv, { ox, oy, cantidad, lluvia = true, maxMs = 5200, paleta = COLORES, fuerza = 1, tam = 1 }) {
+  function confeti(cv, { ox, oy, cantidad, lluvia = true, maxMs = 5200, paleta = COLORES, fuerza = 1, tam = 1, seguir = null, desdeAbajo = false }) {
     const ctx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
     const pieza = (i, x, y, vx, vy, demora) => ({ x, y, vx, vy, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35,
       w: (6 + Math.random() * 7) * tam, h: (3 + Math.random() * 4) * tam, c: paleta[i % paleta.length], punto: Math.random() < 0.25, osc: Math.random() * 6.3, demora });
-    const piezas = Array.from({ length: cantidad }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = (6 + Math.random() * 11) * fuerza;
-      return pieza(i, ox, oy, Math.cos(a) * v, Math.sin(a) * v, Math.random() * 60); });
+    // desdeAbajo: explota desde el borde de abajo de la pantalla hacia arriba, con fuerza para llegar alto
+    //  (cada papelito apunta a una altura entre la mitad y el borde de arriba de la pantalla)
+    const piezas = desdeAbajo
+      ? Array.from({ length: cantidad }, (_, i) => { const x = W * (0.02 + Math.random() * 0.96), alto = H * (0.5 + Math.random() * 0.5);
+        const vy = -Math.sqrt(2 * 0.32 * alto) * 1.3, vx = (W / 2 - x) * 0.004 + (Math.random() - 0.5) * 5;
+        return pieza(i, x, H + 12, vx, vy, Math.random() * 200); })
+      : Array.from({ length: cantidad }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = (6 + Math.random() * 11) * fuerza;
+        return pieza(i, ox, oy, Math.cos(a) * v, Math.sin(a) * v, Math.random() * 60); });
     if (lluvia) piezas.push(...Array.from({ length: Math.round(cantidad * 0.7) }, (_, i) =>
       pieza(i + 3, Math.random() * W, -20 - Math.random() * 120, (Math.random() - 0.5) * 2, 1 + Math.random() * 2, 500 + Math.random() * 900)));
     const t0 = performance.now();
@@ -95,6 +101,8 @@
       let quedan = 0;
       ctx.clearRect(0, 0, W, H);
       ctx.globalAlpha = dt > maxMs - 450 ? Math.max(0, (maxMs - dt) / 450) : 1;   // se desvanece al final, nunca se corta de golpe
+      const o = seguir?.();   // si lo que lo lanzó se mueve (scroll, la lista se acomoda), el confeti se mueve con él
+      ctx.save(); if (o) ctx.translate(o.x - ox, o.y - oy);
       for (const p of piezas) {
         if (dt < p.demora) { quedan++; continue; }
         const roce = Math.pow(0.985, k);
@@ -106,6 +114,7 @@
         else { const q = Math.abs(Math.cos(p.osc)); ctx.fillRect(-p.w / 2, -p.h / 2 * q, p.w, p.h * q + 0.5); }
         ctx.restore();
       }
+      ctx.restore();
       if (vivo && quedan && dt < maxMs) raf = requestAnimationFrame(dibujar); else ctx.clearRect(0, 0, W, H);
     };
     raf = requestAnimationFrame(dibujar);
@@ -269,33 +278,47 @@
   }
 
   // ---------- CHISPA: corta y sin bloquear (para lo rutinario) ----------
-  //  Una ventanita que nace de arriba hacia abajo un poco más abajo del pedido; adentro cae la caja,
-  //  levanta una solapa y luego la otra, salta el confeti y se recoge sola (~1,5 s). No bloquea nada.
-  //  Perillas: FIN (ms en pantalla antes de recogerse), BAJA (px por debajo del centro del origen).
-  const FIN = 950, BAJA = 6, CONFETI = 80;   // CONFETI: papelitos por chispa
+  //  Una ventanita que nace de arriba hacia abajo pegada a un elemento real de la página (ancla): en cada cuadro
+  //  lee dónde está ese elemento y se mueve con él (scroll, la lista que se reacomoda, una hoja que se anima).
+  //  lado: 'centro' (un poco más abajo del centro del ancla), 'abajo' (debajo del ancla) o 'arriba' (encima del ancla).
+  //  Perillas: FIN (ms en pantalla antes de recogerse), BAJA (px bajo el centro), SEP (px de separación arriba/abajo).
+  const FIN = 950, BAJA = 6, SEP = 10, CONFETI = 110;
   function chispa(op = {}) {
     estilo();
     document.querySelectorAll('.chispa-pill').forEach((x) => x.remove());
-    const c = centro(op.desde, { x: innerWidth / 2, y: innerHeight / 2 });
+    const ancla = op.desde, lado = op.lado || 'centro';
     const pill = document.createElement('div');
     pill.className = 'chispa-pill'; pill.setAttribute('role', 'status');
-    pill.style.setProperty('--px', `${Math.min(innerWidth - 130, Math.max(130, c.x))}px`);
-    pill.style.setProperty('--py', `${Math.min(innerHeight - 90, Math.max(12, c.y + BAJA))}px`);
     pill.style.setProperty('--fin', `${FIN}ms`);
     pill.innerHTML = `${cajaSVG('chi-caja')}<span class="chi-txt"><b>${op.texto || '¡Listo!'}</b>${op.sub ? `<small>${esc(op.sub)}</small>` : ''}</span>`;
     document.body.append(pill);
+    // dónde va según el ancla AHORA (si el ancla ya no está en la página, se queda donde iba)
+    let ultimo = { x: innerWidth / 2, y: innerHeight / 2 };
+    const donde = () => {
+      const r = ancla?.isConnected === false ? null : ancla?.getBoundingClientRect?.();
+      if (r && (r.width || r.height || ancla?.isConnected === undefined)) {
+        const alto = pill.offsetHeight || 56;
+        const y = lado === 'arriba' ? r.top - alto - SEP : lado === 'abajo' ? r.bottom + SEP : r.top + r.height / 2 + BAJA;
+        ultimo = { x: Math.min(innerWidth - 130, Math.max(130, r.left + r.width / 2)), y: Math.min(innerHeight - alto - 8, Math.max(8, y)) };
+      }
+      return ultimo;
+    };
+    let vivo = true;
+    const mover = () => { if (!vivo) return; const d = donde(); pill.style.setProperty('--px', `${d.x}px`); pill.style.setProperty('--py', `${d.y}px`); requestAnimationFrame(mover); };
+    mover();
     const caja = pill.querySelector('.chi-caja');
     vibrar(12);
     abrirCaja(caja, { espera: 170, tSol: 230, entre: 70, alAbrir: () => {
       vibrar([10, 30, 14]);
       if (quieto()) return;
-      const r = caja.getBoundingClientRect(), capa = document.createElement('canvas');
+      // el confeti explota desde abajo de la pantalla hacia arriba (detrás de la ventanita)
+      const capa = document.createElement('canvas');
       capa.className = 'chispa-capa'; capa.setAttribute('aria-hidden', 'true');
       document.body.append(capa);
-      confeti(capa, { ox: r.left + r.width / 2, oy: r.top + r.height * 0.2, cantidad: CONFETI, lluvia: false, maxMs: 1500, paleta: VIVOS, fuerza: 0.85, tam: 1.3 });
-      setTimeout(() => capa.remove(), 1600);
+      confeti(capa, { cantidad: CONFETI, lluvia: false, desdeAbajo: true, maxMs: 1900, paleta: VIVOS, tam: 1.3 });
+      setTimeout(() => capa.remove(), 2000);
     } });
-    setTimeout(() => pill.remove(), FIN + 240);
+    setTimeout(() => { vivo = false; pill.remove(); }, FIN + 240);
   }
 
   window.Celebra = { fiesta, chispa, acorde };

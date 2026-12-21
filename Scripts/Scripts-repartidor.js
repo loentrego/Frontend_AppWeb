@@ -526,7 +526,9 @@
     const origen = btn.getBoundingClientRect();
     closeSheet($('#sheet-prueba'));
     const hechas = entregasHechas(store.all()), quedan = ruta(store.all()).length;
-    window.LE.chispa({ desde: { getBoundingClientRect: () => origen }, texto: quedan ? '¡Entregado!' : '¡Ruta completa!',
+    // la ventanita va pegada bajo la cabecera que se está viendo (paso a paso o la lista) y se mueve con ella
+    const cabecera = !$('#foco').hidden ? $('#foco .foco-top') : $('.app-hero .app-header');
+    window.LE.chispa({ desde: cabecera || { getBoundingClientRect: () => origen }, lado: cabecera ? 'abajo' : 'centro', texto: quedan ? '¡Entregado!' : '¡Ruta completa!',
       sub: r.cobro > 0 ? `+${money(r.cobro)} cobrados` : `${hechas} ${hechas === 1 ? 'entrega' : 'entregas'} hoy` });
     if (!$('#foco').hidden) siguientePendiente();
   }

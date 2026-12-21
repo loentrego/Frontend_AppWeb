@@ -153,6 +153,66 @@
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
+  // ---------- Imprimir: abre directo la ventana de impresión del sistema (AirPrint en iPhone) ----------
+  //  En computador se imprime el PDF tal cual (vectorial). En celular/tablet los navegadores no imprimen un PDF
+  //  dentro de la página, así que se pasa cada hoja a imagen (pdf.js, 200 ppp: códigos nítidos) y se imprime eso.
+  //  La web no puede imprimir sin confirmar: siempre queda un toque en "Imprimir" (por seguridad del navegador).
+  const esMovil = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let pdfjs = null;
+  async function cargarPdfjs() {
+    if (pdfjs) return pdfjs;
+    const base = new URL('../libs/pdfjs/', location.href).href;
+    pdfjs = await import(base + 'pdf.min.js');
+    pdfjs.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+    return pdfjs;
+  }
+  function marcoDeImpresion() {
+    document.getElementById('le-imprimir')?.remove();
+    const f = Object.assign(document.createElement('iframe'), { id: 'le-imprimir', title: 'Impresión' });
+    f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;pointer-events:none';
+    return f;
+  }
+  // Computador: el visor de PDF del navegador dentro de un marco oculto. Si el navegador no lo muestra (lo descarga
+  //  o tarda), devuelve false y se usa el camino de imágenes, que sirve en todos.
+  async function imprimirPdfNativo(datos) {
+    const marco = marcoDeImpresion(), url = URL.createObjectURL(new Blob([datos], { type: 'application/pdf' }));
+    const cargo = await new Promise((ok) => { const t = setTimeout(() => ok(false), 4000); marco.onload = () => { clearTimeout(t); ok(true); }; marco.src = url; document.body.append(marco); });
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (!cargo) { marco.remove(); return false; }
+    await new Promise((r) => setTimeout(r, 300));   // el visor termina de pintar
+    try { marco.contentWindow.focus(); marco.contentWindow.print(); return true; }
+    catch { marco.remove(); return false; }
+  }
+  async function imprimir(ruta) {
+    const res = await fetch(ruta, { credentials: 'same-origin' });
+    if (res.status === 401) { location.replace('../index.html'); throw new Error('Tu sesión terminó'); }
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).mensaje || `Error ${res.status}`);
+    const datos = await res.arrayBuffer();
+    if (!esMovil() && await imprimirPdfNativo(datos)) return;
+    const marco = marcoDeImpresion();
+    const lib = await cargarPdfjs();
+    const doc = await lib.getDocument({ data: datos }).promise;
+    const hojas = [];
+    let tam = null;
+    for (let i = 1; i <= doc.numPages; i++) {
+      const pag = await doc.getPage(i), base = pag.getViewport({ scale: 1 }), vista = pag.getViewport({ scale: 200 / 72 });
+      tam ||= `${(base.width / 72).toFixed(3)}in ${(base.height / 72).toFixed(3)}in`;
+      const lienzo = Object.assign(document.createElement('canvas'), { width: Math.round(vista.width), height: Math.round(vista.height) });
+      const ctx = lienzo.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+      await pag.render({ canvasContext: ctx, viewport: vista }).promise;
+      hojas.push(URL.createObjectURL(await new Promise((r) => lienzo.toBlob(r, 'image/png'))));
+      lienzo.width = lienzo.height = 0;   // libera memoria en celulares
+    }
+    doc.destroy();
+    marco.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>Guías LoEntrego</title><style>@page{size:${tam};margin:0}html,body{margin:0}
+      img{display:block;width:100%;height:auto;page-break-after:always;break-after:page}img:last-child{page-break-after:auto;break-after:auto}</style></head>
+      <body>${hojas.map((u) => `<img src="${u}" alt="">`).join('')}</body></html>`;
+    await new Promise((ok) => { marco.onload = ok; document.body.append(marco); });
+    await Promise.all([...marco.contentDocument.images].map((im) => im.decode().catch(() => {})));
+    marco.contentWindow.focus(); marco.contentWindow.print();
+    setTimeout(() => hojas.forEach((u) => URL.revokeObjectURL(u)), 60000);
+  }
   const avisar = () => document.dispatchEvent(new CustomEvent('le:orders', { detail: CACHE }));
   const poner = (p) => { const o = aUI(p); const i = CACHE.findIndex((x) => x.id === o.id); if (i >= 0) CACHE[i] = o; else CACHE.unshift(o); avisar(); return o; };
   async function cargar() {
@@ -170,6 +230,8 @@
     // version: 'tinta' (blanco y negro) o 'color'
     async descargarGuia(id, version) { return descargar(`/api/comercio/pedidos/${id}/guia?version=${version}`, 'guia.pdf'); },
     async descargarGuiasDelDia(version) { return descargar(`/api/comercio/guias?version=${version}`, 'guias.pdf'); },
+    async imprimirGuia(id, version) { return imprimir(`/api/comercio/pedidos/${id}/guia?version=${version}`); },
+    async imprimirGuiasDelDia(version) { return imprimir(`/api/comercio/guias?version=${version}`); },
     // Historial: todos los pedidos, de a 30; dia (AAAA-MM-DD) deja solo los creados ese día
     async historial({ dia = '', ver = '', buscar = '', despuesDe = '' } = {}) {
       const r = await apiPedir('GET', `/api/comercio/historial?${new URLSearchParams({ dia, ver, buscar, despues_de: despuesDe })}`);

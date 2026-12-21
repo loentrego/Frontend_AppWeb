@@ -46,6 +46,18 @@
 .descarga-txt b { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .descarga-txt small { font-size: var(--fs-2xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .descarga-sel { flex: none; }
+/* Imprimir: al lado de descargar; abre directo la ventana de impresión */
+.imprimir-btn { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 52px; height: 48px; border-radius: 12px;
+  background: color-mix(in srgb, var(--brand-azul) 9%, var(--bg-surface)); color: var(--brand-azul); font-size: 10px; font-weight: 700; letter-spacing: .01em; transition: background var(--dur-fast) var(--ease), transform .2s var(--ease); }
+.imprimir-btn svg { width: 20px; height: 20px; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+.imprimir-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--brand-azul) 16%, var(--bg-surface)); }
+.imprimir-btn:hover:not(:disabled) svg { transform: translateY(-1px); }
+.imprimir-btn:active:not(:disabled) { transform: scale(.95); }
+.imprimir-btn:disabled { opacity: .5; cursor: not-allowed; }
+.imprimir-btn[aria-busy="true"] svg path:last-of-type { animation: imprimiendo .9s var(--ease) infinite; }
+@keyframes imprimiendo { 0% { transform: translateY(-3px); opacity: .3; } 100% { transform: translateY(2px); opacity: 1; } }
+:root[data-theme="dark"] .imprimir-btn { background: var(--bg-subtle); color: var(--accent); }
+@container (max-width: 330px) { .imprimir-btn span { display: none; } .imprimir-btn { width: 44px; height: 44px; } }
 .descarga-pedido { margin-top: var(--space-sm); }
 
 .tinta-switch { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; flex: none; padding: 3px; border-radius: 999px; background: var(--bg-subtle); }

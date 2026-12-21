@@ -20,6 +20,7 @@
       ${[['tinta', 'B/N', 'Blanco y negro'], ['color', 'Color', 'A color']].map(([v, t, largo]) => `<button type="button" role="radio" aria-checked="${v === version}" aria-label="${largo}" title="${largo}" data-action="guia-version" data-version="${v}"><i class="muestra muestra-${v}" aria-hidden="true"></i><span>${t}</span></button>`).join('')}
     </div>`;
   const ICONO_BAJAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
+  const ICONO_IMPRIMIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/><circle cx="17.5" cy="12" r=".6" fill="currentColor"/></svg>';
   let currentId = null;
 
   // ---------- Render ----------
@@ -124,7 +125,7 @@
           <span class="descarga-ico" aria-hidden="true">${ICONO_BAJAR}</span>
           <span class="descarga-txt"><b>Guía de envío</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : 'PDF · ' + window.LE.formatGuia(o.codigo)}</small></span>
         </button>
-        ${o.estado === 'cancelado' ? '' : versionHTML()}
+        ${o.estado === 'cancelado' ? '' : `<button type="button" class="imprimir-btn" data-action="print-guide" aria-label="Imprimir guía" title="Imprimir">${ICONO_IMPRIMIR}<span>Imprimir</span></button>${versionHTML()}`}
       </div>
 
       <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
@@ -333,12 +334,10 @@
   //  Es corta y no tapa nada, para no frenar al que crea muchos seguidos.
   function celebrarPedido(o, origen) {
     const n = store.all().filter((x) => esDeHoy(x) && x.estado !== 'cancelado').length;
-    const desde = { getBoundingClientRect: () => origen };
+    // la ventanita se pega al pedido nuevo de la lista y lo sigue (scroll, la lista que se reacomoda)
     setTimeout(() => {
-      const item = $(`.order-item[data-id="${o.id}"]`);
-      const r = item?.getBoundingClientRect();
-      const visible = r && r.top > 60 && r.bottom < innerHeight - 40;
-      window.LE.chispa({ desde: visible ? item : desde, texto: `Pedido <i>#${n}</i> de hoy` });
+      const item = $(`.order-item[data-id="${o.id}"]`) || $('#order-list') || { getBoundingClientRect: () => origen };
+      window.LE.chispa({ desde: item, lado: 'centro', texto: `Pedido <i>#${n}</i> de hoy` });
     }, 220);   // justo cuando el pedido termina de caer en la lista
   }
 
@@ -632,9 +631,8 @@
           <p class="sheet-sub">${plural(r.entregados, 'pedido va', 'pedidos van')} camino a la bodega.</p></div>
         <button type="button" class="btn btn-primary btn-block" data-action="ent-reescanear">Escanear otro repartidor</button>
         <button type="button" class="btn btn-ghost btn-block ent-otra" data-action="close-sheet">Cerrar</button>`;
-      const hoja = $('#ent-resultado').closest('.sheet')?.getBoundingClientRect();   // la ventanita nace justo arriba de la hoja
-      const arriba = hoja && hoja.top > 90 ? { left: hoja.left, width: hoja.width, top: hoja.top - 74, height: 0 } : origen;
-      window.LE.chispa({ desde: { getBoundingClientRect: () => arriba }, texto: `<i>${r.entregados}</i> ${r.entregados === 1 ? 'pedido' : 'pedidos'} en camino`, sub: `con ${corto}` });
+      // la ventanita va pegada encima de la hoja y se mueve con ella
+      window.LE.chispa({ desde: $('#ent-resultado').closest('.sheet') || { getBoundingClientRect: () => origen }, lado: 'arriba', texto: `<i>${r.entregados}</i> ${r.entregados === 1 ? 'pedido' : 'pedidos'} en camino`, sub: `con ${corto}` });
     } catch (e) {
       btn.disabled = false; toast(e.message, 'error');
       if (e.estado === 410) escanearDeNuevo();
@@ -769,6 +767,16 @@
   }
   on('download-guide', (el) => bajar(el, () => store.descargarGuia(idDe(el), version), 'Guía descargada'));
   on('download-day', (el) => bajar(el, () => store.descargarGuiasDelDia(version), 'Guías de hoy descargadas'));
+  // Imprimir: igual que descargar pero abre directo la ventana de impresión
+  async function imprimirCon(btn, pedir) {
+    if (!REAL) { toast('Las guías se imprimen en app.loentrego.com'); return; }
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    try { await pedir(); }
+    catch (e) { toast(e.message || 'No se pudo preparar la impresión', 'error'); }
+    finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+  }
+  on('print-day', (el) => imprimirCon(el, () => store.imprimirGuiasDelDia(version)));
+  on('print-guide', (el) => imprimirCon(el, () => store.imprimirGuia(idDe(el), version)));
   on('delete-order', (el) => deleteOrder(el));
 
   document.addEventListener('le:orders', () => render());
