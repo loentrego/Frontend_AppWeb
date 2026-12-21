@@ -632,7 +632,9 @@
           <p class="sheet-sub">${plural(r.entregados, 'pedido va', 'pedidos van')} camino a la bodega.</p></div>
         <button type="button" class="btn btn-primary btn-block" data-action="ent-reescanear">Escanear otro repartidor</button>
         <button type="button" class="btn btn-ghost btn-block ent-otra" data-action="close-sheet">Cerrar</button>`;
-      await window.LE.celebrar({ desde: { getBoundingClientRect: () => origen }, numero: r.entregados, titulo: '¡En camino!', unidad: `con ${corto}` });
+      const hoja = $('#ent-resultado').closest('.sheet')?.getBoundingClientRect();   // la ventanita nace justo arriba de la hoja
+      const arriba = hoja && hoja.top > 90 ? { left: hoja.left, width: hoja.width, top: hoja.top - 74, height: 0 } : origen;
+      window.LE.chispa({ desde: { getBoundingClientRect: () => arriba }, texto: `<i>${r.entregados}</i> ${r.entregados === 1 ? 'pedido' : 'pedidos'} en camino`, sub: `con ${corto}` });
     } catch (e) {
       btn.disabled = false; toast(e.message, 'error');
       if (e.estado === 410) escanearDeNuevo();

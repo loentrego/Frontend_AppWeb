@@ -41,20 +41,20 @@
   .celebra.activa .celebra-barra{animation:cel-barra var(--dur,2.8s) linear forwards}
   @keyframes cel-barra{to{transform:scaleX(1)}}
   .chispa-capa{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
-  .chispa-pill{position:fixed;z-index:2147482001;left:var(--px);top:var(--py);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 18px 10px 12px;border-radius:18px;
-    background:#3422A8;color:#fff;font-family:'Outfit','Inter',system-ui,sans-serif;box-shadow:0 18px 40px -16px rgba(30,22,112,.8);pointer-events:none;animation:chispa-sube 1.25s cubic-bezier(.2,.8,.3,1) forwards;white-space:nowrap}
-  .chispa-pill{flex-direction:row;gap:9px}.chispa-pill .chi-txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
-  .chispa-pill svg{width:26px;height:26px;fill:#fff;overflow:visible;animation:chi-caja .5s cubic-bezier(.3,1.6,.5,1) both}
-  .chispa-pill .chi-si{transform-box:fill-box;transform-origin:100% 100%;animation:chi-si .42s .12s cubic-bezier(.3,1.8,.5,1) both}
-  .chispa-pill .chi-sd{transform-box:fill-box;transform-origin:0% 100%;animation:chi-sd .42s .12s cubic-bezier(.3,1.8,.5,1) both}
-  @keyframes chi-caja{0%{transform:translateY(-14px) scale(.6)}55%{transform:translateY(0) scale(1.15,.85)}100%{transform:none}}
-  @keyframes chi-si{0%{transform:none}60%{transform:rotate(-34deg)}100%{transform:rotate(-14deg)}}
-  @keyframes chi-sd{0%{transform:none}60%{transform:rotate(34deg)}100%{transform:rotate(14deg)}}
-  .chispa-pill b{font-size:1rem;font-weight:800}.chispa-pill small{font-size:.78rem;opacity:.8}.chispa-pill i{font-style:normal;color:#B5DB2E}
-  @keyframes chispa-sube{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-90%) scale(1.04)}25%{transform:translate(-50%,-95%) scale(1)}80%{opacity:1;transform:translate(-50%,-140%)}100%{opacity:0;transform:translate(-50%,-170%)}}
+  /* chispa = ventanita que nace de arriba hacia abajo, con la caja que se abre adentro */
+  .chispa-pill{position:fixed;z-index:2147482001;left:var(--px);top:var(--py);display:flex;align-items:center;gap:11px;padding:9px 18px 9px 10px;border-radius:16px;
+    background:#3422A8;color:#fff;font-family:'Outfit','Inter',system-ui,sans-serif;box-shadow:0 20px 44px -18px rgba(20,14,90,.85),0 0 0 1px rgba(255,255,255,.08) inset;pointer-events:none;white-space:nowrap;
+    transform:translateX(-50%);transform-origin:50% 0;clip-path:inset(0 0 100% 0 round 16px);animation:chi-nace .32s cubic-bezier(.2,.9,.25,1) forwards, chi-recoge .24s cubic-bezier(.6,0,.8,.4) var(--fin,1.3s) forwards}
+  @keyframes chi-nace{0%{clip-path:inset(0 0 100% 0 round 16px);transform:translateX(-50%) translateY(-8px) scaleY(.9)}100%{clip-path:inset(0 0 0 0 round 16px);transform:translateX(-50%)}}
+  @keyframes chi-recoge{0%{clip-path:inset(0 0 0 0 round 16px);opacity:1}100%{clip-path:inset(0 0 100% 0 round 16px);opacity:.4;transform:translateX(-50%) translateY(-6px)}}
+  .chispa-pill .chi-caja{width:38px;height:38px;flex:none;overflow:visible;opacity:0;animation:chi-cae .34s .1s cubic-bezier(.3,1.5,.5,1) forwards}
+  @keyframes chi-cae{0%{opacity:0;transform:translateY(-16px) scale(.7)}50%{opacity:1;transform:translateY(1px) scale(1.12,.86)}100%{opacity:1;transform:none}}
+  .chispa-pill .chi-txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;opacity:0;animation:chi-txt .3s .18s cubic-bezier(.2,.8,.3,1) forwards}
+  @keyframes chi-txt{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+  .chispa-pill b{font-size:1rem;font-weight:800;line-height:1.15}.chispa-pill small{font-size:.78rem;opacity:.78;line-height:1.2}.chispa-pill i{font-style:normal;color:#B5DB2E}
   .cel-cargando{animation:cel-carga .18s ease}
   @keyframes cel-carga{50%{transform:scale(.95)}}
-  @media (prefers-reduced-motion:reduce){.celebra,.celebra *,.chispa-pill{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}.chispa-pill{opacity:1}}`;
+  @media (prefers-reduced-motion:reduce){.celebra,.celebra *,.chispa-pill,.chispa-pill *{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}.chispa-pill{clip-path:none}.chispa-pill *{opacity:1!important}}`;
   const estilo = () => { if (!document.getElementById('celebra-css')) { const s = document.createElement('style'); s.id = 'celebra-css'; s.textContent = CSS; document.head.append(s); } };
 
   // ---------- Sonido: un acorde suave hecho en el navegador (sin archivos), solo en la fiesta ----------
@@ -117,6 +117,66 @@
   const ISO = {   // isotipo de LoEntrego (img/isotipo-*.png) en vector, viewBox 0 0 553 544
     caraIzq: 'M242 534C226 526 197 512 183 505C174 501 159 494 148 488C137 483 124 477 120 474C73 453 10 421 9 419C8 418 8 383 8 300L8 183L11 181C14 180 15 180 43 194C59 203 113 230 163 255C213 280 254 301 255 302C256 303 256 328 256 420L256 536L253 537C252 538 251 538 251 538C251 538 247 536 242 534Z', caraDer: 'M300 536C299 535 299 507 299 417L299 299L302 297C304 295 374 259 387 253C388 253 388 282 388 318L388 382L391 384C393 385 394 385 410 378C434 366 449 358 451 356C453 355 453 350 453 288L454 222L458 219C466 215 501 198 514 193C521 189 529 185 532 184C539 181 544 180 546 182C547 184 548 416 546 419C545 421 508 439 486 450C482 452 470 457 461 462C451 467 443 471 442 471C441 471 437 473 416 484C409 487 401 491 398 492C390 496 378 502 337 522C306 537 303 538 300 536Z', solapaIzq: 'M271 265C264 263 19 141 17 138C15 136 15 136 16 134C17 132 18 131 19 131C20 131 29 126 41 121C74 104 117 85 120 85C121 85 129 88 137 92C146 96 156 101 160 103C164 105 175 110 183 114C192 119 199 122 199 122C200 122 213 128 228 136C244 144 257 150 257 150C258 150 271 156 286 164C302 172 315 178 315 178C316 178 332 186 371 205C377 208 382 211 382 211C382 214 378 216 327 241C281 264 275 267 271 265Z', solapaDer: 'M426 176C417 171 406 166 402 163C385 156 377 152 366 147C321 125 283 107 283 107C282 107 275 104 267 100C243 88 227 81 209 73C179 60 173 57 172 56C172 55 176 53 224 30C236 25 249 18 253 16C257 14 263 11 266 10C270 9 273 7 273 7C274 6 277 6 279 6C284 6 286 7 316 21C322 24 341 33 358 41C446 83 538 131 540 135C541 137 535 141 516 149C496 159 477 168 456 178C449 181 444 184 443 184C443 184 436 180 426 176Z',
   };
+  // ---------- La caja en piezas, con solapas que se levantan en 3D (una y después la otra) ----------
+  //  Las caras salen del isotipo; cada solapa gira sobre su bisagra real (proyección isométrica del logo),
+  //  así se ve cómo se levanta, pasa por el canto y cae hacia afuera mostrando su cara interna.
+  //  Perillas: ABRE_A / ABRE_B (grados finales), T_SOL (ms que tarda cada solapa), ENTRE (ms entre una y otra).
+  const ABRE_A = 212, ABRE_B = 196, T_SOL = 360, ENTRE = 120;
+  const SOL = {   // bisagra (h0→h1), vector de la solapa hacia su borde libre (r) y su largo en 3D (alto) en px del logo
+    a: { h0: [15, 136], h1: [275, 267], r: [104, -52], alto: 116 },
+    b: { h0: [274, 6], h1: [541, 137], r: [-100, 48], alto: 111 },
+  };
+  const BOCA = [[15, 136], [274, 6], [541, 137], [275, 267]];   // la boca de la caja (lo que tapan las solapas)
+  const pts = (l) => l.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
+  const encoger = (l, d) => { const cx = l.reduce((s, p) => s + p[0], 0) / l.length, cy = l.reduce((s, p) => s + p[1], 0) / l.length;
+    return l.map(([x, y]) => { const dx = cx - x, dy = cy - y, n = Math.hypot(dx, dy) || 1; return [x + dx / n * d, y + dy / n * d]; }); };
+  function solapa(k, grados) {
+    const s = SOL[k], t = grados * Math.PI / 180, c = Math.cos(t), sn = Math.sin(t);
+    const v = [s.r[0] * c, s.r[1] * c - s.alto * sn];
+    return encoger([s.h0, s.h1, [s.h1[0] + v[0], s.h1[1] + v[1]], [s.h0[0] + v[0], s.h0[1] + v[1]]], 7);
+  }
+  let idCaja = 0;
+  function cajaSVG(clase = '') {
+    const id = `cj${++idCaja}`, D = 118, [L, T, R, F] = BOCA;
+    const bajo = (p) => [p[0], p[1] + D];
+    return `<svg class="${clase}" viewBox="0 0 553 544" aria-hidden="true" data-caja="${id}" style="overflow:visible">
+      <defs><clipPath id="${id}-boca"><polygon points="${pts(encoger(BOCA, 6))}"/></clipPath></defs>
+      <g class="cj-adentro" opacity="0" clip-path="url(#${id}-boca)">
+        <polygon points="${pts(BOCA)}" fill="#6D5FD8"/>
+        <polygon points="${pts([L, T, bajo(T), bajo(L)])}" fill="#C9C1FF"/>
+        <polygon points="${pts([T, R, bajo(R), bajo(T)])}" fill="#A99EF4"/>
+      </g>
+      <polygon class="cj-sol cj-b" points="${pts(solapa('b', 0))}" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+      <path d="${ISO.caraIzq}" fill="#fff"/><path d="${ISO.caraDer}" fill="#fff"/>
+      <polygon class="cj-sol cj-a" points="${pts(solapa('a', 0))}" fill="#fff" stroke="#fff" stroke-width="14" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  const rebote = (k) => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); };   // ease-out-back
+  // Abre las solapas: la de adelante primero y la de atrás después. Devuelve una promesa al terminar.
+  function abrirCaja(svg, { espera = 0, tSol = T_SOL, entre = ENTRE, alAbrir } = {}) {
+    const a = svg.querySelector('.cj-a'), b = svg.querySelector('.cj-b'), adentro = svg.querySelector('.cj-adentro');
+    if (quieto()) { a.setAttribute('points', pts(solapa('a', ABRE_A))); b.setAttribute('points', pts(solapa('b', ABRE_B))); adentro.setAttribute('opacity', 1); svg.querySelector('defs').after(b); return Promise.resolve(); }
+    const t0 = performance.now() + espera;
+    let avisado = false;
+    return new Promise((ok) => {
+      const pinta = (el, k, g) => { el.setAttribute('points', pts(solapa(k, g)));
+        const cara = Math.cos(g * Math.PI / 180) < 0 ? '#D9D3FF' : '#fff';   // pasada la vertical se ve su cara interna
+        el.setAttribute('fill', cara); el.setAttribute('stroke', cara); };
+      const paso = (t) => {
+        const ka = Math.max(0, Math.min(1, (t - t0) / tSol)), kb = Math.max(0, Math.min(1, (t - t0 - entre) / tSol));
+        const ga = ABRE_A * rebote(ka), gb = ABRE_B * rebote(kb);
+        pinta(a, 'a', ga); pinta(b, 'b', gb);
+        adentro.setAttribute('opacity', Math.min(1, ka * 3).toFixed(2));
+        // la solapa de atrás: encima de la boca mientras está acostada, detrás de la caja cuando ya pasó la vertical
+        const detras = gb > 90;
+        const defs = svg.querySelector('defs');
+        if (detras) { if (b.previousElementSibling !== defs) defs.after(b); } else if (b.previousElementSibling !== adentro) adentro.after(b);
+        if (!avisado && ka > 0.35) { avisado = true; alAbrir?.(); }
+        if (kb < 1) requestAnimationFrame(paso); else ok();
+      };
+      requestAnimationFrame(paso);
+    });
+  }
   const CAE = 300;
   function fiesta(op = {}) {
     estilo();
@@ -136,11 +196,8 @@
         <svg viewBox="0 0 553 544">
           <circle class="cel-anillo" cx="276" cy="272" r="230" fill="none" stroke="#B5DB2E" stroke-width="8" opacity="0"/>
           <g class="cel-rayos" opacity="0">${rayos}</g>
-          <g class="cel-caja" fill="#FFFFFF">
-            <path class="cel-cara" d="${ISO.caraIzq}"/><path class="cel-cara" d="${ISO.caraDer}"/>
-            <path class="cel-solapa-i" d="${ISO.solapaIzq}"/><path class="cel-solapa-d" d="${ISO.solapaDer}"/>
-          </g>
         </svg>
+        ${cajaSVG('cel-caja')}
         ${hayNum ? `<b class="cel-num">0</b>` : ''}
       </div>
       <h2 class="cel-titulo">${[...String(op.titulo || '¡Listo!')].map((ch) => `<span>${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('')}</h2>
@@ -148,8 +205,7 @@
       <span class="celebra-barra" aria-hidden="true"></span>`;
     const $ = (sel) => el.querySelector(sel), $$ = (sel) => [...el.querySelectorAll(sel)];
     const vb = (n, o) => { if (n) { n.style.transformBox = 'view-box'; n.style.transformOrigin = o; } return n; };
-    const caja = vb($('.cel-caja'), '276px 540px');                 // se aplasta contra el piso
-    const solI = vb($('.cel-solapa-i'), '40px 180px'), solD = vb($('.cel-solapa-d'), '540px 150px');   // bisagras de las solapas
+    const caja = $('.cel-caja'); caja.style.transformOrigin = '50% 100%';   // se aplasta contra el piso
     vb($('.cel-anillo'), '276px 272px'); vb($('.cel-rayos'), '276px 272px');
     const anim = (n, k, o) => n?.animate(k, { fill: 'forwards', ...o });
     let parar = () => {};
@@ -162,17 +218,16 @@
       // squash & stretch al tocar el piso
       anim(caja, [{ transform: 'translateY(0) scale(1.12,.78)' }, { transform: 'translateY(0) scale(.94,1.08)' }, { transform: 'translateY(0) scale(1.02,.98)' }, { transform: 'translateY(0) scale(1)' }],
         { duration: 420, easing: 'cubic-bezier(.3,1.3,.5,1)' });
-      // las solapas se abren de golpe (y quedan entreabiertas)
-      anim(solI, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-38deg) translate(-10px,-30px)' }, { transform: 'rotate(-26deg) translate(-6px,-22px)' }], { duration: 460, easing: 'cubic-bezier(.2,1.4,.4,1)' });
-      anim(solD, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(34deg) translate(10px,-34px)' }, { transform: 'rotate(22deg) translate(6px,-24px)' }], { duration: 460, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+      // las solapas se levantan: la de adelante y enseguida la de atrás; el confeti sale de la boca de la caja
+      abrirCaja(caja, { espera: 70, alAbrir: () => { if (!q) { const r = caja.getBoundingClientRect();
+        parar = confeti(el.querySelector('canvas'), { ox: r.left + r.width / 2, oy: r.top + r.height * 0.25, cantidad: Math.min(170, Math.round(innerWidth / 4.5)), lluvia: false, maxMs: 2200 }); } } });
       anim($('.cel-anillo'), [{ opacity: .95, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(1.5)' }], { duration: 600, easing: 'cubic-bezier(.2,.7,.3,1)' });
       anim($('.cel-rayos'), [{ opacity: 1, transform: 'scale(.55)' }, { opacity: 0, transform: 'scale(1.1)' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' });
-      if (!q) { const r = $('.cel-escena svg').getBoundingClientRect(); parar = confeti(el.querySelector('canvas'), { ox: r.left + r.width / 2, oy: r.top + r.height * 0.35, cantidad: Math.min(170, Math.round(innerWidth / 4.5)), lluvia: false, maxMs: 2200 }); }
       if (hayNum) {
         // el número sale de adentro de la caja
         const num = $('.cel-num'), meta = Number(op.numero) || 0;
-        anim(num, [{ opacity: 0, transform: 'translateY(95%) scale(.3)' }, { opacity: 1, transform: 'translateY(-8%) scale(1.1)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 90, easing: 'cubic-bezier(.3,1.5,.5,1)' });
-        const t0 = performance.now() + 90, d = Math.min(480, 200 + meta * 40);
+        anim(num, [{ opacity: 0, transform: 'translateY(95%) scale(.3)' }, { opacity: 1, transform: 'translateY(-8%) scale(1.1)' }, { opacity: 1, transform: 'translateY(0) scale(1)' }], { duration: 520, delay: 260, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+        const t0 = performance.now() + 260, d = Math.min(480, 200 + meta * 40);
         let ultimo = 0;
         const paso = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / d)), v = Math.round(meta * (1 - Math.pow(1 - k, 3)));
           num.textContent = String(v); if (v !== ultimo && meta <= 12) { vibrar(6); ultimo = v; } if (k < 1) requestAnimationFrame(paso); };
@@ -208,25 +263,33 @@
   }
 
   // ---------- CHISPA: corta y sin bloquear (para lo rutinario) ----------
+  //  Una ventanita que nace de arriba hacia abajo un poco más abajo del pedido; adentro cae la caja,
+  //  levanta una solapa y luego la otra, salta el confeti y se recoge sola (~1,5 s). No bloquea nada.
+  //  Perillas: FIN (ms en pantalla antes de recogerse), BAJA (px por debajo del centro del origen).
+  const FIN = 1300, BAJA = 6;
   function chispa(op = {}) {
     estilo();
+    document.querySelectorAll('.chispa-pill').forEach((x) => x.remove());
     const c = centro(op.desde, { x: innerWidth / 2, y: innerHeight / 2 });
-    vibrar([12, 40, 18]);
-    if (!quieto()) {
-      const capa = document.createElement('canvas');
+    const pill = document.createElement('div');
+    pill.className = 'chispa-pill'; pill.setAttribute('role', 'status');
+    pill.style.setProperty('--px', `${Math.min(innerWidth - 130, Math.max(130, c.x))}px`);
+    pill.style.setProperty('--py', `${Math.min(innerHeight - 90, Math.max(12, c.y + BAJA))}px`);
+    pill.style.setProperty('--fin', `${FIN}ms`);
+    pill.innerHTML = `${cajaSVG('chi-caja')}<span class="chi-txt"><b>${op.texto || '¡Listo!'}</b>${op.sub ? `<small>${esc(op.sub)}</small>` : ''}</span>`;
+    document.body.append(pill);
+    const caja = pill.querySelector('.chi-caja');
+    vibrar(12);
+    abrirCaja(caja, { espera: 300, tSol: 300, entre: 110, alAbrir: () => {
+      vibrar([10, 30, 14]);
+      if (quieto()) return;
+      const r = caja.getBoundingClientRect(), capa = document.createElement('canvas');
       capa.className = 'chispa-capa'; capa.setAttribute('aria-hidden', 'true');
       document.body.append(capa);
-      confeti(capa, { ox: c.x, oy: c.y, cantidad: 40, lluvia: false, maxMs: 1200 });
-      setTimeout(() => capa.remove(), 1300);
-    }
-    if (op.texto) {
-      const pill = document.createElement('div');
-      pill.className = 'chispa-pill'; pill.setAttribute('role', 'status');
-      pill.style.setProperty('--px', `${Math.min(innerWidth - 120, Math.max(120, c.x))}px`); pill.style.setProperty('--py', `${c.y}px`);
-      pill.innerHTML = `<svg viewBox="0 0 553 544" aria-hidden="true"><path d="${ISO.caraIzq}"/><path d="${ISO.caraDer}"/><path class="chi-si" d="${ISO.solapaIzq}"/><path class="chi-sd" d="${ISO.solapaDer}"/></svg><span class="chi-txt"><b>${op.texto}</b>${op.sub ? `<small>${op.sub}</small>` : ''}</span>`;
-      document.body.append(pill);
-      setTimeout(() => pill.remove(), 1300);
-    }
+      confeti(capa, { ox: r.left + r.width / 2, oy: r.top + r.height * 0.2, cantidad: 34, lluvia: false, maxMs: 1100 });
+      setTimeout(() => capa.remove(), 1200);
+    } });
+    setTimeout(() => pill.remove(), FIN + 300);
   }
 
   window.Celebra = { fiesta, chispa, acorde };
