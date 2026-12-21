@@ -182,10 +182,10 @@
     const item = $(`.order-item[data-id="${id}"]`);
     gsap.set(all.filter((i) => i !== item), { autoAlpha: 1, y: 0 });
     if (!item) return;
+    // Una sola animación al crear: el pedido cae en la lista y de ahí sale la chispa (celebra.js); sin saltos extra en otros lados
     gsap.fromTo(item, { y: -18, scale: 0.96, autoAlpha: 0 },
-      { y: 0, scale: 1, autoAlpha: 1, duration: 0.8, ease: 'back.out(1.8)', clearProps: 'transform', delay: 0.2 });
-    fillTracks([item], 0.35);
-    boxHop($('.app-header .brand-mark'));
+      { y: 0, scale: 1, autoAlpha: 1, duration: 0.45, ease: 'back.out(1.8)', clearProps: 'transform', delay: 0.05 });
+    fillTracks([item], 0.2);
     gsap.fromTo('.stat-total', { scale: 1.07 }, { scale: 1, duration: 0.9, ease: 'elastic.out(1, 0.45)', clearProps: 'transform' });
   }
 
