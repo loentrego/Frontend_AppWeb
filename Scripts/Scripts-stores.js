@@ -123,9 +123,9 @@
       <div class="descarga descarga-pedido">
         <button type="button" class="descarga-btn" data-action="download-guide"${o.estado === 'cancelado' ? ' disabled' : ''}>
           <span class="descarga-ico" aria-hidden="true">${ICONO_BAJAR}</span>
-          <span class="descarga-txt"><b>Guía de envío</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : 'PDF · ' + window.LE.formatGuia(o.codigo)}</small></span>
+          <span class="descarga-txt"><b>${o.estado === 'cancelado' ? 'Guía de envío' : 'Descargar'}</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : 'Guía · PDF'}</small></span>
         </button>
-        ${o.estado === 'cancelado' ? '' : `<button type="button" class="imprimir-btn" data-action="print-guide" aria-label="Imprimir guía" title="Imprimir">${ICONO_IMPRIMIR}<span>Imprimir</span></button>${versionHTML()}`}
+        ${o.estado === 'cancelado' ? '' : `<button type="button" class="descarga-btn descarga-imprimir" data-action="print-guide" aria-label="Imprimir guía"><span class="descarga-ico" aria-hidden="true">${ICONO_IMPRIMIR}</span><span class="descarga-txt"><b>Imprimir</b><small>directo</small></span></button>${versionHTML()}`}
       </div>
 
       <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
