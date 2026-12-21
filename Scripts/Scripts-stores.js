@@ -339,7 +339,7 @@
       const r = item?.getBoundingClientRect();
       const visible = r && r.top > 60 && r.bottom < innerHeight - 40;
       window.LE.chispa({ desde: visible ? item : desde, texto: `Pedido <i>#${n}</i> de hoy` });
-    }, 330);   // justo cuando el pedido termina de caer en la lista
+    }, 220);   // justo cuando el pedido termina de caer en la lista
   }
 
   // ---------- Historial (Mi cuenta): todos los pedidos, por día, con búsqueda ----------

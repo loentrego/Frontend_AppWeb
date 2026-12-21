@@ -44,12 +44,12 @@
   /* chispa = ventanita que nace de arriba hacia abajo, con la caja que se abre adentro */
   .chispa-pill{position:fixed;z-index:2147482001;left:var(--px);top:var(--py);display:flex;align-items:center;gap:11px;padding:9px 18px 9px 10px;border-radius:16px;
     background:#3422A8;color:#fff;font-family:'Outfit','Inter',system-ui,sans-serif;box-shadow:0 20px 44px -18px rgba(20,14,90,.85),0 0 0 1px rgba(255,255,255,.08) inset;pointer-events:none;white-space:nowrap;
-    transform:translateX(-50%);transform-origin:50% 0;clip-path:inset(0 0 100% 0 round 16px);animation:chi-nace .32s cubic-bezier(.2,.9,.25,1) forwards, chi-recoge .24s cubic-bezier(.6,0,.8,.4) var(--fin,1.3s) forwards}
+    transform:translateX(-50%);transform-origin:50% 0;clip-path:inset(0 0 100% 0 round 16px);animation:chi-nace .22s cubic-bezier(.2,.9,.25,1) forwards, chi-recoge .2s cubic-bezier(.6,0,.8,.4) var(--fin,1.3s) forwards}
   @keyframes chi-nace{0%{clip-path:inset(0 0 100% 0 round 16px);transform:translateX(-50%) translateY(-8px) scaleY(.9)}100%{clip-path:inset(0 0 0 0 round 16px);transform:translateX(-50%)}}
   @keyframes chi-recoge{0%{clip-path:inset(0 0 0 0 round 16px);opacity:1}100%{clip-path:inset(0 0 100% 0 round 16px);opacity:.4;transform:translateX(-50%) translateY(-6px)}}
-  .chispa-pill .chi-caja{width:38px;height:38px;flex:none;overflow:visible;opacity:0;animation:chi-cae .34s .1s cubic-bezier(.3,1.5,.5,1) forwards}
+  .chispa-pill .chi-caja{width:38px;height:38px;flex:none;overflow:visible;opacity:0;animation:chi-cae .24s .05s cubic-bezier(.3,1.5,.5,1) forwards}
   @keyframes chi-cae{0%{opacity:0;transform:translateY(-16px) scale(.7)}50%{opacity:1;transform:translateY(1px) scale(1.12,.86)}100%{opacity:1;transform:none}}
-  .chispa-pill .chi-txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;opacity:0;animation:chi-txt .3s .18s cubic-bezier(.2,.8,.3,1) forwards}
+  .chispa-pill .chi-txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px;opacity:0;animation:chi-txt .22s .1s cubic-bezier(.2,.8,.3,1) forwards}
   @keyframes chi-txt{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
   .chispa-pill b{font-size:1rem;font-weight:800;line-height:1.15}.chispa-pill small{font-size:.78rem;opacity:.78;line-height:1.2}.chispa-pill i{font-style:normal;color:#B5DB2E}
   .cel-cargando{animation:cel-carga .18s ease}
@@ -90,6 +90,7 @@
     const dibujar = (t) => {
       const dt = t - t0; let quedan = 0;
       ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = dt > maxMs - 450 ? Math.max(0, (maxMs - dt) / 450) : 1;   // se desvanece al final, nunca se corta de golpe
       for (const p of piezas) {
         if (dt < p.demora) { quedan++; continue; }
         p.vy += p.vy > 3.2 ? 0.04 : 0.32; p.vx *= 0.985; p.vy *= 0.985; p.osc += 0.12;
@@ -266,7 +267,7 @@
   //  Una ventanita que nace de arriba hacia abajo un poco más abajo del pedido; adentro cae la caja,
   //  levanta una solapa y luego la otra, salta el confeti y se recoge sola (~1,5 s). No bloquea nada.
   //  Perillas: FIN (ms en pantalla antes de recogerse), BAJA (px por debajo del centro del origen).
-  const FIN = 1300, BAJA = 6;
+  const FIN = 950, BAJA = 6, CONFETI = 80;   // CONFETI: papelitos por chispa
   function chispa(op = {}) {
     estilo();
     document.querySelectorAll('.chispa-pill').forEach((x) => x.remove());
@@ -280,16 +281,16 @@
     document.body.append(pill);
     const caja = pill.querySelector('.chi-caja');
     vibrar(12);
-    abrirCaja(caja, { espera: 300, tSol: 300, entre: 110, alAbrir: () => {
+    abrirCaja(caja, { espera: 170, tSol: 230, entre: 70, alAbrir: () => {
       vibrar([10, 30, 14]);
       if (quieto()) return;
       const r = caja.getBoundingClientRect(), capa = document.createElement('canvas');
       capa.className = 'chispa-capa'; capa.setAttribute('aria-hidden', 'true');
       document.body.append(capa);
-      confeti(capa, { ox: r.left + r.width / 2, oy: r.top + r.height * 0.2, cantidad: 34, lluvia: false, maxMs: 1100 });
-      setTimeout(() => capa.remove(), 1200);
+      confeti(capa, { ox: r.left + r.width / 2, oy: r.top + r.height * 0.2, cantidad: CONFETI, lluvia: false, maxMs: 1500 });
+      setTimeout(() => capa.remove(), 1600);
     } });
-    setTimeout(() => pill.remove(), FIN + 300);
+    setTimeout(() => pill.remove(), FIN + 240);
   }
 
   window.Celebra = { fiesta, chispa, acorde };
