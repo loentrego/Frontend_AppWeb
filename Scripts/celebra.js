@@ -11,7 +11,7 @@
      vibración que acompaña el conteo y un acorde suave (solo en la fiesta, a volumen bajo).
    · Final fuerte (regla pico-final): el último mensaje dice el valor de lo que pasó y el siguiente paso.
    · Nunca atrapa: se cierra sola, con un toque o con Enter/Escape; con "reducir movimiento" no hay animación.
-   API:  Celebra.fiesta({ desde, numero, unidad, kicker, titulo, sub, boton, duracion }) → Promise (al cerrarse)
+   API:  Celebra.fiesta({ desde, numero, unidad, titulo, duracion }) → Promise (al cerrarse; casi sin texto: número + una palabra)
          Celebra.chispa({ desde, texto, sub })   (no bloquea)
    ===================================================================== */
 (() => {
@@ -23,29 +23,20 @@
 
   // ---------- Estilos (se inyectan una vez: los formularios no necesitan CSS aparte) ----------
   const CSS = `
-  .celebra{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:32px;color:#fff;cursor:pointer;font-family:'Outfit','Inter',system-ui,sans-serif;
-    background:radial-gradient(120% 80% at 50% 0%,#4A36D6 0%,#3422A8 45%,#1E1670 100%);clip-path:circle(0 at var(--cx) var(--cy));transition:clip-path .75s cubic-bezier(.7,0,.2,1)}
+  .celebra{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;align-content:center;gap:6px;padding:32px;color:#fff;cursor:pointer;font-family:'Outfit','Inter',system-ui,sans-serif;
+    background:radial-gradient(110% 75% at 50% 42%,#4A36D6 0%,#3422A8 48%,#1E1670 100%);clip-path:circle(0 at var(--cx) var(--cy));transition:clip-path .7s cubic-bezier(.7,0,.2,1)}
   .celebra.activa{clip-path:circle(150vmax at var(--cx) var(--cy))}
-  .celebra.saliendo{clip-path:circle(150vmax at var(--cx) var(--cy));opacity:0;transform:scale(1.03);transition:opacity .4s ease,transform .4s ease}
+  .celebra.saliendo{clip-path:circle(150vmax at var(--cx) var(--cy));opacity:0;transform:scale(1.04);transition:opacity .35s ease,transform .35s ease}
   .celebra canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-  .celebra-cont{position:relative;display:grid;justify-items:center;gap:10px;text-align:center;max-width:540px}
-  .celebra-anillo{position:absolute;left:50%;top:38%;width:260px;height:260px;margin:-130px 0 0 -130px;border-radius:50%;border:2px solid rgba(181,219,46,.5);opacity:0;pointer-events:none}
-  .celebra.activa .celebra-anillo{animation:cel-anillo 1.6s .55s cubic-bezier(.2,.7,.3,1) 2}
-  @keyframes cel-anillo{0%{transform:scale(.4);opacity:.8}100%{transform:scale(1.6);opacity:0}}
-  .celebra-kicker{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#B5DB2E;opacity:0;transform:translateY(8px);transition:all .4s .45s ease}
-  .celebra-cifra{display:flex;align-items:baseline;gap:10px;opacity:0;transform:scale(.6);transition:opacity .3s .3s ease,transform .6s .3s cubic-bezier(.34,1.7,.5,1)}
-  .celebra-num{font-size:clamp(5rem,18vw,9rem);font-weight:800;line-height:.9;color:#B5DB2E;font-variant-numeric:tabular-nums;text-shadow:0 18px 50px rgba(181,219,46,.35)}
-  .celebra-num.llego{animation:cel-pop .45s cubic-bezier(.34,1.8,.5,1)}
-  @keyframes cel-pop{40%{transform:scale(1.14)}}
-  .celebra-unidad{font-size:clamp(1rem,3.4vw,1.4rem);font-weight:700;opacity:.85}
-  .celebra-titulo{margin:0;font-size:clamp(2rem,7vw,3.2rem);font-weight:800;line-height:1.05;letter-spacing:-.02em}
-  .celebra-titulo span{display:inline-block;opacity:0;transform:translateY(28px) rotate(4deg);transition:opacity .35s ease,transform .6s cubic-bezier(.34,1.6,.5,1);transition-delay:calc(.55s + var(--i)*.07s)}
-  .celebra-sub{margin:0;max-width:36ch;font-size:1.02rem;line-height:1.45;opacity:0;transition:opacity .5s .95s ease;color:rgba(255,255,255,.84)}
-  .celebra-btn{margin-top:14px;min-width:200px;min-height:52px;padding:0 28px;border:0;border-radius:999px;background:#B5DB2E;color:#1A2400;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;
-    opacity:0;transform:translateY(14px);transition:opacity .4s 1.1s ease,transform .5s 1.1s cubic-bezier(.34,1.6,.5,1);box-shadow:0 16px 34px -14px rgba(181,219,46,.8)}
-  .celebra.activa .celebra-kicker,.celebra.activa .celebra-sub,.celebra.activa .celebra-btn,.celebra.activa .celebra-cifra,.celebra.activa .celebra-titulo span{opacity:1;transform:none}
-  .celebra-barra{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#B5DB2E;transform-origin:left;transform:scaleX(0);opacity:.7}
-  .celebra.activa .celebra-barra{animation:cel-barra var(--dur,3.6s) linear forwards}
+  .cel-escena{position:relative;width:min(340px,84vw);aspect-ratio:1;margin-bottom:-18px}
+  .cel-escena svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .cel-num{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(5.5rem,24vw,8.5rem);font-weight:800;line-height:1;color:#B5DB2E;font-variant-numeric:tabular-nums;
+    text-shadow:0 14px 44px rgba(181,219,46,.4);opacity:0;transform:scale(.2)}
+  .cel-titulo{margin:0;font-size:clamp(2.1rem,8vw,3.2rem);font-weight:800;letter-spacing:-.02em;line-height:1;text-align:center;white-space:nowrap}
+  .cel-titulo span{display:inline-block;opacity:0;transform:translateY(.6em) scale(.7)}
+  .cel-unidad{margin:2px 0 0;font-size:1rem;font-weight:600;letter-spacing:.02em;color:rgba(255,255,255,.75);opacity:0;text-align:center}
+  .celebra-barra{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#B5DB2E;transform-origin:left;transform:scaleX(0);opacity:.6}
+  .celebra.activa .celebra-barra{animation:cel-barra var(--dur,2.8s) linear forwards}
   @keyframes cel-barra{to{transform:scaleX(1)}}
   .chispa-capa{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
   .chispa-pill{position:fixed;z-index:2147482001;left:var(--px);top:var(--py);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 18px;border-radius:18px;
@@ -107,63 +98,125 @@
   }
   const centro = (el, def) => { const r = el?.getBoundingClientRect?.(); return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : def; };
 
-  // ---------- FIESTA: pantalla completa ----------
+  // ---------- FIESTA: pantalla completa, casi sin texto (motion design) ----------
+  //  1) el color inunda desde el botón · 2) una ruta punteada se dibuja y un cometa lima la recorre (el viaje del pedido)
+  //  3) llega a la caja de LoEntrego: la caja se aplasta y rebota, salen anillos, rayos y confeti
+  //  4) si hay número, la caja se vuelve el número; abajo, una sola palabra que entra letra por letra.
+  //  Perillas: duracion (total), VIAJE (ms del cometa), RUTA (forma del camino).
+  const RUTA = 'M 34 372 C 96 352 66 282 128 262 C 200 240 250 318 296 268 C 330 232 266 196 200 200';
+  const VIAJE = 820;
+  const CAJA = `<g class="cel-caja" transform="translate(200 200) scale(1.45)">
+      <g class="cel-caja-in">
+        <path d="M0 -46 L40 -23 L0 0 L-40 -23 Z" fill="#B5DB2E"/>
+        <path d="M-40 -23 L0 0 L0 46 L-40 23 Z" fill="#FFFFFF"/>
+        <path d="M40 -23 L0 0 L0 46 L40 23 Z" fill="#C3B9FF"/>
+        <path d="M-20 -34.5 L20 -11.5" stroke="#3422A8" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+      </g></g>`;
   function fiesta(op = {}) {
     estilo();
     document.querySelector('.celebra')?.remove();
     const c = centro(op.desde, { x: innerWidth / 2, y: innerHeight * 0.7 });
     if (op.desde?.classList) { op.desde.classList.add('cel-cargando'); setTimeout(() => op.desde.classList?.remove('cel-cargando'), 200); }
-    const dur = op.duracion || 3600;
+    const dur = op.duracion || 2900, hayNum = op.numero != null, q = quieto();
     const el = document.createElement('div');
     el.className = 'celebra';
     el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'assertive');
+    el.setAttribute('aria-label', [hayNum ? op.numero : '', op.titulo, op.unidad].filter(Boolean).join(' '));
     el.style.setProperty('--cx', `${c.x}px`); el.style.setProperty('--cy', `${c.y}px`); el.style.setProperty('--dur', `${dur}ms`);
-    el.innerHTML = `<canvas aria-hidden="true"></canvas><span class="celebra-anillo" aria-hidden="true"></span>
-      <div class="celebra-cont">
-        ${op.kicker ? `<span class="celebra-kicker">${esc(op.kicker)}</span>` : ''}
-        ${op.numero != null ? `<div class="celebra-cifra"><b class="celebra-num">0</b><span class="celebra-unidad">${esc(op.unidad || '')}</span></div>` : ''}
-        <h2 class="celebra-titulo">${String(op.titulo || '¡Listo!').split(' ').map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' ')}</h2>
-        ${op.sub ? `<p class="celebra-sub">${esc(op.sub)}</p>` : ''}
-        <button type="button" class="celebra-btn">${esc(op.boton || 'Seguir')}</button>
-      </div><span class="celebra-barra" aria-hidden="true"></span>`;
-    // la fiesta empieza un instante después de que el botón "se carga": anticipación → alivio
+    const rayos = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2;
+      return `<line x1="${200 + Math.cos(a) * 96}" y1="${200 + Math.sin(a) * 96}" x2="${200 + Math.cos(a) * 150}" y2="${200 + Math.sin(a) * 150}" stroke="${i % 2 ? '#FFFFFF' : '#B5DB2E'}" stroke-width="6" stroke-linecap="round" class="cel-rayo"/>`; }).join('');
+    el.innerHTML = `<canvas aria-hidden="true"></canvas>
+      <div class="cel-escena" aria-hidden="true">
+        <svg viewBox="0 0 400 400">
+          <path class="cel-fondo" d="${RUTA}" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
+          <path class="cel-traza" d="${RUTA}" fill="none" stroke="#B5DB2E" stroke-width="6" stroke-linecap="round"/>
+          <circle class="cel-anillo" cx="200" cy="200" r="80" fill="none" stroke="#B5DB2E" stroke-width="3" opacity="0"/>
+          <circle class="cel-anillo" cx="200" cy="200" r="80" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0"/>
+          <g class="cel-rayos" opacity="0">${rayos}</g>
+          ${CAJA}
+          <g class="cel-cometa"><circle r="20" fill="#B5DB2E" opacity=".25"/><circle r="9" fill="#B5DB2E"/></g>
+        </svg>
+        ${hayNum ? `<b class="cel-num">0</b>` : ''}
+      </div>
+      <h2 class="cel-titulo">${[...String(op.titulo || '¡Listo!')].map((ch, i) => `<span style="--i:${i}">${ch === ' ' ? '&nbsp;' : esc(ch)}</span>`).join('')}</h2>
+      ${op.unidad ? `<p class="cel-unidad">${esc(op.unidad)}</p>` : ''}
+      <span class="celebra-barra" aria-hidden="true"></span>`;
+    const $ = (sel) => el.querySelector(sel), $$ = (sel) => [...el.querySelectorAll(sel)];
+    const traza = $('.cel-traza'), cometa = $('.cel-cometa'), caja = $('.cel-caja-in');
+    const largo = traza.getTotalLength();
+    traza.style.strokeDasharray = `${largo}`; traza.style.strokeDashoffset = `${largo}`;
+    caja.style.transformOrigin = '0px 0px'; caja.style.transformBox = 'view-box';
+    let parar = () => {};
+    const timers = [];
+    const luego = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const anim = (n, k, o) => n?.animate(k, { fill: 'forwards', ...o });
+
+    // La llegada: la caja rebota, anillos, rayos, confeti desde la caja, vibración y el acorde
+    const llegar = () => {
+      vibrar([22, 50, 30]);
+      if (op.sonido !== false) acorde();
+      anim(caja, [{ transform: 'scale(1)' }, { transform: 'scale(1.35,.7)' }, { transform: 'scale(.86,1.2)' }, { transform: 'scale(1.06,.96)' }, { transform: 'scale(1)' }], { duration: 520, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+      $$('.cel-anillo').forEach((r, i) => anim(r, [{ opacity: .9, transform: 'scale(.6)' }, { opacity: 0, transform: 'scale(2.6)' }], { duration: 900, delay: i * 140, easing: 'cubic-bezier(.2,.7,.3,1)' }));
+      $$('.cel-anillo').forEach((r) => { r.style.transformOrigin = '200px 200px'; r.style.transformBox = 'view-box'; });
+      const ry = $('.cel-rayos'); ry.style.transformOrigin = '200px 200px'; ry.style.transformBox = 'view-box';
+      anim(ry, [{ opacity: 1, transform: 'scale(.6) rotate(0deg)' }, { opacity: 0, transform: 'scale(1.35) rotate(18deg)' }], { duration: 620, easing: 'cubic-bezier(.2,.8,.3,1)' });
+      anim(cometa, [{ opacity: 1 }, { opacity: 0 }], { duration: 160 });
+      // la ruta ya cumplió: se apaga para que quede limpio el número y la palabra
+      anim(traza, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 250 });
+      anim($('.cel-fondo'), [{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: 250 });
+      if (!q) { const r = $('.cel-escena').getBoundingClientRect(); parar = confeti(el.querySelector('canvas'), { ox: r.left + r.width / 2, oy: r.top + r.height / 2, cantidad: Math.min(150, Math.round(innerWidth / 6)) }); }
+      // con número: la caja se encoge y el número sale de ella contando
+      if (hayNum) {
+        luego(260, () => {
+          anim(caja, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.2) rotate(-25deg)', opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.3)' });
+          const num = $('.cel-num'), meta = Number(op.numero) || 0;
+          anim(num, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 1, transform: 'scale(1.12)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 620, delay: 120, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+          const t0 = performance.now() + 120, d = Math.min(900, 280 + meta * 90);
+          let ultimo = 0;
+          const paso = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / d)), v = Math.round(meta * (1 - Math.pow(1 - k, 3)));
+            num.textContent = String(v); if (v !== ultimo && meta <= 20) { vibrar(7); ultimo = v; } if (k < 1) requestAnimationFrame(paso); };
+          requestAnimationFrame(paso);
+        });
+      } else {
+        // sin número, la caja se queda flotando suave
+        luego(560, () => caja.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-7px)' }, { transform: 'translateY(0)' }], { duration: 1400, iterations: Infinity, easing: 'ease-in-out' }));
+      }
+      // la palabra, letra por letra con resorte; luego la línea chiquita
+      $$('.cel-titulo span').forEach((sp, i) => anim(sp, [{ opacity: 0, transform: 'translateY(.6em) scale(.7)' }, { opacity: 1, transform: 'translateY(-.08em) scale(1.06)' }, { opacity: 1, transform: 'none' }],
+        { duration: 520, delay: 240 + i * 38, easing: 'cubic-bezier(.3,1.5,.5,1)' }));
+      anim($('.cel-unidad'), [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: 520, easing: 'ease-out' });
+    };
+
     setTimeout(() => {
       document.body.append(el);
       requestAnimationFrame(() => el.classList.add('activa'));
-      vibrar([18, 60, 18, 60, 40]);
-      if (op.sonido !== false) setTimeout(() => acorde(), 380);
-    }, quieto() ? 0 : 160);
-
-    const num = el.querySelector('.celebra-num'), meta = Number(op.numero) || 0;
-    if (num) {
-      if (quieto() || meta <= 0) num.textContent = String(meta);
-      else {
-        const t0 = performance.now() + 520, d = Math.min(1100, 300 + meta * 120);
-        let ultimo = 0;
-        const paso = (t) => {
-          const k = Math.max(0, Math.min(1, (t - t0) / d)), v = Math.round(meta * (1 - Math.pow(1 - k, 3)));
-          num.textContent = String(v);
-          if (v !== ultimo && meta <= 20) { vibrar(8); ultimo = v; }
-          if (k < 1) requestAnimationFrame(paso); else num.classList.add('llego');
-        };
-        requestAnimationFrame(paso);
-      }
-    }
-    let parar = () => {};
-    if (!quieto()) setTimeout(() => { parar = confeti(el.querySelector('canvas'), { ox: c.x, oy: c.y, cantidad: Math.min(160, Math.round(innerWidth / 6)) }); }, 200);
+      vibrar(14);
+      if (q) { traza.style.strokeDashoffset = '0'; cometa.style.display = 'none'; luego(0, llegar); return; }
+      // el viaje: la ruta se dibuja y el cometa la recorre (posición calculada sobre el camino, con aceleración)
+      const t0 = performance.now() + 260;
+      const viaje = (t) => {
+        const k = Math.max(0, Math.min(1, (t - t0) / VIAJE)), e = k < 1 ? 1 - Math.pow(1 - k, 2.2) * (1 - k * 0.0) : 1;
+        const ease = k * k * (3 - 2 * k) * 0.35 + Math.pow(k, 2.2) * 0.65;   // arranca suave y acelera al llegar
+        const pt = traza.getPointAtLength(largo * ease);
+        cometa.setAttribute('transform', `translate(${pt.x} ${pt.y})`);
+        traza.style.strokeDashoffset = `${largo * (1 - ease)}`;
+        if (k < 1) requestAnimationFrame(viaje); else llegar();
+        return e;
+      };
+      requestAnimationFrame(viaje);
+    }, q ? 0 : 150);
 
     return new Promise((resolve) => {
       let hecho = false;
       const tecla = (e) => { if (e.key === 'Escape' || e.key === 'Enter') cerrar(); };
       const cerrar = () => {
-        if (hecho) return; hecho = true; parar(); removeEventListener('keydown', tecla);
+        if (hecho) return; hecho = true; parar(); timers.forEach(clearTimeout); removeEventListener('keydown', tecla);
         el.classList.remove('activa'); el.classList.add('saliendo');
-        setTimeout(() => { el.remove(); resolve(); }, 420);
+        setTimeout(() => { el.remove(); resolve(); }, 380);
       };
       el.addEventListener('click', cerrar);
       addEventListener('keydown', tecla);
-      setTimeout(cerrar, dur + 160);
-      setTimeout(() => el.querySelector('.celebra-btn')?.focus({ preventScroll: true }), 700);
+      setTimeout(cerrar, dur + 160 + (q ? 0 : VIAJE));
     });
   }
 

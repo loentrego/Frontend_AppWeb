@@ -526,9 +526,8 @@
     const origen = btn.getBoundingClientRect();
     closeSheet($('#sheet-prueba'));
     const hechas = entregasHechas(store.all()), quedan = ruta(store.all()).length;
-    await window.LE.celebrar({ desde: { getBoundingClientRect: () => origen }, numero: hechas, unidad: hechas === 1 ? 'entrega hoy' : 'entregas hoy',
-      kicker: r.cobro > 0 ? `Cobraste ${money(r.cobro)}` : 'Pedido entregado', titulo: quedan ? '¡Entregado!' : '¡Ruta completa!',
-      sub: quedan ? `Vas muy bien. Te quedan ${pl(quedan, 'parada', 'paradas')}.` : 'Entregaste todo lo de hoy. Gracias por tu trabajo.', boton: quedan ? 'Siguiente parada' : 'Listo', duracion: quedan ? 3000 : 4200 });
+    await window.LE.celebrar({ desde: { getBoundingClientRect: () => origen }, numero: hechas, titulo: quedan ? '¡Entregado!' : '¡Ruta completa!',
+      unidad: r.cobro > 0 ? `+${money(r.cobro)} cobrados` : hechas === 1 ? 'entrega hoy' : 'entregas hoy' });
     if (!$('#foco').hidden) siguientePendiente();
   }
   on('entregar', (el) => { const o = store.get(el.dataset.id); if (o) abrirPrueba(o); });

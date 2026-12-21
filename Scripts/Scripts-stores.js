@@ -331,14 +331,12 @@
 
   // Al crear un pedido: una chispa corta que sale del pedido nuevo en la lista (no frena al que crea muchos seguidos).
   //  El primero del día y los redondos (10, 25, 50, 100…) se celebran en grande: son metas que sí se sienten.
-  const REDONDOS = { 1: ['¡Primer pedido del día!', 'Arrancaste. La guía ya está lista para imprimir.'], 10: ['¡Diez pedidos hoy!', 'Vas con todo. Imprime las guías de hoy en una sola hoja.'],
-    25: ['¡25 pedidos hoy!', 'Un día grande. Nosotros nos encargamos de que lleguen.'], 50: ['¡50 pedidos hoy!', 'Medio centenar. Qué día.'], 100: ['¡Cien pedidos hoy!', 'Histórico. Gracias por confiar en LoEntrego.'] };
+  const REDONDOS = { 1: '¡Arrancamos!', 10: '¡Vas volando!', 25: '¡Qué día!', 50: '¡Imparable!', 100: '¡Histórico!' };
   function celebrarPedido(o, origen) {
     const n = store.all().filter((x) => esDeHoy(x) && x.estado !== 'cancelado').length;
     const desde = { getBoundingClientRect: () => origen };
     if (REDONDOS[n]) {
-      const [titulo, sub] = REDONDOS[n];
-      window.LE.celebrar({ desde, numero: n, unidad: n === 1 ? 'pedido hoy' : 'pedidos hoy', kicker: `Guía ${formatGuia(o.codigo)}`, titulo, sub, boton: 'Seguir', duracion: 3000 });
+      window.LE.celebrar({ desde, numero: n, titulo: REDONDOS[n], unidad: n === 1 ? 'primer pedido de hoy' : 'pedidos hoy' });
       return;
     }
     // la chispa sale del pedido recién puesto en la lista (si ya se ve); si no, de donde estaba el botón
@@ -346,7 +344,7 @@
       const item = $(`.order-item[data-id="${o.id}"]`);
       const r = item?.getBoundingClientRect();
       const visible = r && r.top > 60 && r.bottom < innerHeight - 40;
-      window.LE.chispa({ desde: visible ? item : desde, texto: `Pedido <i>#${n}</i> de hoy`, sub: escapeHTML(`Guía ${formatGuia(o.codigo)} · envío ${money(o.tarifa || 0)}`) });
+      window.LE.chispa({ desde: visible ? item : desde, texto: `Pedido <i>#${n}</i> de hoy` });
     }, 380);
   }
 
@@ -640,8 +638,7 @@
           <p class="sheet-sub">${plural(r.entregados, 'pedido va', 'pedidos van')} camino a la bodega.</p></div>
         <button type="button" class="btn btn-primary btn-block" data-action="ent-reescanear">Escanear otro repartidor</button>
         <button type="button" class="btn btn-ghost btn-block ent-otra" data-action="close-sheet">Cerrar</button>`;
-      await window.LE.celebrar({ desde: { getBoundingClientRect: () => origen }, numero: r.entregados, unidad: r.entregados === 1 ? 'pedido' : 'pedidos',
-        kicker: 'Entrega al repartidor', titulo: '¡Van en camino!', sub: `${corto} ya los tiene. Te avisamos cuando lleguen a la bodega y a cada cliente.`, boton: 'Seguir' });
+      await window.LE.celebrar({ desde: { getBoundingClientRect: () => origen }, numero: r.entregados, titulo: '¡En camino!', unidad: `con ${corto}` });
     } catch (e) {
       btn.disabled = false; toast(e.message, 'error');
       if (e.estado === 410) escanearDeNuevo();
