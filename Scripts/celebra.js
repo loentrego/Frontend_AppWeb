@@ -40,7 +40,7 @@
   .celebra-barra{position:absolute;left:0;bottom:0;height:3px;width:100%;background:#B5DB2E;transform-origin:left;transform:scaleX(0);opacity:.6}
   .celebra.activa .celebra-barra{animation:cel-barra var(--dur,2.8s) linear forwards}
   @keyframes cel-barra{to{transform:scaleX(1)}}
-  .chispa-capa{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
+  .chispa-capa{position:fixed;inset:0;width:100vw;height:100vh;z-index:2147482000;pointer-events:none}
   /* chispa = ventanita que nace de arriba hacia abajo, con la caja que se abre adentro */
   .chispa-pill{position:fixed;z-index:2147482001;left:var(--px);top:var(--py);display:flex;align-items:center;gap:11px;padding:9px 18px 9px 10px;border-radius:16px;
     background:#3422A8;color:#fff;font-family:'Outfit','Inter',system-ui,sans-serif;box-shadow:0 20px 44px -18px rgba(20,14,90,.85),0 0 0 1px rgba(255,255,255,.08) inset;pointer-events:none;white-space:nowrap;
@@ -76,29 +76,34 @@
   }
 
   // ---------- Confeti en un canvas (física sencilla: gravedad, aire, giro y aleteo) ----------
-  function confeti(cv, { ox, oy, cantidad, lluvia = true, maxMs = 5200 }) {
+  // Física por TIEMPO (no por cuadro): se ve igual a 60 Hz, a 120 Hz (iPhone Pro) o a 30 Hz (modo de bajo consumo).
+  //  paleta: colores; sobre fondos claros (la app) se usan colores fuertes, porque blanco y pasteles no se ven.
+  const VIVOS = ['#3422A8', '#B5DB2E', '#FF5A79', '#FFA51F', '#16B892', '#4F7CFF', '#8B5CF6'];
+  function confeti(cv, { ox, oy, cantidad, lluvia = true, maxMs = 5200, paleta = COLORES, fuerza = 1, tam = 1 }) {
     const ctx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
     const pieza = (i, x, y, vx, vy, demora) => ({ x, y, vx, vy, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35,
-      w: 6 + Math.random() * 7, h: 3 + Math.random() * 4, c: COLORES[i % COLORES.length], punto: Math.random() < 0.25, osc: Math.random() * 6.3, demora });
-    const piezas = Array.from({ length: cantidad }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.9, v = 8 + Math.random() * 13;
-      return pieza(i, ox, oy, Math.cos(a) * v, Math.sin(a) * v, Math.random() * 90); });
+      w: (6 + Math.random() * 7) * tam, h: (3 + Math.random() * 4) * tam, c: paleta[i % paleta.length], punto: Math.random() < 0.25, osc: Math.random() * 6.3, demora });
+    const piezas = Array.from({ length: cantidad }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = (6 + Math.random() * 11) * fuerza;
+      return pieza(i, ox, oy, Math.cos(a) * v, Math.sin(a) * v, Math.random() * 60); });
     if (lluvia) piezas.push(...Array.from({ length: Math.round(cantidad * 0.7) }, (_, i) =>
       pieza(i + 3, Math.random() * W, -20 - Math.random() * 120, (Math.random() - 0.5) * 2, 1 + Math.random() * 2, 500 + Math.random() * 900)));
     const t0 = performance.now();
-    let raf = 0, vivo = true;
+    let raf = 0, vivo = true, antes = t0;
     const dibujar = (t) => {
-      const dt = t - t0; let quedan = 0;
+      const dt = t - t0, k = Math.min(3, Math.max(0.25, (t - antes) / 16.67)); antes = t;   // k = cuántos "cuadros de 60 Hz" pasaron
+      let quedan = 0;
       ctx.clearRect(0, 0, W, H);
       ctx.globalAlpha = dt > maxMs - 450 ? Math.max(0, (maxMs - dt) / 450) : 1;   // se desvanece al final, nunca se corta de golpe
       for (const p of piezas) {
         if (dt < p.demora) { quedan++; continue; }
-        p.vy += p.vy > 3.2 ? 0.04 : 0.32; p.vx *= 0.985; p.vy *= 0.985; p.osc += 0.12;
-        p.x += p.vx + Math.sin(p.osc) * 0.6; p.y += p.vy; p.rot += p.vr;
+        const roce = Math.pow(0.985, k);
+        p.vy += (p.vy > 3.2 ? 0.04 : 0.32) * k; p.vx *= roce; p.vy *= roce; p.osc += 0.12 * k;
+        p.x += (p.vx + Math.sin(p.osc) * 0.6) * k; p.y += p.vy * k; p.rot += p.vr * k;
         if (p.y < H + 30) quedan++;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
         if (p.punto) { ctx.beginPath(); ctx.arc(0, 0, p.h, 0, 6.3); ctx.fill(); }
-        else { const k = Math.abs(Math.cos(p.osc)); ctx.fillRect(-p.w / 2, -p.h / 2 * k, p.w, p.h * k + 0.5); }
+        else { const q = Math.abs(Math.cos(p.osc)); ctx.fillRect(-p.w / 2, -p.h / 2 * q, p.w, p.h * q + 0.5); }
         ctx.restore();
       }
       if (vivo && quedan && dt < maxMs) raf = requestAnimationFrame(dibujar); else ctx.clearRect(0, 0, W, H);
@@ -287,7 +292,7 @@
       const r = caja.getBoundingClientRect(), capa = document.createElement('canvas');
       capa.className = 'chispa-capa'; capa.setAttribute('aria-hidden', 'true');
       document.body.append(capa);
-      confeti(capa, { ox: r.left + r.width / 2, oy: r.top + r.height * 0.2, cantidad: CONFETI, lluvia: false, maxMs: 1500 });
+      confeti(capa, { ox: r.left + r.width / 2, oy: r.top + r.height * 0.2, cantidad: CONFETI, lluvia: false, maxMs: 1500, paleta: VIVOS, fuerza: 0.85, tam: 1.3 });
       setTimeout(() => capa.remove(), 1600);
     } });
     setTimeout(() => pill.remove(), FIN + 240);
