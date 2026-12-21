@@ -41,8 +41,15 @@
   .celebra.activa .celebra-barra{animation:cel-barra var(--dur,2.8s) linear forwards}
   @keyframes cel-barra{to{transform:scaleX(1)}}
   .chispa-capa{position:fixed;inset:0;z-index:2147482000;pointer-events:none}
-  .chispa-pill{position:fixed;z-index:2147482001;left:var(--px);top:var(--py);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 18px;border-radius:18px;
+  .chispa-pill{position:fixed;z-index:2147482001;left:var(--px);top:var(--py);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 18px 10px 12px;border-radius:18px;
     background:#3422A8;color:#fff;font-family:'Outfit','Inter',system-ui,sans-serif;box-shadow:0 18px 40px -16px rgba(30,22,112,.8);pointer-events:none;animation:chispa-sube 1.25s cubic-bezier(.2,.8,.3,1) forwards;white-space:nowrap}
+  .chispa-pill{flex-direction:row;gap:9px}.chispa-pill .chi-txt{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+  .chispa-pill svg{width:26px;height:26px;fill:#fff;overflow:visible;animation:chi-caja .5s cubic-bezier(.3,1.6,.5,1) both}
+  .chispa-pill .chi-si{transform-box:fill-box;transform-origin:100% 100%;animation:chi-si .42s .12s cubic-bezier(.3,1.8,.5,1) both}
+  .chispa-pill .chi-sd{transform-box:fill-box;transform-origin:0% 100%;animation:chi-sd .42s .12s cubic-bezier(.3,1.8,.5,1) both}
+  @keyframes chi-caja{0%{transform:translateY(-14px) scale(.6)}55%{transform:translateY(0) scale(1.15,.85)}100%{transform:none}}
+  @keyframes chi-si{0%{transform:none}60%{transform:rotate(-34deg)}100%{transform:rotate(-14deg)}}
+  @keyframes chi-sd{0%{transform:none}60%{transform:rotate(34deg)}100%{transform:rotate(14deg)}}
   .chispa-pill b{font-size:1rem;font-weight:800}.chispa-pill small{font-size:.78rem;opacity:.8}.chispa-pill i{font-style:normal;color:#B5DB2E}
   @keyframes chispa-sube{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-90%) scale(1.04)}25%{transform:translate(-50%,-95%) scale(1)}80%{opacity:1;transform:translate(-50%,-140%)}100%{opacity:0;transform:translate(-50%,-170%)}}
   .cel-cargando{animation:cel-carga .18s ease}
@@ -216,7 +223,7 @@
       const pill = document.createElement('div');
       pill.className = 'chispa-pill'; pill.setAttribute('role', 'status');
       pill.style.setProperty('--px', `${Math.min(innerWidth - 120, Math.max(120, c.x))}px`); pill.style.setProperty('--py', `${c.y}px`);
-      pill.innerHTML = `<b>${op.texto}</b>${op.sub ? `<small>${op.sub}</small>` : ''}`;
+      pill.innerHTML = `<svg viewBox="0 0 553 544" aria-hidden="true"><path d="${ISO.caraIzq}"/><path d="${ISO.caraDer}"/><path class="chi-si" d="${ISO.solapaIzq}"/><path class="chi-sd" d="${ISO.solapaDer}"/></svg><span class="chi-txt"><b>${op.texto}</b>${op.sub ? `<small>${op.sub}</small>` : ''}</span>`;
       document.body.append(pill);
       setTimeout(() => pill.remove(), 1300);
     }

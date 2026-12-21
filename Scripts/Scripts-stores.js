@@ -329,17 +329,11 @@
     }, 450);
   }
 
-  // Al crear un pedido: una chispa corta que sale del pedido nuevo en la lista (no frena al que crea muchos seguidos).
-  //  El primero del día y los redondos (10, 25, 50, 100…) se celebran en grande: son metas que sí se sienten.
-  const REDONDOS = { 1: '¡Arrancamos!', 10: '¡Vas volando!', 25: '¡Qué día!', 50: '¡Imparable!', 100: '¡Histórico!' };
+  // Al crear un pedido: UNA sola animación, siempre la misma: el pedido cae en la lista y de ahí sale la chispa con el isotipo.
+  //  Es corta y no tapa nada, para no frenar al que crea muchos seguidos.
   function celebrarPedido(o, origen) {
     const n = store.all().filter((x) => esDeHoy(x) && x.estado !== 'cancelado').length;
     const desde = { getBoundingClientRect: () => origen };
-    if (REDONDOS[n]) {
-      window.LE.celebrar({ desde, numero: n, titulo: REDONDOS[n], unidad: n === 1 ? 'primer pedido de hoy' : 'pedidos hoy' });
-      return;
-    }
-    // la chispa sale del pedido recién puesto en la lista (si ya se ve); si no, de donde estaba el botón
     setTimeout(() => {
       const item = $(`.order-item[data-id="${o.id}"]`);
       const r = item?.getBoundingClientRect();
