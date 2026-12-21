@@ -167,7 +167,7 @@
   // ---------- El día en tres pasos: recoger → bodega → entregar (siempre visibles; cada uno se puede revisar) ----------
   //  La jornada va de 2:00 a. m. a 2:00 a. m. (Bogotá), igual que en la base
   const jornada = (t) => new Date(new Date(t).getTime() - 7 * 3600e3).toISOString().slice(0, 10);
-  const esHoy = (iso) => !!iso && jornada(iso) === jornada(Date.now());
+  const esHoy = (iso) => !!iso && jornada(iso) === (store.all().find((o) => o.hoy)?.hoy || jornada(Date.now()));   // la jornada de hoy la dice el servidor
   const paso_ = (o, e) => (o.historial || []).some(([x]) => x === e);
   function diaDe(all, n) {
     const recogidos = all.filter((o) => meToca(o).recoger && (o.recogido_en ? esHoy(o.recogido_en) : !REAL && paso_(o, 'recogido')));

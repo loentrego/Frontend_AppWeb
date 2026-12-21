@@ -353,7 +353,7 @@
 .sheet {
   position: relative;
   width: 100%;
-  max-height: 92%;
+  max-height: min(92%, calc(100% - env(safe-area-inset-top, 0px) - 16px));   /* iPhone: la hoja nunca sube hasta la zona de la hora */
   overflow-y: auto;
   padding: var(--space-sm) max(var(--space-lg), calc((100% - 520px) / 2)) var(--space-xl);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
@@ -744,7 +744,7 @@
   .rail-hoy { width: 56px; padding: 10px 0 8px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 20px -12px rgba(181, 219, 46, .8); }
   .rail-hoy b { font-size: 1.5rem; }
   .rail-hoy small { opacity: .75; }
-  [data-disp="escritorio"] [data-role="comercio"] .rail-abrir { display: grid; place-items: center; margin-top: 10px; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff;
+  [data-disp="escritorio"] [data-role="comercio"] .rail-abrir { display: grid; place-items: center; margin-top: auto; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .12); color: #fff;
     transition: background var(--dur-fast) var(--ease); }
   [data-role="comercio"] .rail-abrir:hover { background: rgba(255, 255, 255, .22); }
   .rail-abrir svg { width: 18px; height: 18px; transition: transform .45s cubic-bezier(.22, .9, .25, 1); }
@@ -764,29 +764,3 @@
 .rail-num .rail-de { font-size: 12px; opacity: .65; }
 .rail-num b[data-money-corto] { font-size: .95rem; white-space: nowrap; }
 
-/* ============ Celebración (al estilo Robinhood) ============
-   El color se expande en círculo desde el botón que se tocó; encima, confeti y el número que sube contando. */
-.celebra { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 32px; color: #fff; cursor: pointer;
-  background: radial-gradient(120% 80% at 50% 0%, #4A36D6 0%, #3422A8 45%, #1E1670 100%);
-  clip-path: circle(0 at var(--cx) var(--cy)); transition: clip-path .7s cubic-bezier(.7, 0, .2, 1); }
-.celebra.activa { clip-path: circle(150vmax at var(--cx) var(--cy)); }
-.celebra.saliendo { clip-path: circle(150vmax at var(--cx) var(--cy)); opacity: 0; transform: scale(1.04); transition: opacity .4s ease, transform .4s ease; }
-.celebra-confeti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.celebra-cont { position: relative; display: grid; justify-items: center; gap: 10px; text-align: center; max-width: 520px; }
-.celebra-kicker { font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--brand-lima); opacity: 0; transform: translateY(8px); transition: all .4s .45s ease; }
-.celebra-cifra { display: flex; align-items: baseline; gap: 10px; opacity: 0; transform: scale(.6); transition: opacity .3s .3s ease, transform .6s .3s cubic-bezier(.34, 1.7, .5, 1); }
-.celebra-num { font-family: var(--font-display); font-size: clamp(5rem, 18vw, 9rem); font-weight: 800; line-height: .9; color: var(--brand-lima); font-variant-numeric: tabular-nums; text-shadow: 0 18px 50px rgba(181, 219, 46, .35); }
-.celebra-num.llego { animation: num-pop .45s cubic-bezier(.34, 1.8, .5, 1); }
-@keyframes num-pop { 40% { transform: scale(1.12); } }
-.celebra-unidad { font-family: var(--font-display); font-size: clamp(1rem, 3.4vw, 1.4rem); font-weight: 700; opacity: .85; }
-.celebra-titulo { font-family: var(--font-display); font-size: clamp(2rem, 7vw, 3.2rem); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
-.celebra-titulo span { display: inline-block; opacity: 0; transform: translateY(28px) rotate(4deg); transition: opacity .35s ease, transform .6s cubic-bezier(.34, 1.6, .5, 1); transition-delay: calc(.55s + var(--i) * .07s); }
-.celebra-sub { max-width: 34ch; font-size: var(--fs-md); line-height: 1.45; opacity: 0; transition: opacity .5s .9s ease; color: rgba(255, 255, 255, .82); }
-.celebra-btn { margin-top: 14px; min-width: 200px; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--brand-lima); color: var(--brand-lima-ink); font-family: var(--font-display); font-weight: 800; font-size: var(--fs-md);
-  opacity: 0; transform: translateY(14px); transition: opacity .4s 1.05s ease, transform .5s 1.05s cubic-bezier(.34, 1.6, .5, 1); box-shadow: 0 16px 34px -14px rgba(181, 219, 46, .8); }
-.celebra.activa .celebra-kicker, .celebra.activa .celebra-sub, .celebra.activa .celebra-btn { opacity: 1; transform: none; }
-.celebra.activa .celebra-cifra { opacity: 1; transform: none; }
-.celebra.activa .celebra-titulo span { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .celebra, .celebra * { transition-duration: .01s !important; transition-delay: 0s !important; animation: none !important; }
-}

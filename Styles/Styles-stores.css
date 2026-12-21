@@ -6,13 +6,28 @@
 .orders { display: flex; flex-direction: column; gap: var(--space-sm); }
 /* Sin entregar de días anteriores: un renglón discreto que se despliega */
 .pendientes[hidden] { display: none; }
-.pendientes summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; padding: 0 var(--space-2xs); list-style: none; cursor: pointer;
-  border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: 500; color: var(--text-secondary); }
+/* Pedidos de días anteriores: franja ámbar integrada a la lista (se ve, pero no compite con lo de hoy) */
+.pendientes { margin-bottom: var(--space-sm); border-radius: var(--radius-lg); background: color-mix(in srgb, #FFB547 12%, var(--bg-surface)); border: 1px solid color-mix(in srgb, #FFB547 45%, transparent);
+  box-shadow: inset 4px 0 0 #FFB547; overflow: hidden; transition: background var(--dur-fast) var(--ease); }
+.pendientes summary { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px 10px 16px; list-style: none; cursor: pointer; color: var(--text-primary); }
 .pendientes summary::-webkit-details-marker { display: none; }
-.pendientes summary:hover, .pendientes[open] summary { color: var(--text-primary); }
-.pendientes summary svg { width: 18px; height: 18px; flex: none; transition: transform var(--dur-fast) var(--ease); }
-.pendientes[open] summary svg { transform: rotate(180deg); }
-.pendientes .order-list { padding: var(--space-2xs) 0 var(--space-sm); border-bottom: 1px solid var(--border-subtle); }
+.pendientes summary:hover { background: color-mix(in srgb, #FFB547 8%, transparent); }
+.pend-ico { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: #FFB547; color: #3A2A00; }
+.pend-ico svg { width: 20px; height: 20px; }
+.pend-ico b { position: absolute; top: -6px; right: -8px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; display: grid; place-items: center; background: var(--brand-azul); color: #fff;
+  font-size: 11px; font-weight: 800; box-shadow: 0 0 0 2px var(--bg-surface); }
+.pend-ico::after { content: ''; position: absolute; inset: -4px; border-radius: 15px; border: 2px solid #FFB547; opacity: 0; animation: pend-pulso 2.6s var(--ease) infinite; }
+@keyframes pend-pulso { 0% { transform: scale(.9); opacity: .6; } 70%, 100% { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pend-ico::after { animation: none; } }
+.pend-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pend-txt b { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; }
+.pend-txt small { font-size: var(--fs-2xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pend-ver { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: var(--fs-xs); font-weight: 700; color: var(--text-secondary); }
+.pend-ver svg { width: 18px; height: 18px; transition: transform var(--dur-fast) var(--ease); }
+.pendientes[open] .pend-ver svg { transform: rotate(180deg); }
+.pendientes[open] .pend-ver-txt { display: none; }
+.pendientes .order-list { padding: 0 10px 10px; }
+:root[data-theme="dark"] .pendientes { background: color-mix(in srgb, #FFB547 10%, var(--bg-surface)); }
 .order-fecha { display: block; margin-top: 2px; font-size: var(--fs-2xs); color: var(--text-secondary); }
 
 /* Descargar guías: el botón y, pegado a su extremo, un selector mínimo B/N · Color con un pulgar que se desliza */

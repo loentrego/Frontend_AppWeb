@@ -98,7 +98,7 @@
   const now = () => new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false });
   // Fecha de entrega: la programada; si ya se entregó, el día en que se entregó de verdad
   const fechaTxt = (d) => d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' });
-  const fechaEntrega = (o) => (o.estado === 'entregado' && o.cerrado_en ? fechaTxt(new Date(o.cerrado_en)) : o.fecha_entrega ? fechaTxt(new Date(o.fecha_entrega + 'T12:00:00-05:00')) : '—');
+  const fechaEntrega = (o) => (o.estado === 'entregado' && o.cerrado_en ? fechaTxt(new Date(Date.parse(o.cerrado_en) - 2 * 3600e3)) : o.fecha_entrega ? fechaTxt(new Date(o.fecha_entrega + 'T12:00:00-05:00')) : '—');
   // Cómo llegar: abre Google Maps (la app del celular, o maps.google.com en el computador) con la ruta hasta la dirección
   const mapsUrl = (o) => 'https://maps.google.com/?daddr=' + encodeURIComponent([o.direccion, ZONAS[o.zona]?.nombre, 'Colombia'].filter(Boolean).join(', '));
 
@@ -116,7 +116,14 @@
   const API_ROL = ROL_PAGINA;   // 'comercio' | 'repartidor'
   let CACHE = [];
   const HISTORIAL = new Map();   // pedidos que se han consultado en el historial
-  const hora = (iso) => (iso ? new Date(iso).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' }) : null);
+  // Hora de un paso del pedido: "14:05" si fue hoy; "dom 20 dic · 14:05" si fue otro día (así un pedido que cruza
+  //  días nunca parece ir hacia atrás en el tiempo). Todo en hora de Bogotá.
+  const diaBog = (d) => d.toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+  const hora = (iso) => {
+    if (!iso) return null;
+    const d = new Date(iso), hh = d.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Bogota' });
+    return diaBog(d) === diaBog(new Date()) ? hh : `${d.toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'America/Bogota' }).replace(',', '').replace(' de ', ' ')} · ${hh}`;
+  };
   function aUI(p) {
     const h = [['por_recoger', hora(p.creado)]];
     if (p.recogido_en) h.push(['recogido', hora(p.recogido_en)]);
@@ -321,8 +328,7 @@
   const anchoPanel = (k, extra = 0) => Math.round(Math.min(480, Math.max(300, (document.documentElement.clientWidth - RIELES() - extra - Math.max(380, 620 - 80 * k)) / k)));
   // Apilar (laptop y tablet, al estilo de Obsidian): cada ventana se puede plegar en un lomo delgado con su nombre en
   //  vertical (botón arriba a la izquierda de la ventana); tocar el lomo la despliega. Caben hasta 8 abiertas.
-  //  El botón del riel derecho pliega todas menos la última (o las despliega). Con algo apilado, lo que no cabe
-  //  se pliega en vez de cerrarse.
+  //  Lo que no cabe lado a lado se pliega solo en un lomo (no se cierra).
   const K_PILA = 'loentrego-apilar';
   try { if (localStorage.getItem(K_PILA) === 'si') document.documentElement.dataset.apilar = 'si'; } catch { /* modo privado */ }
   const LOMO = 48;
@@ -369,7 +375,7 @@
     const rielDer = 0;
     raiz.setProperty('--riel-der', rielDer + 'px');
     // Lo que no cabe desplegado: se pliega si se está apilando (o ya hay algo plegado); si no, se cierra el más viejo
-    const plegando = () => document.documentElement.dataset.apilar === 'si' || abiertas.some((o) => o._plegada);
+    const plegando = () => true;   // siempre se apila: cada ventana tiene su botón y lo que no cabe se pliega solo (nunca se cierra)
     const lomos = () => abiertas.filter((o) => o._plegada).length;
     let desplegadas = abiertas.filter((o) => !o._plegada);
     while (desplegadas.length > maxPaneles(lomos() * LOMO)) {
@@ -535,101 +541,13 @@
   actions['hero-toggle'] = () => abrirHero(!$('.app-hero')?.classList.contains('abierta'));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('.app-hero.abierta')) abrirHero(false); });
 
-  // ---------- Celebración (al estilo Robinhood): la pantalla se inunda de color desde el botón, llueve confeti
-  //  con los colores de la marca, el número sube contando y el titular entra con rebote. Se cierra sola o al tocar.
-  //  op: { desde (elemento), numero, unidad, titulo, sub, kicker, boton, duracion }
-  function celebrar(op = {}) {
-    const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    $('.celebra')?.remove();
-    const el = document.createElement('div');
-    el.className = 'celebra';
-    el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'assertive');
-    const r = op.desde?.getBoundingClientRect?.();
-    el.style.setProperty('--cx', `${r ? r.left + r.width / 2 : innerWidth / 2}px`);
-    el.style.setProperty('--cy', `${r ? r.top + r.height / 2 : innerHeight * 0.7}px`);
-    el.innerHTML = `<canvas class="celebra-confeti" aria-hidden="true"></canvas>
-      <div class="celebra-cont">
-        ${op.kicker ? `<span class="celebra-kicker">${escapeHTML(op.kicker)}</span>` : ''}
-        ${op.numero != null ? `<div class="celebra-cifra"><b class="celebra-num">0</b><span class="celebra-unidad">${escapeHTML(op.unidad || '')}</span></div>` : ''}
-        <h2 class="celebra-titulo">${String(op.titulo || '¡Listo!').split(' ').map((w, i) => `<span style="--i:${i}">${escapeHTML(w)}</span>`).join(' ')}</h2>
-        ${op.sub ? `<p class="celebra-sub">${escapeHTML(op.sub)}</p>` : ''}
-        <button type="button" class="celebra-btn">${escapeHTML(op.boton || 'Seguir')}</button>
-      </div>`;
-    document.body.append(el);
-    requestAnimationFrame(() => el.classList.add('activa'));
-    navigator.vibrate?.([18, 60, 18, 60, 40]);
-
-    // El número sube contando, con un toquecito de vibración por paso (si son pocos)
-    const num = $('.celebra-num', el), meta = Number(op.numero) || 0;
-    if (num) {
-      if (quieto || meta <= 0) num.textContent = String(meta);
-      else {
-        const t0 = performance.now() + 350, dur = Math.min(1100, 300 + meta * 120);
-        let ultimo = 0;
-        const paso = (t) => {
-          const k = Math.max(0, Math.min(1, (t - t0) / dur)), v = Math.round(meta * (1 - Math.pow(1 - k, 3)));
-          num.textContent = String(v);
-          if (v !== ultimo && meta <= 20) { navigator.vibrate?.(8); ultimo = v; }
-          if (k < 1) requestAnimationFrame(paso); else num.classList.add('llego');
-        };
-        requestAnimationFrame(paso);
-      }
-    }
-
-    // Confeti en un canvas: cintas y puntos con física sencilla (gravedad, giro, aire)
-    const cv = $('.celebra-confeti', el), ctx = cv.getContext('2d');
-    let vivo = !quieto, raf = 0;
-    if (vivo) {
-      const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
-      cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
-      const COLORES = ['#B5DB2E', '#FFFFFF', '#8FD3FF', '#C3B9FF', '#7EE0C3', '#FFB547', '#FF6B83'];
-      const ox = r ? r.left + r.width / 2 : W / 2, oy = r ? r.top + r.height / 2 : H * 0.7;
-      const pieza = (i, x, y, vx, vy, demora) => ({ x, y, vx, vy, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35,
-        w: 6 + Math.random() * 7, h: 3 + Math.random() * 4, c: COLORES[i % COLORES.length], punto: Math.random() < 0.25, osc: Math.random() * 6.3, demora });
-      const n = Math.min(160, Math.round(W / 6));
-      // 1) el estallido desde el botón · 2) una lluvia suave desde arriba que lo hace durar
-      const piezas = [
-        ...Array.from({ length: n }, (_, i) => { const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.9, vel = 9 + Math.random() * 13;
-          return pieza(i, ox, oy, Math.cos(ang) * vel, Math.sin(ang) * vel, Math.random() * 90); }),
-        ...Array.from({ length: Math.round(n * 0.7) }, (_, i) => pieza(i + 3, Math.random() * W, -20 - Math.random() * 120, (Math.random() - 0.5) * 2, 1 + Math.random() * 2, 500 + Math.random() * 900)),
-      ];
-      const t0 = performance.now();
-      const dibujar = (t) => {
-        const dt = t - t0;
-        ctx.clearRect(0, 0, W, H);
-        let quedan = 0;
-        for (const p of piezas) {
-          if (dt < p.demora) { quedan++; continue; }
-          p.vy += p.vy > 3.2 ? 0.04 : 0.32; p.vx *= 0.985; p.vy *= 0.985; p.osc += 0.12;
-          p.x += p.vx + Math.sin(p.osc) * 0.6; p.y += p.vy; p.rot += p.vr;
-          if (p.y < H + 30) quedan++;
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
-          if (p.punto) { ctx.beginPath(); ctx.arc(0, 0, p.h, 0, 6.3); ctx.fill(); }
-          else { const k = Math.abs(Math.cos(p.osc)); ctx.fillRect(-p.w / 2, -p.h / 2 * k, p.w, p.h * k + 0.5); }
-          ctx.restore();
-        }
-        if (vivo && quedan && dt < 5200) raf = requestAnimationFrame(dibujar);
-      };
-      raf = requestAnimationFrame(dibujar);
-    }
-
-    return new Promise((resolve) => {
-      let hecho = false;
-      const cerrar = () => {
-        if (hecho) return; hecho = true; vivo = false; cancelAnimationFrame(raf);
-        el.classList.remove('activa'); el.classList.add('saliendo');
-        setTimeout(() => { el.remove(); resolve(); }, 420);
-      };
-      el.addEventListener('click', cerrar);
-      addEventListener('keydown', function esc(e) { if (e.key === 'Escape' || e.key === 'Enter') { removeEventListener('keydown', esc); cerrar(); } });
-      setTimeout(cerrar, op.duracion || 3600);
-      setTimeout(() => $('.celebra-btn', el)?.focus({ preventScroll: true }), 500);
-    });
-  }
+  // ---------- Celebraciones: viven en celebra.js (el mismo archivo de los formularios de registro) ----------
+  const celebrar = (op) => (window.Celebra ? window.Celebra.fiesta(op) : Promise.resolve());
+  const chispa = (op) => window.Celebra?.chispa(op);
 
   window.LE = {
     $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
     money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega, fechaTxt,
-    store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on, editarEnLinea, cerrarEdicion, esLaptop, enfocarPanel, celebrar,
+    store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on, editarEnLinea, cerrarEdicion, esLaptop, enfocarPanel, celebrar, chispa,
   };
 })();

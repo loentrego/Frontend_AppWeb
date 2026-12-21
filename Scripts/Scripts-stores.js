@@ -8,7 +8,7 @@
   // La lista muestra lo creado hoy. Lo de días anteriores sin entregar va en un renglón plegado;
   // lo entregado y lo cerrado en otra jornada está en Mi cuenta → Historial.
   const esDeHoy = (o) => o.de_hoy !== false;
-  const sinEntregar = (o) => !esDeHoy(o) && !['entregado', 'cancelado'].includes(o.estado);
+  const sinEntregar = (o) => !esDeHoy(o) && !FINALES.includes(o.estado);
 
   // Guías en blanco y negro o a color: se recuerda en este dispositivo
   const K_VERSION = 'loentrego-guia-version';
@@ -33,7 +33,7 @@
           <span class="order-info">
             <span class="order-name">${escapeHTML(o.nombre)}</span>
             <span class="order-sub">${escapeHTML(o.direccion)}${ZONAS[o.zona] ? ' · ' + ZONAS[o.zona].nombre : ''}</span>
-            ${conFecha && o.creado ? `<span class="order-fecha">Creado ${fechaTxt(new Date(o.creado))}</span>` : ''}
+            ${conFecha && (o.jornada || o.creado) ? `<span class="order-fecha">Del ${o.jornada ? corto(o.jornada) : fechaTxt(new Date(o.creado))}</span>` : ''}
           </span>
           <span class="order-side">${cobro}<span class="order-code">${window.LE.formatGuia(o.codigo)}</span>${o.reintentos > 0 ? `<span class="job-intento">Intento ${o.reintentos + 1}</span>` : ''}</span>
           <span class="order-track">${trackHTML(o)}${statusPill(o.estado)}</span>
@@ -46,7 +46,7 @@
     const all = store.all();
     // El resumen: creados hoy, todo lo abierto (también de otros días) y lo entregado hoy
     const abiertos = all.filter((o) => !FINALES.includes(o.estado));
-    const stats = { total: all.filter((o) => esDeHoy(o) && o.estado !== 'cancelado').length, curso: abiertos.length, entregado: all.filter((o) => o.estado === 'entregado').length };
+    const stats = { total: all.filter((o) => esDeHoy(o) && o.estado !== 'cancelado').length, curso: abiertos.length, entregado: all.filter((o) => o.estado === 'entregado' && o.cerrado_hoy !== false).length };   // entregados hoy (aunque se hayan creado antes)
     $$('[data-stat]').forEach((el) => { el.textContent = stats[el.dataset.stat] ?? 0; });
 
     // Guías del día: aparece si hay pedidos de la jornada sin cancelar
@@ -68,7 +68,13 @@
     // Sin entregar de días anteriores: plegado; si no hay, no aparece
     const viejos = all.filter(sinEntregar);
     $('#pendientes').hidden = !viejos.length;
-    $('#pendientes-txt').textContent = `${plural(viejos.length, 'pedido', 'pedidos')} sin entregar de días anteriores`;
+    $('#pendientes-n').textContent = viejos.length;
+    $('#pendientes-txt').textContent = `${viejos.length === 1 ? 'Pedido' : 'Pedidos'} de días anteriores sin entregar`;
+    // En qué van y desde cuándo: "3 en bodega · 1 por recoger · desde el dom 13 dic"
+    const porEstado = {}; viejos.forEach((o) => { porEstado[o.estado] = (porEstado[o.estado] || 0) + 1; });
+    const masViejo = viejos.map((o) => o.jornada).filter(Boolean).sort()[0];
+    $('#pendientes-det').textContent = [...Object.entries(porEstado).map(([e, k]) => `${k} ${(ESTADOS[e]?.label || e).toLowerCase()}`),
+      masViejo ? `desde el ${corto(masViejo)}` : ''].filter(Boolean).join(' · ');
     $('#pendientes-lista').innerHTML = viejos.map((o) => orderItemHTML(o, true)).join('');
 
     if (newId) window.LoEntregoMotion?.orderAdded(newId);
@@ -294,9 +300,10 @@
         municipio: ZONAS[d.zona]?.nombre || '', notas: d.notas.trim(), cobro: cobroFinal(form),
         fecha_entrega: np.fecha && np.fecha !== npMin() ? np.fecha : undefined,
       }).then((o) => {
+        const origen = btn.getBoundingClientRect();
         listo(); closeSheet($('#sheet-new')); resetForm(form); cotizada = null; updateSummary(form);
         render({ newId: o.id });
-        toast(`Pedido ${o.codigo} creado · envío ${money(o.tarifa)}`);
+        celebrarPedido(o, origen);
       }).catch((e) => {
         listo();
         const mapa = { nombre: 'nombre', telefono: 'telefono', direccion: 'direccion' };
@@ -315,15 +322,38 @@
       label.textContent = 'Crear pedido';
       closeSheet($('#sheet-new'));
       resetForm(form);
+      const origen = btn.getBoundingClientRect();
       render({ newId: o.id });
       $('.app-scroll').scrollTo({ top: $('.orders').offsetTop - 120, behavior: 'smooth' });
-      toast(`Pedido ${o.codigo} creado para ${o.nombre.split(' ')[0]}`);
+      celebrarPedido(o, origen);
     }, 450);
+  }
+
+  // Al crear un pedido: una chispa corta que sale del pedido nuevo en la lista (no frena al que crea muchos seguidos).
+  //  El primero del día y los redondos (10, 25, 50, 100…) se celebran en grande: son metas que sí se sienten.
+  const REDONDOS = { 1: ['¡Primer pedido del día!', 'Arrancaste. La guía ya está lista para imprimir.'], 10: ['¡Diez pedidos hoy!', 'Vas con todo. Imprime las guías de hoy en una sola hoja.'],
+    25: ['¡25 pedidos hoy!', 'Un día grande. Nosotros nos encargamos de que lleguen.'], 50: ['¡50 pedidos hoy!', 'Medio centenar. Qué día.'], 100: ['¡Cien pedidos hoy!', 'Histórico. Gracias por confiar en LoEntrego.'] };
+  function celebrarPedido(o, origen) {
+    const n = store.all().filter((x) => esDeHoy(x) && x.estado !== 'cancelado').length;
+    const desde = { getBoundingClientRect: () => origen };
+    if (REDONDOS[n]) {
+      const [titulo, sub] = REDONDOS[n];
+      window.LE.celebrar({ desde, numero: n, unidad: n === 1 ? 'pedido hoy' : 'pedidos hoy', kicker: `Guía ${formatGuia(o.codigo)}`, titulo, sub, boton: 'Seguir', duracion: 3000 });
+      return;
+    }
+    // la chispa sale del pedido recién puesto en la lista (si ya se ve); si no, de donde estaba el botón
+    setTimeout(() => {
+      const item = $(`.order-item[data-id="${o.id}"]`);
+      const r = item?.getBoundingClientRect();
+      const visible = r && r.top > 60 && r.bottom < innerHeight - 40;
+      window.LE.chispa({ desde: visible ? item : desde, texto: `Pedido <i>#${n}</i> de hoy`, sub: escapeHTML(`Guía ${formatGuia(o.codigo)} · envío ${money(o.tarifa || 0)}`) });
+    }, 380);
   }
 
   // ---------- Historial (Mi cuenta): todos los pedidos, por día, con búsqueda ----------
   //  dia: '' = todas las fechas. El día cambia a las 2:00 a. m. de Bogotá (UTC−5), igual que en la base.
-  const hoyJornada = () => new Date(Date.now() - 7 * 3600e3).toISOString().slice(0, 10);
+  // La jornada de hoy la dice el servidor (con cada pedido llega "hoy"); el reloj del celular es solo el respaldo
+  const hoyJornada = () => store.all().find((o) => o.hoy)?.hoy || new Date(Date.now() - 7 * 3600e3).toISOString().slice(0, 10);
   const correrDia = (dia, n) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
   const diaTxt = (dia) => fechaTxt(new Date(`${dia}T12:00:00-05:00`));
   const hist = { dia: '', ver: '', buscar: '', lista: [], hayMas: false, turno: 0 };
