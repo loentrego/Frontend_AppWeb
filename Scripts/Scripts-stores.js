@@ -121,11 +121,10 @@
       ${o.metodo_pago && o.metodo_pago !== 'ya_pagado' ? `<p class="prueba-metodo-txt">Pagó en <b>${o.metodo_pago === 'efectivo' ? 'efectivo' : 'virtual (transferencia)'}</b></p>` : ''}` : ''}
 
       <div class="descarga descarga-pedido">
-        <button type="button" class="descarga-btn" data-action="download-guide"${o.estado === 'cancelado' ? ' disabled' : ''}>
-          <span class="descarga-ico" aria-hidden="true">${ICONO_BAJAR}</span>
-          <span class="descarga-txt"><b>Guía de envío</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : 'PDF · ' + window.LE.formatGuia(o.codigo)}</small></span>
-        </button>
-        ${o.estado === 'cancelado' ? '' : `<button type="button" class="descarga-imprimir" data-action="print-guide" aria-label="Imprimir guía" title="Imprimir guía"><span class="descarga-ico" aria-hidden="true">${ICONO_IMPRIMIR}</span></button>${versionHTML()}`}
+        <button type="button" class="descarga-tile" data-action="download-guide" aria-label="Descargar guía" title="Descargar guía"${o.estado === 'cancelado' ? ' disabled' : ''}><span class="descarga-ico" aria-hidden="true">${ICONO_BAJAR}</span></button>
+        ${o.estado === 'cancelado' ? '' : `<button type="button" class="descarga-tile descarga-imprimir" data-action="print-guide" aria-label="Imprimir guía" title="Imprimir guía"><span class="descarga-ico" aria-hidden="true">${ICONO_IMPRIMIR}</span></button>`}
+        <span class="descarga-txt"><b>Guía de envío</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : window.LE.formatGuia(o.codigo)}</small></span>
+        ${o.estado === 'cancelado' ? '' : versionHTML()}
       </div>
 
       <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
