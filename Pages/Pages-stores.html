@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261221a">
-<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261221j">
+<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261222a">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -93,12 +93,9 @@
         <div class="descarga guias-caja" id="guias-caja" hidden>
           <button type="button" class="descarga-btn" id="guias-dia" data-action="download-day">
             <span class="descarga-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span>
-            <span class="descarga-txt"><b>Descargar</b><small><span id="guias-dia-n">0</span> guías de hoy</small></span>
+            <span class="descarga-txt"><b>Descargar guías</b><small><span id="guias-dia-n">0</span> de hoy</small></span>
           </button>
-          <button type="button" class="descarga-btn descarga-imprimir" data-action="print-day" aria-label="Imprimir guías de hoy">
-            <span class="descarga-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/></svg></span>
-            <span class="descarga-txt"><b>Imprimir</b><small>directo</small></span>
-          </button>
+          <button type="button" class="descarga-imprimir" data-action="print-day" aria-label="Imprimir guías de hoy" title="Imprimir guías de hoy"><span class="descarga-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/></svg></span></button>
           <div id="guias-version" class="descarga-sel"></div>
         </div>
 
@@ -308,7 +305,7 @@
 <script src="../Scripts/Scripts-app.js?v=20261221b"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261221j"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261222a"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

@@ -46,24 +46,16 @@
 .descarga-txt b { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .descarga-txt small { font-size: var(--fs-2xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .descarga-sel { flex: none; }
-/* Imprimir: mismo estilo que Descargar, a su lado (los dos se reparten el espacio) */
-.descarga-imprimir .descarga-ico svg path:first-child, .descarga-imprimir .descarga-ico svg rect { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
-.descarga-imprimir:hover:not(:disabled) .descarga-ico { transform: none; }
+/* Imprimir: solo el ícono, con el mismo cuadro azul de Descargar, pegado a su lado */
+.descarga-imprimir { flex: none; display: grid; place-items: center; padding: 4px; border-radius: 14px; transition: transform .2s var(--ease); }
+.descarga-imprimir:hover:not(:disabled) .descarga-ico { transform: translateY(-1px); }
+.descarga-imprimir:active:not(:disabled) { transform: scale(.94); }
+.descarga-imprimir:disabled { opacity: .5; cursor: not-allowed; }
+.descarga-imprimir:focus-visible { outline: 2px solid var(--brand-azul); outline-offset: 1px; }
+.descarga-imprimir .descarga-ico svg path:last-child { transition: transform .3s var(--ease); }
 .descarga-imprimir:hover:not(:disabled) .descarga-ico svg path:last-child { transform: translateY(1.5px); }
-.descarga-imprimir[aria-busy="true"] .descarga-ico svg { animation: none; }
 .descarga-imprimir[aria-busy="true"] .descarga-ico svg path:last-child { animation: imprimiendo .9s var(--ease) infinite; }
 @keyframes imprimiendo { 0% { transform: translateY(-3px); opacity: .3; } 100% { transform: translateY(2px); opacity: 1; } }
-.descarga-imprimir .descarga-ico svg path:last-child { transition: transform .3s var(--ease); }
-/* celular angosto: íconos y separaciones más compactos para que "Descargar" e "Imprimir" se lean completos */
-@container (max-width: 360px) {
-  .descarga { gap: 4px; padding: 5px; }
-  .descarga-btn { gap: 7px; padding: 3px 4px 3px 3px; }
-  .descarga-ico { width: 34px; height: 34px; border-radius: 10px; }
-  .descarga-ico svg { width: 18px; height: 18px; }
-  .descarga-txt b { font-size: 13px; overflow: visible; text-overflow: clip; }
-  .descarga-txt small { display: none; }
-  .descarga .tinta-switch button { padding: 0 7px; height: 28px; }
-}
 .descarga-pedido { margin-top: var(--space-sm); }
 
 .tinta-switch { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; flex: none; padding: 3px; border-radius: 999px; background: var(--bg-subtle); }
