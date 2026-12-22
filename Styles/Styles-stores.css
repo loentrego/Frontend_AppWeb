@@ -60,6 +60,9 @@
 .descarga-imprimir[aria-busy="true"] .descarga-ico svg path:last-child { animation: imprimiendo .9s var(--ease) infinite; }
 @keyframes imprimiendo { 0% { transform: translateY(-3px); opacity: .3; } 100% { transform: translateY(2px); opacity: 1; } }
 .descarga > .descarga-txt { flex: 1; padding-left: 6px; }
+/* iPhone: el PDF quedó listo y falta un toque para abrir Imprimir */
+.descarga-imprimir.listo-imprimir .descarga-ico { background: #B5DB2E; color: var(--brand-azul); animation: listo-pulso 1.2s var(--ease) infinite; }
+@keyframes listo-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(181, 219, 46, .6); } 50% { box-shadow: 0 0 0 7px rgba(181, 219, 46, 0); } }
 .descarga-pedido { margin-top: var(--space-sm); }
 
 .tinta-switch { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; flex: none; padding: 3px; border-radius: 999px; background: var(--bg-subtle); }

@@ -764,3 +764,27 @@
 .rail-num .rail-de { font-size: 12px; opacity: .65; }
 .rail-num b[data-money-corto] { font-size: .95rem; white-space: nowrap; }
 
+
+/* ============ Arrastrar para actualizar ============ */
+.ptr { position: fixed; z-index: 60; left: 50%; top: calc(var(--top, 0px) + env(safe-area-inset-top, 0px) + 4px); width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; pointer-events: none;
+  display: grid; place-items: center; background: var(--bg-surface); color: var(--brand-azul); box-shadow: 0 10px 24px -10px rgba(30, 20, 110, .55), 0 0 0 1px rgba(52, 34, 168, .08);
+  opacity: 0; transform: translateY(var(--y, -46px)) scale(calc(.6 + .4 * var(--k, 0))); }
+.ptr.activo, .ptr.girando, .ptr.hecho { opacity: min(1, calc(var(--k, 0) * 1.6)); }
+.ptr.girando, .ptr.hecho { opacity: 1; }
+.ptr.vuelve { transition: transform .3s cubic-bezier(.3, 0, .2, 1), opacity .25s; }
+.ptr.girando { transition: transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+.ptr svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transform: rotate(var(--giro, 0deg)); }
+.ptr .ptr-arco { stroke-dasharray: 44; stroke-dashoffset: calc(44 - 38 * var(--k, 0)); }
+.ptr .ptr-punta { opacity: var(--k, 0); }
+.ptr .ptr-ok { opacity: 0; stroke-dasharray: 16; stroke-dashoffset: 16; }
+.ptr.listo { background: var(--brand-azul); color: #B5DB2E; }
+.ptr.girando { background: var(--brand-azul); color: #fff; }
+.ptr.girando svg { animation: ptr-gira .7s linear infinite; }
+.ptr.girando .ptr-arco { stroke-dashoffset: 14; }
+.ptr.hecho { background: #B5DB2E; color: var(--brand-azul); }
+.ptr.hecho .ptr-arco, .ptr.hecho .ptr-punta { opacity: 0; transition: opacity .15s; }
+.ptr.hecho svg { transform: none; }
+.ptr.hecho .ptr-ok { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .3s cubic-bezier(.3, 0, .2, 1); }
+@keyframes ptr-gira { to { transform: rotate(360deg); } }
+:root[data-theme="dark"] .ptr { background: var(--bg-subtle); color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .ptr.girando svg { animation-duration: 2s; } }

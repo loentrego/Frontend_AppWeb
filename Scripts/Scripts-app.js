@@ -184,7 +184,32 @@
     try { marco.contentWindow.focus(); marco.contentWindow.print(); return true; }
     catch { marco.remove(); return false; }
   }
-  async function imprimir(ruta) {
+  // iPhone/iPad: Safari y sobre todo la app instalada en la pantalla de inicio no dejan usar window.print().
+  //  Ahí se abre la hoja de compartir con el PDF, que trae "Imprimir" (AirPrint). Safari exige que compartir salga
+  //  directo de un toque: si traer el PDF tardó y lo rechaza, queda listo y el siguiente toque lo abre al instante.
+  const esIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const LISTOS = new Map();   // ruta → { archivo, hasta }
+  async function compartirParaImprimir(ruta, nombre) {
+    const listo = LISTOS.get(ruta);
+    let archivo = listo && listo.hasta > Date.now() ? listo.archivo : null;
+    if (!archivo) {
+      const res = await fetch(ruta, { credentials: 'same-origin' });
+      if (res.status === 401) { location.replace('../index.html'); throw new Error('Tu sesión terminó'); }
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).mensaje || `Error ${res.status}`);
+      archivo = new File([await res.blob()], nombre, { type: 'application/pdf' });
+      LISTOS.set(ruta, { archivo, hasta: Date.now() + 120000 });
+    }
+    if (!navigator.canShare?.({ files: [archivo] })) return false;
+    try { await navigator.share({ files: [archivo], title: 'Guías LoEntrego' }); LISTOS.delete(ruta); }
+    catch (e) {
+      if (e.name === 'AbortError') { LISTOS.delete(ruta); return true; }   // la cerró sin imprimir
+      if (e.name === 'NotAllowedError') { const err = new Error('Guías listas: toca imprimir otra vez'); err.reintentar = true; throw err; }
+      throw e;
+    }
+    return true;
+  }
+  async function imprimir(ruta, nombre = 'guias.pdf') {
+    if (esIOS() && navigator.canShare && await compartirParaImprimir(ruta, nombre)) return;
     const res = await fetch(ruta, { credentials: 'same-origin' });
     if (res.status === 401) { location.replace('../index.html'); throw new Error('Tu sesión terminó'); }
     if (!res.ok) throw new Error((await res.json().catch(() => ({}))).mensaje || `Error ${res.status}`);
@@ -230,8 +255,8 @@
     // version: 'tinta' (blanco y negro) o 'color'
     async descargarGuia(id, version) { return descargar(`/api/comercio/pedidos/${id}/guia?version=${version}`, 'guia.pdf'); },
     async descargarGuiasDelDia(version) { return descargar(`/api/comercio/guias?version=${version}`, 'guias.pdf'); },
-    async imprimirGuia(id, version) { return imprimir(`/api/comercio/pedidos/${id}/guia?version=${version}`); },
-    async imprimirGuiasDelDia(version) { return imprimir(`/api/comercio/guias?version=${version}`); },
+    async imprimirGuia(id, version) { return imprimir(`/api/comercio/pedidos/${id}/guia?version=${version}`, 'guia.pdf'); },
+    async imprimirGuiasDelDia(version) { return imprimir(`/api/comercio/guias?version=${version}`, 'guias-de-hoy.pdf'); },
     // Historial: todos los pedidos, de a 30; dia (AAAA-MM-DD) deja solo los creados ese día
     async historial({ dia = '', ver = '', buscar = '', despuesDe = '' } = {}) {
       const r = await apiPedir('GET', `/api/comercio/historial?${new URLSearchParams({ dia, ver, buscar, despues_de: despuesDe })}`);
@@ -321,6 +346,65 @@
   window.addEventListener('storage', (e) => {
     if (e.key === KEY) document.dispatchEvent(new CustomEvent('le:orders', { detail: store.all() }));
   });
+
+  // ---------- Arrastrar hacia abajo para actualizar (celular y tablet) ----------
+  //  Desde arriba de la lista, se arrastra: aparece un círculo con la flecha que gira según cuánto bajes;
+  //  al pasar el punto (UMBRAL) vibra y se pone verde; al soltar gira mientras trae los pedidos y muestra ✓.
+  //  Perillas: UMBRAL (px reales de arrastre para actualizar), TOPE (lo máximo que baja el círculo), RESISTE (0–1).
+  (() => {
+    const UMBRAL = 72, TOPE = 120, RESISTE = 0.5;
+    const zona = document.querySelector('.app-scroll');
+    if (!zona || !(navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) return;
+    const ptr = document.createElement('div');
+    ptr.className = 'ptr'; ptr.setAttribute('aria-hidden', 'true');
+    ptr.innerHTML = `<svg viewBox="0 0 24 24"><path class="ptr-arco" d="M20 12a8 8 0 1 1-2.34-5.66"/><path class="ptr-punta" d="M20 3.5v4.8h-4.8"/><path class="ptr-ok" d="M7.5 12.5l3 3 6-6.5"/></svg>`;
+    document.body.append(ptr);
+    const vivo = document.createElement('p'); vivo.className = 'visually-hidden'; vivo.setAttribute('aria-live', 'polite'); document.body.append(vivo);
+    let y0 = null, dy = 0, ocupado = false, paso = false;
+    const bloqueado = () => document.documentElement.dataset.disp === 'escritorio' || ocupado
+      || document.querySelector('.sheet-overlay[data-state="open"]') || (document.getElementById('foco') && !document.getElementById('foco').hidden);
+    const pintar = (d, giro) => {
+      const r = zona.getBoundingClientRect(), k = Math.min(1, d / UMBRAL);
+      ptr.style.setProperty('--top', `${r.top}px`);
+      ptr.style.setProperty('--y', `${Math.min(TOPE, d) - 46}px`);
+      ptr.style.setProperty('--k', k.toFixed(3));
+      ptr.style.setProperty('--giro', `${giro ?? d * 2.6}deg`);
+      ptr.classList.toggle('listo', d >= UMBRAL);
+    };
+    const soltar = () => { ptr.classList.remove('activo', 'listo', 'girando', 'hecho'); ptr.classList.add('vuelve'); pintar(0, 0);
+      setTimeout(() => ptr.classList.remove('vuelve'), 320); };
+    zona.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || zona.scrollTop > 0 || bloqueado()) { y0 = null; return; }
+      y0 = e.touches[0].clientY; dy = 0; paso = false;
+    }, { passive: true });
+    zona.addEventListener('touchmove', (e) => {
+      if (y0 == null) return;
+      const bruto = e.touches[0].clientY - y0;
+      if (bruto <= 0 || zona.scrollTop > 0) { if (dy) { dy = 0; soltar(); } return; }
+      e.preventDefault();                       // que no rebote la página mientras se tira
+      dy = Math.min(TOPE * 1.4, bruto * RESISTE + Math.max(0, bruto - UMBRAL * 2) * 0.1);
+      ptr.classList.add('activo'); ptr.classList.remove('vuelve');
+      pintar(dy);
+      if (dy >= UMBRAL && !paso) { paso = true; navigator.vibrate?.(8); }
+      if (dy < UMBRAL) paso = false;
+    }, { passive: false });
+    const fin = async () => {
+      if (y0 == null) return;
+      y0 = null;
+      if (dy < UMBRAL) { if (dy) soltar(); dy = 0; return; }
+      dy = 0; ocupado = true;
+      ptr.classList.add('girando'); pintar(UMBRAL, 0); vivo.textContent = 'Actualizando…';
+      const t0 = performance.now();
+      try { if (REAL) await store.cargar(); else document.dispatchEvent(new CustomEvent('le:orders', { detail: store.all() })); }
+      catch (e) { toast(e.message || 'No se pudo actualizar', 'error'); }
+      await new Promise((r) => setTimeout(r, Math.max(0, 650 - (performance.now() - t0))));   // que el giro alcance a verse
+      ptr.classList.remove('girando'); ptr.classList.add('hecho'); vivo.textContent = 'Pedidos actualizados';
+      await new Promise((r) => setTimeout(r, 380));
+      soltar(); ocupado = false;
+    };
+    zona.addEventListener('touchend', fin);
+    zona.addEventListener('touchcancel', fin);
+  })();
 
   // ---------- Piezas de interfaz ----------
   function statusPill(estado) {

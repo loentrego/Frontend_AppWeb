@@ -333,9 +333,10 @@
       // celular: justo encima del botón "Nuevo pedido" (abajo, a la mano y sin tapar la lista);
       // laptop: sobre el pedido nuevo de la lista, siguiéndolo
       const fab = $('.fab'), fr = fab?.getBoundingClientRect();
-      if (innerWidth < 768 && fr && fr.width) { window.LE.chispa({ desde: fab, lado: 'arriba', texto: `Pedido <i>#${n}</i> de hoy` }); return; }
+      //  En los dos casos va centrada a lo ancho (de la pantalla en celular, de la lista en tablet/laptop).
+      if (innerWidth < 768 && fr && fr.width) { window.LE.chispa({ desde: fab, lado: 'arriba', centrarEn: $('.app-scroll'), texto: `Pedido <i>#${n}</i> de hoy` }); return; }
       const item = $(`.order-item[data-id="${o.id}"]`) || $('#order-list') || { getBoundingClientRect: () => origen };
-      window.LE.chispa({ desde: item, lado: 'centro', texto: `Pedido <i>#${n}</i> de hoy` });
+      window.LE.chispa({ desde: item, lado: 'centro', centrarEn: $('#order-list'), texto: `Pedido <i>#${n}</i> de hoy` });
     }, 220);   // justo cuando el pedido termina de caer en la lista
   }
 
@@ -761,10 +762,13 @@
   // Imprimir: igual que descargar pero abre directo la ventana de impresión
   async function imprimirCon(btn, pedir) {
     if (!REAL) { toast('Las guías se imprimen en app.loentrego.com'); return; }
-    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    btn.classList.remove('listo-imprimir'); btn.disabled = true; btn.setAttribute('aria-busy', 'true');
     try { await pedir(); }
-    catch (e) { toast(e.message || 'No se pudo preparar la impresión', 'error'); }
-    finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+    catch (e) {
+      if (e.reintentar) { toast(e.message); btn.classList.add('listo-imprimir'); setTimeout(() => btn.classList.remove('listo-imprimir'), 120000); }
+      else toast(e.message || 'No se pudo preparar la impresión', 'error');
+    }
+    finally { btn.disabled = false; btn.removeAttribute('aria-busy'); if (!btn.matches(':focus-visible')) btn.blur(); }
   }
   on('print-day', (el) => imprimirCon(el, () => store.imprimirGuiasDelDia(version)));
   on('print-guide', (el) => imprimirCon(el, () => store.imprimirGuia(idDe(el), version)));

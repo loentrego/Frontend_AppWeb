@@ -303,7 +303,9 @@
       if (r && (r.width || r.height || ancla?.isConnected === undefined)) {
         const alto = pill.offsetHeight || 56;
         const y = lado === 'arriba' ? r.top - alto - SEP : lado === 'abajo' ? r.bottom + SEP : r.top + r.height / 2 + BAJA;
-        ultimo = { x: Math.min(innerWidth - 130, Math.max(130, r.left + r.width / 2)), y: Math.min(innerHeight - alto - 8, Math.max(8, y)) };
+        const cx = op.centrarEn?.getBoundingClientRect?.();   // centrado en esta zona (la lista, la pantalla) y no al costado del ancla
+        const x = cx && cx.width ? cx.left + cx.width / 2 : r.left + r.width / 2, media = Math.min(innerWidth / 2 - 8, (pill.offsetWidth || 240) / 2 + 8);
+        ultimo = { x: Math.min(innerWidth - media, Math.max(media, x)), y: Math.min(innerHeight - alto - 8, Math.max(8, y)) };
       }
       return ultimo;
     };
