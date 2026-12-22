@@ -67,11 +67,9 @@
     $('#pendientes').hidden = !viejos.length;
     $('#pendientes-n').textContent = viejos.length;
     $('#pendientes-txt').textContent = `${viejos.length === 1 ? 'Pedido' : 'Pedidos'} de días anteriores sin entregar`;
-    // En qué van y desde cuándo: "3 en bodega · 1 por recoger · desde el dom 13 dic"
-    const porEstado = {}; viejos.forEach((o) => { porEstado[o.estado] = (porEstado[o.estado] || 0) + 1; });
+    // Sin desglose por estado (satura): solo desde cuándo
     const masViejo = viejos.map((o) => o.jornada).filter(Boolean).sort()[0];
-    $('#pendientes-det').textContent = [...Object.entries(porEstado).map(([e, k]) => `${k} ${(ESTADOS[e]?.label || e).toLowerCase()}`),
-      masViejo ? `desde el ${corto(masViejo)}` : ''].filter(Boolean).join(' · ');
+    $('#pendientes-det').textContent = masViejo ? `Desde el ${corto(masViejo)}` : '';
     $('#pendientes-lista').innerHTML = viejos.map((o) => orderItemHTML(o, true)).join('');
 
     if (newId) window.LoEntregoMotion?.orderAdded(newId);
@@ -102,7 +100,7 @@
       <dl class="detail-list">
         <div class="detail-row"><div><dt>Quién recibe</dt><dd>${escapeHTML(o.nombre)}</dd></div>${editBtn('nombre', 'nombre')}</div>
         <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${fechaEntrega(o)}</dd></div></div>
-        <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección', 'direccion')}</div>
+        <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div></div>
         <div class="detail-row"><div><dt>Envío</dt><dd>${ZONAS[o.zona] ? ZONAS[o.zona].nombre + ' · ' : ''}${money(o.tarifa ?? ZONAS[o.zona]?.tarifa)}</dd></div></div>
         <div class="detail-row"><div><dt>Celular de quien recibe</dt><dd><a href="tel:+57${o.telefono}">${formatPhone(o.telefono)}</a></dd></div>${editBtn('celular', 'telefono')}</div>
         <div class="detail-row"><div><dt>Notas</dt><dd>${escapeHTML(o.notas) || 'Sin notas'}</dd></div>${editBtn('notas', 'notas')}</div>
@@ -686,15 +684,14 @@
       const g = grupos.get(o.repartidor_recoge_id) || { id: o.repartidor_recoge_id, nombre: o.repartidor_recoge, pedidos: [] };
       g.pedidos.push(o); grupos.set(g.id, g);
     });
-    const sinAsignar = porRecoger.filter((o) => !o.repartidor_recoge_id).length;
     // cambios agrupados: de → a
     const porPar = new Map();
     cambios.forEach((c) => { const k = `${c.de}→${c.a || ''}`; const v = porPar.get(k) || { ...c, n: 0 }; v.n++; porPar.set(k, v); });
-    const carteles = [...porPar.values()].map((c) => `
+    const carteles = [...porPar.values()].filter((c) => c.a).map((c) => `
       <div class="cambio" role="alert">
         <span class="cambio-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg></span>
         <span class="cambio-txt"><b>Cambio: ${plural(c.n, 'pedido', 'pedidos')}</b>
-          <span>${c.a ? `Eran de ${escapeHTML(c.de)}. Ahora entrégaselos a <b>${escapeHTML(c.a)}</b>.` : `Eran de ${escapeHTML(c.de)} y quedaron sin repartidor: no se los entregues a nadie por ahora.`}</span></span>
+          <span>Ahora entrégaselos a <b>${escapeHTML(c.a)}</b>, no a ${escapeHTML(c.de)}.</span></span>
         <span class="cambio-acc">${c.aId ? `<button type="button" class="cambio-btn" data-action="ver-separar" data-rep="${c.aId}">Ver</button>` : ''}<button type="button" class="cambio-ok" data-action="cambio-ok">Entendido</button></span>
       </div>`).join('');
     const tarjetas = [...grupos.values()].sort((x, y) => y.pedidos.length - x.pedidos.length).map((g) => {
@@ -711,7 +708,8 @@
         <span class="prep-ir" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
       </button>`;
     }).join('');
-    const html = carteles + tarjetas + (sinAsignar ? `<p class="prep-nota">${plural(sinAsignar, 'pedido aún no tiene', 'pedidos aún no tienen')} repartidor. Te avisamos aquí cuando se lo asignen.</p>` : '');
+    // Solo se muestra algo cuando ya hay repartidor asignado: lo que falta por asignar no es asunto del comercio
+    const html = carteles + tarjetas;
     box.hidden = !html;
     box.innerHTML = html ? `<div class="section-head"><h2 class="section-title">Para entregar</h2></div>${html}` : '';
     if (separarDe && $('#sheet-separar').dataset.state === 'open') pintarSeparar();
