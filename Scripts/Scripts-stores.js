@@ -60,10 +60,6 @@
     const visibles = all.filter(esDeHoy);
     list.innerHTML = visibles.map((o) => orderItemHTML(o)).join('');
     $('#n-hoy').textContent = visibles.length;
-    // Número de solicitud de hoy (todos los pedidos que el comercio crea en la jornada)
-    const solHoy = visibles.find((o) => o.solicitud)?.solicitud;
-    $('#sol-hoy').hidden = !solHoy;
-    if (solHoy) $('#sol-hoy').innerHTML = `<small>Solicitud</small><b>${solHoy.slice(0, 3)}·${solHoy.slice(3)}</b>`;
     $('#orders-empty').hidden = visibles.length > 0;
 
     // Sin entregar de días anteriores: plegado; si no hay, no aparece
@@ -105,7 +101,6 @@
       <span class="sheet-section-label">Entrega</span>
       <dl class="detail-list">
         <div class="detail-row"><div><dt>Quién recibe</dt><dd>${escapeHTML(o.nombre)}</dd></div>${editBtn('nombre', 'nombre')}</div>
-        ${o.solicitud ? `<div class="detail-row"><div><dt>Número de solicitud</dt><dd class="sol-dd">${o.solicitud.slice(0, 3)}·${o.solicitud.slice(3)}</dd></div></div>` : ''}
         <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${fechaEntrega(o)}</dd></div></div>
         <div class="detail-row"><div><dt>Dirección</dt><dd>${escapeHTML(o.direccion)}</dd></div>${editBtn('dirección', 'direccion')}</div>
         <div class="detail-row"><div><dt>Envío</dt><dd>${ZONAS[o.zona] ? ZONAS[o.zona].nombre + ' · ' : ''}${money(o.tarifa ?? ZONAS[o.zona]?.tarifa)}</dd></div></div>
@@ -335,6 +330,10 @@
     const n = store.all().filter((x) => esDeHoy(x) && x.estado !== 'cancelado').length;
     // la ventanita se pega al pedido nuevo de la lista y lo sigue (scroll, la lista que se reacomoda)
     setTimeout(() => {
+      // celular: justo encima del botón "Nuevo pedido" (abajo, a la mano y sin tapar la lista);
+      // laptop: sobre el pedido nuevo de la lista, siguiéndolo
+      const fab = $('.fab'), fr = fab?.getBoundingClientRect();
+      if (innerWidth < 768 && fr && fr.width) { window.LE.chispa({ desde: fab, lado: 'arriba', texto: `Pedido <i>#${n}</i> de hoy` }); return; }
       const item = $(`.order-item[data-id="${o.id}"]`) || $('#order-list') || { getBoundingClientRect: () => origen };
       window.LE.chispa({ desde: item, lado: 'centro', texto: `Pedido <i>#${n}</i> de hoy` });
     }, 220);   // justo cuando el pedido termina de caer en la lista
@@ -575,7 +574,6 @@
           <div><b>Entrega al repartidor</b><small>${escapeHTML(hoyTxt())}</small></div>
           <span class="recibo-n"><b>${n}</b><small>${n === 1 ? 'pedido' : 'pedidos'}</small></span>
         </div>
-        ${solicitudes(ped)}
         <p class="recibo-ayuda">Toca cada pedido cuando le pases el paquete al repartidor: se tacha. Con todos tachados se puede entregar.</p>
         <ol class="recibo-lista">${ped.map((p, i) => `
           <li><button type="button" class="recibo-item" data-action="tachar" data-id="${p.id}" aria-pressed="${revisados.has(p.id)}">
@@ -591,12 +589,6 @@
       : `<p class="ent-vacio">${corto} no tiene pedidos tuyos por recoger ahora.</p>`}
       <button type="button" class="btn btn-ghost btn-block ent-otra" data-action="ent-reescanear">Volver a escanear</button>`;
     pintarBotonEntregar();
-  }
-  // Número de solicitud de los pedidos (normalmente uno: los del día de este comercio)
-  const solicitudTxt = (c) => (c ? `${c.slice(0, 3)}·${c.slice(3)}` : '');
-  function solicitudes(ped) {
-    const cs = [...new Set(ped.map((p) => p.solicitud).filter(Boolean))];
-    return cs.length ? `<p class="recibo-sol">Solicitud${cs.length > 1 ? 'es' : ''} ${cs.map((c) => `<b>${solicitudTxt(c)}</b>`).join(' ')}</p>` : '';
   }
   // Solo se entrega cuando todos los pedidos están tachados
   let revisados = new Set();
