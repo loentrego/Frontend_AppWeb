@@ -347,6 +347,20 @@
     if (e.key === KEY) document.dispatchEvent(new CustomEvent('le:orders', { detail: store.all() }));
   });
 
+  // ¿Hay una versión nueva publicada? Se baja esta misma página sin ninguna caché y se comparan las versiones
+  //  (?v=…) de sus scripts y estilos con las que tiene cargadas la página. También se pide al service worker revisar.
+  async function hayVersionNueva() {
+    try {
+      navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
+      const res = await fetch(location.pathname, { cache: 'no-store', credentials: 'same-origin' });
+      if (!res.ok) return false;
+      const html = await res.text();
+      const versiones = (txt) => [...txt.matchAll(/[\w-]+\.(?:js|css)\?v=[\w.-]+/g)].map((m) => m[0]).sort().join('|');
+      const actuales = versiones([...document.querySelectorAll('script[src],link[rel="stylesheet"][href]')].map((el) => el.getAttribute('src') || el.getAttribute('href')).join(' '));
+      return !!actuales && versiones(html) !== actuales;
+    } catch { return false; }
+  }
+
   // ---------- Arrastrar hacia abajo para actualizar (celular y tablet) ----------
   //  Desde arriba de la lista, se arrastra: aparece un círculo con la flecha que gira según cuánto bajes;
   //  al pasar el punto (UMBRAL) vibra y se pone verde; al soltar gira mientras trae los pedidos y muestra ✓.
@@ -395,6 +409,8 @@
       dy = 0; ocupado = true;
       ptr.classList.add('girando'); pintar(UMBRAL, 0); vivo.textContent = 'Actualizando…';
       const t0 = performance.now();
+      // Primero: ¿hay una versión nueva de la app? Si la hay, se recarga la página entera (trae el código nuevo).
+      if (await hayVersionNueva()) { vivo.textContent = 'Actualizando la app…'; location.reload(); return; }
       try { if (REAL) await store.cargar(); else document.dispatchEvent(new CustomEvent('le:orders', { detail: store.all() })); }
       catch (e) { toast(e.message || 'No se pudo actualizar', 'error'); }
       await new Promise((r) => setTimeout(r, Math.max(0, 650 - (performance.now() - t0))));   // que el giro alcance a verse
