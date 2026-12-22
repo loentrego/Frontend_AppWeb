@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261222d">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261222e">
 <link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261222d">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -40,27 +40,27 @@
       </header>
 
       <div class="stats">
-        <div class="stat stat-total">
-          <span class="stat-label">Pedidos de hoy</span>
+        <div class="stat stat-total" title="Pedidos que creaste hoy">
+          <span class="stat-label">Creados hoy</span>
           <span class="stat-value" data-stat="total">0</span>
         </div>
         <div class="stat-split">
-          <div class="stat">
+          <div class="stat" title="Todos los que van en camino, sin importar el día en que se crearon (no cuenta entregados ni cancelados)">
             <span class="stat-value" data-stat="curso">0</span>
             <span class="stat-label"><i class="dot dot-move" aria-hidden="true"></i>En curso</span>
           </div>
-          <div class="stat">
+          <div class="stat" title="Los que se entregaron hoy, aunque se hayan creado antes">
             <span class="stat-value" data-stat="entregado">0</span>
-            <span class="stat-label"><i class="dot dot-ok" aria-hidden="true"></i>Entregados</span>
+            <span class="stat-label"><i class="dot dot-ok" aria-hidden="true"></i>Entregados hoy</span>
           </div>
         </div>
       </div>
 
       <!-- Laptop: el resumen condensado en el riel (se abre al pasar el mouse) -->
       <div class="rail-mini" aria-hidden="true">
-        <span class="rail-num rail-hoy"><b data-stat="total">0</b><small>hoy</small></span>
+        <span class="rail-num rail-hoy"><b data-stat="total">0</b><small>creados<br>hoy</small></span>
         <span class="rail-num"><i class="dot dot-move"></i><b data-stat="curso">0</b><small>en curso</small></span>
-        <span class="rail-num"><i class="dot dot-ok"></i><b data-stat="entregado">0</b><small>listos</small></span>
+        <span class="rail-num"><i class="dot dot-ok"></i><b data-stat="entregado">0</b><small>entregados<br>hoy</small></span>
       </div>
       <button type="button" class="rail-abrir" data-action="hero-toggle" aria-label="Ver el resumen de hoy" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>

@@ -739,7 +739,7 @@
   [data-disp="escritorio"] [data-role="comercio"] .rail-mini { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: var(--space-xs); }
   .rail-num { display: flex; flex-direction: column; align-items: center; gap: 3px; color: #fff; }
   .rail-num b { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
-  .rail-num small { font-size: 10px; font-weight: 600; opacity: .7; white-space: nowrap; }
+  .rail-num small { font-size: 10px; font-weight: 600; opacity: .7; white-space: nowrap; line-height: 1.15; text-align: center; }
   .rail-num .dot { margin-bottom: 1px; }
   .rail-hoy { width: 56px; padding: 10px 0 8px; border-radius: 16px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 10px 20px -12px rgba(181, 219, 46, .8); }
   .rail-hoy b { font-size: 1.5rem; }
