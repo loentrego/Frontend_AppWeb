@@ -328,13 +328,8 @@
     const n = store.all().filter((x) => esDeHoy(x) && x.estado !== 'cancelado').length;
     // la ventanita se pega al pedido nuevo de la lista y lo sigue (scroll, la lista que se reacomoda)
     setTimeout(() => {
-      // celular: justo encima del botón "Nuevo pedido" (abajo, a la mano y sin tapar la lista);
-      // laptop: sobre el pedido nuevo de la lista, siguiéndolo
-      const fab = $('.fab'), fr = fab?.getBoundingClientRect();
-      //  En los dos casos va centrada a lo ancho (de la pantalla en celular, de la lista en tablet/laptop).
-      if (innerWidth < 768 && fr && fr.width) { window.LE.chispa({ desde: fab, lado: 'arriba', centrarEn: $('.app-scroll'), texto: `Pedido <i>#${n}</i> de hoy` }); return; }
-      const item = $(`.order-item[data-id="${o.id}"]`) || $('#order-list') || { getBoundingClientRect: () => origen };
-      window.LE.chispa({ desde: item, lado: 'centro', centrarEn: $('#order-list'), texto: `Pedido <i>#${n}</i> de hoy` });
+      // En todas las pantallas: centrada en una franja de abajo; el confeti queda dentro de esa franja
+      window.LE.chispa({ banda: true, texto: `Pedido <i>#${n}</i> de hoy` });
     }, 220);   // justo cuando el pedido termina de caer en la lista
   }
 

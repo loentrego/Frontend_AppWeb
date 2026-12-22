@@ -79,18 +79,19 @@
   // Física por TIEMPO (no por cuadro): se ve igual a 60 Hz, a 120 Hz (iPhone Pro) o a 30 Hz (modo de bajo consumo).
   //  paleta: colores; sobre fondos claros (la app) se usan colores fuertes, porque blanco y pasteles no se ven.
   const VIVOS = ['#3422A8', '#B5DB2E', '#FF5A79', '#FFA51F', '#16B892', '#4F7CFF', '#8B5CF6'];
-  function confeti(cv, { ox, oy, cantidad, lluvia = true, maxMs = 5200, paleta = COLORES, fuerza = 1, tam = 1, seguir = null, desdeAbajo = false }) {
-    const ctx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  function confeti(cv, { ox, oy, cantidad, lluvia = true, maxMs = 5200, paleta = COLORES, fuerza = 1, tam = 1, seguir = null, desdeAbajo = false, zona = null }) {
+    // zona: { top, h } → el confeti vive solo en esa franja horizontal de la pantalla (no se sale de ella)
+    const ctx = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = zona ? zona.h : innerHeight;
     // tamaño exacto de lo que se ve (en iPhone 100vh es más alto que la pantalla visible y estiraba el dibujo)
     cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
-    if (cv.classList.contains('chispa-capa')) Object.assign(cv.style, { width: `${W}px`, height: `${H}px` });
+    if (cv.classList.contains('chispa-capa')) Object.assign(cv.style, { width: `${W}px`, height: `${H}px`, top: `${zona ? zona.top : 0}px` });
     const pieza = (i, x, y, vx, vy, demora) => ({ x, y, vx, vy, rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.35,
       w: (6 + Math.random() * 7) * tam, h: (3 + Math.random() * 4) * tam, c: paleta[i % paleta.length], punto: Math.random() < 0.25, osc: Math.random() * 6.3, demora });
     // desdeAbajo: explota desde el borde de abajo de la pantalla hacia arriba, con fuerza para llegar alto
     //  (cada papelito apunta a una altura entre la mitad y el borde de arriba de la pantalla)
     const piezas = desdeAbajo
-      ? Array.from({ length: cantidad }, (_, i) => { const x = W * (0.5 + (Math.random() - 0.5) * 0.96), alto = H * (0.5 + Math.random() * 0.5);
-        const vy = -Math.sqrt(2 * 0.32 * alto) * 1.3, vx = (W / 2 - x) * 0.004 + (Math.random() - 0.5) * 5;
+      ? Array.from({ length: cantidad }, (_, i) => { const x = W * (0.5 + (Math.random() - 0.5) * 0.94), alto = H * (zona ? 0.45 + Math.random() * 0.5 : 0.5 + Math.random() * 0.5);
+        const vy = -Math.sqrt(2 * 0.32 * alto) * (zona ? 1.04 : 1.3), vx = (W / 2 - x) * 0.004 + (Math.random() - 0.5) * 5;
         return pieza(i, x, H + 16, vx, vy, Math.random() * 200); })
       : Array.from({ length: cantidad }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4, v = (6 + Math.random() * 11) * fuerza;
         return pieza(i, ox, oy, Math.cos(a) * v, Math.sin(a) * v, Math.random() * 60); });
@@ -112,7 +113,8 @@
         p.x += (p.vx + Math.sin(p.osc) * 0.6) * k; p.y += p.vy * k; p.rot += p.vr * k;
         if (p.y < H + 30) quedan++;
         // desde abajo: nacen transparentes en el borde y se ven de a poco en los primeros 90 px (no aparecen de golpe)
-        const borde = desdeAbajo ? Math.max(0, Math.min(1, (H - p.y) / 90)) : 1;
+        let borde = desdeAbajo ? Math.max(0, Math.min(1, (H - p.y) / (zona ? 40 : 90))) : 1;
+        if (zona) borde *= Math.max(0, Math.min(1, p.y / 36));   // en la franja también se desvanecen al acercarse al borde de arriba
         ctx.save(); ctx.globalAlpha = alfa * borde; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
         if (p.punto) { ctx.beginPath(); ctx.arc(0, 0, p.h, 0, 6.3); ctx.fill(); }
         else { const q = Math.abs(Math.cos(p.osc)); ctx.fillRect(-p.w / 2, -p.h / 2 * q, p.w, p.h * q + 0.5); }
@@ -298,7 +300,12 @@
     document.body.append(pill);
     // dónde va según el ancla AHORA (si el ancla ya no está en la página, se queda donde iba)
     let ultimo = { x: innerWidth / 2, y: innerHeight / 2 };
+    // banda: la ventanita va centrada dentro de una franja de abajo de la pantalla y el confeti no sale de esa franja.
+    //  Perillas: BANDA_PCT (alto de la franja según la pantalla), BANDA_MIN / BANDA_MAX (px).
+    const BANDA_PCT = 0.3, BANDA_MIN = 170, BANDA_MAX = 300;
+    const banda = () => { const h = Math.round(Math.min(BANDA_MAX, Math.max(BANDA_MIN, innerHeight * BANDA_PCT))); return { top: innerHeight - h, h }; };
     const donde = () => {
+      if (op.banda) { const b = banda(), alto = pill.offsetHeight || 56; return (ultimo = { x: innerWidth / 2, y: b.top + (b.h - alto) / 2 }); }
       const r = ancla?.isConnected === false ? null : ancla?.getBoundingClientRect?.();
       if (r && (r.width || r.height || ancla?.isConnected === undefined)) {
         const alto = pill.offsetHeight || 56;
@@ -321,7 +328,7 @@
       const capa = document.createElement('canvas');
       capa.className = 'chispa-capa'; capa.setAttribute('aria-hidden', 'true');
       document.body.append(capa);
-      confeti(capa, { cantidad: CONFETI, lluvia: false, desdeAbajo: true, maxMs: 1900, paleta: VIVOS, tam: 1.3 });
+      confeti(capa, { cantidad: op.banda ? Math.round(Math.min(170, Math.max(90, innerWidth / 8))) : CONFETI, lluvia: false, desdeAbajo: true, maxMs: op.banda ? 1600 : 1900, paleta: VIVOS, tam: op.banda ? 1.25 : 1.3, zona: op.banda ? banda() : null });
       setTimeout(() => capa.remove(), 2000);
     } });
     setTimeout(() => { vivo = false; pill.remove(); }, FIN + 240);
