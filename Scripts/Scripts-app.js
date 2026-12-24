@@ -34,7 +34,7 @@
   function pintarYo(yo) {
     yoActual = { ...yoActual, ...yo };
     const u = yoActual;
-    const v = { nombre: u.nombre, iniciales: iniciales(u.nombre), usuario: '@' + u.usuario, celular: celularBonito(u.celular) || '—', correo: u.correo || '—',
+    const v = { nombre: u.nombre, iniciales: iniciales(u.nombre), usuario: u.usuario, celular: celularBonito(u.celular) || '—', correo: u.correo || '—',
       direccion: [u.direccion, u.detalle].filter(Boolean).join(' · ') || '—' };
     $$('[data-yo]').forEach((el) => { if (v[el.dataset.yo] !== undefined) el.textContent = v[el.dataset.yo]; });
   }

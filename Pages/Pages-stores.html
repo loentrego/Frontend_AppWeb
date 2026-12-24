@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261224a">
-<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261224a">
+<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261224c">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -43,6 +43,11 @@
         <div class="stat stat-total" title="Pedidos que creaste hoy">
           <span class="stat-label">Creados hoy</span>
           <span class="stat-value" data-stat="total">0</span>
+          <!-- Guías de todo lo creado hoy: descargar o imprimir (formato y color: Mi cuenta → Ajustes) -->
+          <span class="guias-hoy" data-guias-hoy hidden>
+            <button type="button" class="guias-hoy-btn" data-action="download-day" aria-label="Descargar las guías de hoy" title="Descargar las guías de hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+            <button type="button" class="guias-hoy-btn descarga-imprimir" data-action="print-day" aria-label="Imprimir las guías de hoy" title="Imprimir las guías de hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/></svg></button>
+          </span>
         </div>
         <div class="stat-split">
           <div class="stat" title="Todos los que van en camino, sin importar el día en que se crearon (no cuenta entregados ni cancelados)">
@@ -57,10 +62,14 @@
       </div>
 
       <!-- Laptop: el resumen condensado en el riel (se abre al pasar el mouse) -->
-      <div class="rail-mini" aria-hidden="true">
-        <span class="rail-num rail-hoy"><b data-stat="total">0</b><small>creados<br>hoy</small></span>
-        <span class="rail-num"><i class="dot dot-move"></i><b data-stat="curso">0</b><small>en curso</small></span>
-        <span class="rail-num"><i class="dot dot-ok"></i><b data-stat="entregado">0</b><small>entregados<br>hoy</small></span>
+      <div class="rail-mini">
+        <span class="rail-num rail-hoy" aria-hidden="true"><b data-stat="total">0</b><small>creados<br>hoy</small></span>
+        <span class="rail-guias" data-guias-hoy hidden>
+          <button type="button" class="guias-hoy-btn" data-action="download-day" aria-label="Descargar las guías de hoy" title="Descargar las guías de hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></button>
+          <button type="button" class="guias-hoy-btn descarga-imprimir" data-action="print-day" aria-label="Imprimir las guías de hoy" title="Imprimir las guías de hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/></svg></button>
+        </span>
+        <span class="rail-num" aria-hidden="true"><i class="dot dot-move"></i><b data-stat="curso">0</b><small>en curso</small></span>
+        <span class="rail-num" aria-hidden="true"><i class="dot dot-ok"></i><b data-stat="entregado">0</b><small>entregados<br>hoy</small></span>
       </div>
       <button type="button" class="rail-abrir" data-action="hero-toggle" aria-label="Ver el resumen de hoy" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -88,12 +97,6 @@
           </summary>
           <ul class="order-list" id="pendientes-lista" role="list"></ul>
         </details>
-
-        <div class="descarga guias-caja" id="guias-caja" hidden>
-          <button type="button" class="descarga-tile" id="guias-dia" data-action="download-day" aria-label="Descargar guías de hoy" title="Descargar guías de hoy"><span class="descarga-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span></button>
-          <button type="button" class="descarga-tile descarga-imprimir" data-action="print-day" aria-label="Imprimir guías de hoy" title="Imprimir guías de hoy"><span class="descarga-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/></svg></span></button>
-          <span class="descarga-txt"><b>Guías de hoy</b><span id="guias-dia-n" hidden>0</span></span>
-        </div>
 
         <ul class="order-list" id="order-list" role="list"></ul>
 
@@ -365,10 +368,10 @@
 </div>
 
 <script src="../Scripts/celebra.js?v=20261222g"></script>
-<script src="../Scripts/Scripts-app.js?v=20261224b"></script>
+<script src="../Scripts/Scripts-app.js?v=20261224c"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261224a"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261224c"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

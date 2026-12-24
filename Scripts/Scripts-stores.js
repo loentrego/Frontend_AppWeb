@@ -45,8 +45,7 @@
 
     // Guías del día: aparece si hay pedidos de la jornada sin cancelar
     const deHoy = all.filter((o) => esDeHoy(o) && o.estado !== 'cancelado').length;
-    $('#guias-caja').hidden = !deHoy;
-    $('#guias-dia-n').textContent = deHoy;
+    $$('[data-guias-hoy]').forEach((el) => { el.hidden = !deHoy; });
 
     // Lista
     const list = $('#order-list');
@@ -106,10 +105,12 @@
         <a href="/api/pedidos/${o.id}/foto/${k}" target="_blank" rel="noopener"><img src="/api/pedidos/${o.id}/foto/${k}" alt="${t}" loading="lazy"><span>${t}</span></a>`).join('')}</div>
       ${o.metodo_pago && o.metodo_pago !== 'ya_pagado' ? `<p class="prueba-metodo-txt">Pagó en <b>${o.metodo_pago === 'efectivo' ? 'efectivo' : 'virtual (transferencia)'}</b></p>` : ''}` : ''}
 
-      <div class="descarga descarga-pedido">
-        <button type="button" class="descarga-tile" data-action="download-guide" aria-label="Descargar guía" title="Descargar guía"${o.estado === 'cancelado' ? ' disabled' : ''}><span class="descarga-ico" aria-hidden="true">${ICONO_BAJAR}</span></button>
-        ${o.estado === 'cancelado' ? '' : `<button type="button" class="descarga-tile descarga-imprimir" data-action="print-guide" aria-label="Imprimir guía" title="Imprimir guía"><span class="descarga-ico" aria-hidden="true">${ICONO_IMPRIMIR}</span></button>`}
-        <span class="descarga-txt"><b>Guía de envío</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : window.LE.formatGuia(o.codigo)}</small></span>
+      <div class="guia-fila">
+        <span class="guia-fila-txt"><b>Guía de envío</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : window.LE.formatGuia(o.codigo)}</small></span>
+        ${o.estado === 'cancelado' ? '' : `<span class="guia-btns">
+          <button type="button" class="guia-btn" data-action="download-guide" aria-label="Descargar guía" title="Descargar guía">${ICONO_BAJAR}</button>
+          <button type="button" class="guia-btn descarga-imprimir" data-action="print-guide" aria-label="Imprimir guía" title="Imprimir guía">${ICONO_IMPRIMIR}</button>
+        </span>`}
       </div>
 
       <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
