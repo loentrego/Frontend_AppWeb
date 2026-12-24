@@ -386,3 +386,4 @@
 #ent-confirmar:disabled::before { content: ''; position: absolute; inset: 0; z-index: -1; width: var(--avance, 0%); background: color-mix(in srgb, var(--brand-lima) 35%, transparent); transition: width .4s cubic-bezier(.65, 0, .35, 1); }
 #ent-confirmar.listo { animation: listo-pop .5s cubic-bezier(.34, 1.8, .5, 1); }
 @keyframes listo-pop { 40% { transform: scale(1.03); } }
+

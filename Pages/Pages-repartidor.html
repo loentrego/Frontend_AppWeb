@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261222e">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261224a">
 <link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261221a">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -173,6 +173,8 @@
       <button type="button" class="icon-btn sheet-close" data-action="close-sheet" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
+      <!-- Menú principal -->
+      <div class="cuenta-vista" data-vista="menu">
       <div class="account-header">
         <span class="account-avatar" aria-hidden="true" data-yo="iniciales"></span>
         <div>
@@ -184,11 +186,12 @@
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>
         Mostrar mi código
       </button>
-      <dl class="detail-list">
-        <div class="detail-row"><div><dt>Celular</dt><dd data-yo="celular"></dd></div></div>
-        <div class="detail-row"><div><dt>Correo</dt><dd data-yo="correo"></dd></div></div>
-      </dl>
-
+      <nav class="cuenta-menu" aria-label="Ajustes de la cuenta">
+        <button type="button" class="cuenta-item" data-action="cuenta-ir" data-vista="datos">
+          <span class="cuenta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+          <span class="cuenta-txt"><b>Mis datos</b><small>Usuario, celular y correo</small></span><svg class="cuenta-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </nav>
       <div class="settings-group">
         <span class="settings-label" id="theme-label">Apariencia</span>
         <div class="theme-switch" role="radiogroup" aria-labelledby="theme-label">
@@ -202,6 +205,21 @@
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
         Cerrar sesión
       </button>
+      </div>
+
+      <!-- Mis datos -->
+      <div class="cuenta-vista" data-vista="datos" hidden>
+        <button type="button" class="cuenta-atras" data-action="cuenta-ir" data-vista="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Mi cuenta</button>
+        <h2 class="sheet-title">Mis datos</h2>
+        <dl class="detail-list">
+          <div class="detail-row"><div><dt>Usuario</dt><dd data-yo="usuario"></dd></div></div>
+          <div class="detail-row"><div><dt>Nombre</dt><dd data-yo="nombre"></dd></div></div>
+          <div class="detail-row"><div><dt>Celular</dt><dd data-yo="celular"></dd></div>
+            <button type="button" class="edit-btn" data-action="edit-field" data-campo="celular" aria-label="Editar celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+          <div class="detail-row"><div><dt>Correo</dt><dd data-yo="correo"></dd></div>
+            <button type="button" class="edit-btn" data-action="edit-field" data-campo="correo" aria-label="Editar correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+        </dl>
+      </div>
     </section>
   </div>
 
@@ -209,7 +227,7 @@
 </div>
 
 <script src="../Scripts/celebra.js?v=20261222g"></script>
-<script src="../Scripts/Scripts-app.js?v=20261222f"></script>
+<script src="../Scripts/Scripts-app.js?v=20261224a"></script>
 <script src="../Scripts/carnet.js?v=20261201c"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>

@@ -11,14 +11,7 @@
   const sinEntregar = (o) => !esDeHoy(o) && !FINALES.includes(o.estado);
 
   // Guías en blanco y negro o a color: se recuerda en este dispositivo
-  const K_VERSION = 'loentrego-guia-version';
-  let version = 'tinta';
-  try { if (localStorage.getItem(K_VERSION) === 'color') version = 'color'; } catch { /* modo privado */ }
-  // Selector mínimo pegado al botón de descarga: un solo pulgar que se desliza entre B/N y Color
-  const versionHTML = () => `<div class="tinta-switch" role="radiogroup" aria-label="Color de la guía" data-v="${version}">
-      <span class="tinta-pulgar" aria-hidden="true"></span>
-      ${[['tinta', 'B/N', 'Blanco y negro'], ['color', 'Color', 'A color']].map(([v, t, largo]) => `<button type="button" role="radio" aria-checked="${v === version}" aria-label="${largo}" title="${largo}" data-action="guia-version" data-version="${v}"><i class="muestra muestra-${v}" aria-hidden="true"></i><span>${t}</span></button>`).join('')}
-    </div>`;
+  const prefs = () => window.LE.prefsGuia();
   const ICONO_BAJAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>';
   const ICONO_IMPRIMIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/><circle cx="17.5" cy="12" r=".6" fill="currentColor"/></svg>';
   let currentId = null;
@@ -117,7 +110,6 @@
         <button type="button" class="descarga-tile" data-action="download-guide" aria-label="Descargar guía" title="Descargar guía"${o.estado === 'cancelado' ? ' disabled' : ''}><span class="descarga-ico" aria-hidden="true">${ICONO_BAJAR}</span></button>
         ${o.estado === 'cancelado' ? '' : `<button type="button" class="descarga-tile descarga-imprimir" data-action="print-guide" aria-label="Imprimir guía" title="Imprimir guía"><span class="descarga-ico" aria-hidden="true">${ICONO_IMPRIMIR}</span></button>`}
         <span class="descarga-txt"><b>Guía de envío</b><small>${o.estado === 'cancelado' ? 'Cancelado · sin guía' : window.LE.formatGuia(o.codigo)}</small></span>
-        ${o.estado === 'cancelado' ? '' : versionHTML()}
       </div>
 
       <button type="button" class="btn btn-danger btn-block sheet-action" data-action="delete-order" ${puedeEliminar ? '' : 'disabled'}>${REAL ? 'Cancelar pedido' : 'Eliminar pedido'}</button>
@@ -462,11 +454,18 @@
     cargarHistorial();
   });
   on('hist-mas', () => cargarHistorial(true));
-  on('guia-version', (el) => {
-    version = el.dataset.version;
-    try { localStorage.setItem(K_VERSION, version); } catch { /* modo privado */ }
-    $$('[data-action="guia-version"]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.version === version)));
-    $$('.tinta-switch').forEach((g) => { g.dataset.v = version; });
+  // Mi cuenta → Guías e impresión: color y columnas (se guardan en la cuenta)
+  const PREF_TXT = { version: { tinta: 'Blanco y negro', color: 'Color' }, columnas: { 1: '1 columna', 2: '2 columnas' } };
+  function pintarPrefs(pr = prefs()) {
+    $$('[data-action="pref-guia"]').forEach((b) => b.setAttribute('aria-checked', String(String(pr[b.dataset.campo]) === b.dataset.valor)));
+    $$('[data-pref="resumen"]').forEach((el) => { el.textContent = `${PREF_TXT.version[pr.version]} · ${PREF_TXT.columnas[pr.columnas]}`; });
+  }
+  document.addEventListener('le:prefs-guia', (e) => pintarPrefs(e.detail));
+  on('pref-guia', async (el) => {
+    const campo = el.dataset.campo, valor = campo === 'columnas' ? Number(el.dataset.valor) : el.dataset.valor;
+    if (prefs()[campo] === valor) return;
+    try { await window.LE.guardarPrefsGuia({ [campo]: valor }); toast('Guardado en tu cuenta'); }
+    catch (e) { toast(e.message || 'No se pudo guardar', 'error'); }
   });
 
   // Editar el pedido (solo mientras está por recoger): dirección, celular y notas, ahí mismo en el detalle
@@ -750,8 +749,8 @@
     catch (e) { toast(e.message, 'error'); }
     finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
   }
-  on('download-guide', (el) => bajar(el, () => store.descargarGuia(idDe(el), version), 'Guía descargada'));
-  on('download-day', (el) => bajar(el, () => store.descargarGuiasDelDia(version), 'Guías de hoy descargadas'));
+  on('download-guide', (el) => bajar(el, () => store.descargarGuia(idDe(el), prefs()), 'Guía descargada'));
+  on('download-day', (el) => bajar(el, () => store.descargarGuiasDelDia(prefs()), 'Guías de hoy descargadas'));
   // Imprimir: igual que descargar pero abre directo la ventana de impresión
   async function imprimirCon(btn, pedir) {
     if (!REAL) { toast('Las guías se imprimen en app.loentrego.com'); return; }
@@ -763,8 +762,8 @@
     }
     finally { btn.disabled = false; btn.removeAttribute('aria-busy'); if (!btn.matches(':focus-visible')) btn.blur(); }
   }
-  on('print-day', (el) => imprimirCon(el, () => store.imprimirGuiasDelDia(version)));
-  on('print-guide', (el) => imprimirCon(el, () => store.imprimirGuia(idDe(el), version)));
+  on('print-day', (el) => imprimirCon(el, () => store.imprimirGuiasDelDia(prefs())));
+  on('print-guide', (el) => imprimirCon(el, () => store.imprimirGuia(idDe(el), prefs())));
   on('delete-order', (el) => deleteOrder(el));
 
   document.addEventListener('le:orders', () => render());
@@ -773,7 +772,6 @@
   document.addEventListener('DOMContentLoaded', async () => {
     await ZONAS_LISTAS;
     renderZones();
-    $('#guias-version').innerHTML = versionHTML();
     render();
     let espera;
     $('#hist-buscar').addEventListener('input', (e) => { clearTimeout(espera); espera = setTimeout(() => { hist.buscar = e.target.value.trim(); cargarHistorial(); }, 350); });

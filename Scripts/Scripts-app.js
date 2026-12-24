@@ -38,8 +38,33 @@
       direccion: [u.direccion, u.detalle].filter(Boolean).join(' · ') || '—' };
     $$('[data-yo]').forEach((el) => { if (v[el.dataset.yo] !== undefined) el.textContent = v[el.dataset.yo]; });
   }
+  // Cómo imprime sus guías (Mi cuenta → Guías e impresión): se guarda en la cuenta; sin servidor (modo prueba) en este navegador
+  const K_PREFS = 'loentrego-guia-prefs';
+  function prefsGuia() {
+    let local = {};
+    try { local = JSON.parse(localStorage.getItem(K_PREFS)) || {}; if (localStorage.getItem('loentrego-guia-version') === 'color' && !local.version) local.version = 'color'; } catch { /* modo privado */ }
+    const version = yoActual.guia_version || local.version || 'tinta';
+    const columnas = Number(yoActual.guia_columnas || local.columnas || 2) === 1 ? 1 : 2;
+    return { version, columnas };
+  }
+  const qsGuia = (pr) => `version=${pr.version === 'color' ? 'color' : 'tinta'}&columnas=${pr.columnas === 1 ? 1 : 2}`;
+  async function guardarPrefsGuia(cambio) {   // cambio: { version } o { columnas }
+    const antes = prefsGuia(), nuevo = { ...antes, ...cambio };
+    try { localStorage.setItem(K_PREFS, JSON.stringify(nuevo)); } catch { /* modo privado */ }
+    yoActual = { ...yoActual, guia_version: nuevo.version, guia_columnas: nuevo.columnas };
+    document.dispatchEvent(new CustomEvent('le:prefs-guia', { detail: nuevo }));
+    if (!REAL) return nuevo;
+    try { pintarYo(await apiPedir('PATCH', '/api/yo', { guia_version: nuevo.version, guia_columnas: nuevo.columnas })); }
+    catch (e) {   // no se pudo guardar: vuelve a como estaba
+      yoActual = { ...yoActual, guia_version: antes.version, guia_columnas: antes.columnas };
+      document.dispatchEvent(new CustomEvent('le:prefs-guia', { detail: antes }));
+      throw e;
+    }
+    return nuevo;
+  }
   document.addEventListener('DOMContentLoaded', () => YO.then((yo) => {
     pintarYo(yo);
+    document.dispatchEvent(new CustomEvent('le:prefs-guia', { detail: prefsGuia() }));
     document.documentElement.style.visibility = '';
   }));
 
@@ -253,10 +278,10 @@
     async cotizar(direccion, municipio) { return apiPedir('POST', '/api/comercio/cotizar', { direccion, municipio }); },
     async diasConPedidos(mes) { return (await apiPedir('GET', `/api/comercio/historial/dias?mes=${mes}`)).dias; },
     // version: 'tinta' (blanco y negro) o 'color'
-    async descargarGuia(id, version) { return descargar(`/api/comercio/pedidos/${id}/guia?version=${version}`, 'guia.pdf'); },
-    async descargarGuiasDelDia(version) { return descargar(`/api/comercio/guias?version=${version}`, 'guias.pdf'); },
-    async imprimirGuia(id, version) { return imprimir(`/api/comercio/pedidos/${id}/guia?version=${version}`, 'guia.pdf'); },
-    async imprimirGuiasDelDia(version) { return imprimir(`/api/comercio/guias?version=${version}`, 'guias-de-hoy.pdf'); },
+    async descargarGuia(id, pr = prefsGuia()) { return descargar(`/api/comercio/pedidos/${id}/guia?${qsGuia(pr)}`, 'guia.pdf'); },
+    async descargarGuiasDelDia(pr = prefsGuia()) { return descargar(`/api/comercio/guias?${qsGuia(pr)}`, 'guias.pdf'); },
+    async imprimirGuia(id, pr = prefsGuia()) { return imprimir(`/api/comercio/pedidos/${id}/guia?${qsGuia(pr)}`, 'guia.pdf'); },
+    async imprimirGuiasDelDia(pr = prefsGuia()) { return imprimir(`/api/comercio/guias?${qsGuia(pr)}`, 'guias-de-hoy.pdf'); },
     // Historial: todos los pedidos, de a 30; dia (AAAA-MM-DD) deja solo los creados ese día
     async historial({ dia = '', ver = '', buscar = '', despuesDe = '' } = {}) {
       const r = await apiPedir('GET', `/api/comercio/historial?${new URLSearchParams({ dia, ver, buscar, despues_de: despuesDe })}`);
@@ -698,6 +723,17 @@
     } });
   }
 
+  // Mi cuenta (comercio y repartidor): menú → submenús (Mis datos, Guías e impresión…) y de vuelta
+  function irCuenta(vista) {
+    $$('#sheet-account .cuenta-vista').forEach((v) => {
+      const es = v.dataset.vista === vista;
+      v.hidden = !es;
+      if (es) { v.classList.remove('entra-der', 'entra-izq'); void v.offsetWidth; v.classList.add(vista === 'menu' ? 'entra-izq' : 'entra-der'); }
+    });
+    $('#sheet-account .sheet')?.scrollTo?.(0, 0);
+  }
+  actions['cuenta-ir'] = (el) => irCuenta(el.dataset.vista);
+  document.addEventListener('click', (e) => { if (e.target.closest?.('[data-target="sheet-account"]')) irCuenta('menu'); }, true);
   // Riel izquierdo en laptop y tablet (comercio y repartidor): se abre encima de la lista solo con la flecha de abajo
   const abrirHero = (si) => { $('.app-hero')?.classList.toggle('abierta', si); $('.rail-abrir')?.setAttribute('aria-expanded', String(si)); };
   actions['hero-toggle'] = () => abrirHero(!$('.app-hero')?.classList.contains('abierta'));
@@ -711,5 +747,6 @@
     $, $$, ZONAS, ZONAS_LISTAS, ESTADOS, FLUJO, FINALES, FALLIDOS, MOTIVOS, REAL, YO, formatGuia,
     money, parseMoney, digits, formatPhone, isPhoneCO, initials, escapeHTML, now, mapsUrl, fechaEntrega, fechaTxt,
     store, statusPill, trackHTML, timelineHTML, toast, openSheet, closeSheet, closeAllSheets, on, editarEnLinea, cerrarEdicion, esLaptop, enfocarPanel, celebrar, chispa,
+    prefsGuia, guardarPrefsGuia,
   };
 })();

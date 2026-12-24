@@ -788,3 +788,44 @@
 @keyframes ptr-gira { to { transform: rotate(360deg); } }
 :root[data-theme="dark"] .ptr { background: var(--bg-subtle); color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .ptr.girando svg { animation-duration: 2s; } }
+
+/* ============ Mi cuenta: menú con submenús (Mis datos / Guías e impresión) ============ */
+.cuenta-vista.entra-der { animation: cuenta-der .26s cubic-bezier(.2, .8, .25, 1); }
+.cuenta-vista.entra-izq { animation: cuenta-izq .26s cubic-bezier(.2, .8, .25, 1); }
+@keyframes cuenta-der { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes cuenta-izq { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.cuenta-menu { display: grid; gap: 8px; margin: var(--space-md) 0 var(--space-sm); }
+.cuenta-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 12px 12px 10px; border-radius: 16px; text-align: left;
+  background: var(--bg-subtle); border: 1px solid var(--border-subtle); color: var(--text-primary); transition: background var(--dur-fast) var(--ease), transform .18s var(--ease); }
+.cuenta-item:hover { background: color-mix(in srgb, var(--brand-azul) 7%, var(--bg-subtle)); }
+.cuenta-item:active { transform: scale(.985); }
+.cuenta-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-azul); color: #fff; }
+.cuenta-ico svg { width: 20px; height: 20px; }
+.cuenta-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cuenta-txt b { font-size: var(--fs-sm); font-weight: 700; }
+.cuenta-txt small { font-size: var(--fs-2xs); color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cuenta-chev { flex: none; width: 18px; height: 18px; color: var(--text-secondary); }
+.cuenta-atras { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 var(--space-sm) -6px; padding: 6px 10px 6px 4px; border-radius: 10px;
+  font-size: var(--fs-sm); font-weight: 600; color: var(--brand-azul); }
+.cuenta-atras:hover { background: var(--bg-subtle); }
+.cuenta-atras svg { width: 20px; height: 20px; }
+:root[data-theme="dark"] .cuenta-atras { color: var(--accent); }
+.cuenta-vista .sheet-title { margin-bottom: var(--space-xs); }
+.pref-grupo { margin-top: var(--space-lg); }
+.pref-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pref-op { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px 12px; border-radius: 16px; text-align: left;
+  background: var(--bg-surface); border: 1.5px solid var(--border-subtle); color: var(--text-primary); position: relative;
+  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform .18s var(--ease); }
+.pref-op:hover { border-color: var(--border-strong); }
+.pref-op:active { transform: scale(.98); }
+.pref-op[aria-checked="true"] { border-color: var(--brand-azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-azul) 16%, transparent); }
+.pref-op[aria-checked="true"]::after { content: ''; position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--brand-azul) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B5DB2E' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4 8-9'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.pref-op b { font-size: var(--fs-sm); font-weight: 700; }
+.pref-op small { font-size: var(--fs-2xs); color: var(--text-secondary); line-height: 1.3; }
+.pref-dib { width: 100%; height: 64px; margin-bottom: 4px; border-radius: 10px; background: var(--bg-subtle); }
+.pref-dib .d-papel { fill: #fff; stroke: #D6D2EA; stroke-width: 1; }
+.pref-dib .d-guia { fill: color-mix(in srgb, var(--brand-azul) 22%, #fff); stroke: var(--brand-azul); stroke-width: .8; }
+.pref-dib .d-tenue { opacity: .45; }
+:root[data-theme="dark"] .pref-op[aria-checked="true"] { border-color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .cuenta-vista.entra-der, .cuenta-vista.entra-izq { animation: none; } }

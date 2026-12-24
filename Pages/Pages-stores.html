@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
-<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261222e">
-<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261222d">
+<link rel="stylesheet" href="../Styles/Styles-app.css?v=20261224a">
+<link rel="stylesheet" href="../Styles/Styles-stores.css?v=20261224a">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -93,7 +93,6 @@
           <button type="button" class="descarga-tile" id="guias-dia" data-action="download-day" aria-label="Descargar guías de hoy" title="Descargar guías de hoy"><span class="descarga-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></span></button>
           <button type="button" class="descarga-tile descarga-imprimir" data-action="print-day" aria-label="Imprimir guías de hoy" title="Imprimir guías de hoy"><span class="descarga-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/></svg></span></button>
           <span class="descarga-txt"><b>Guías de hoy</b><span id="guias-dia-n" hidden>0</span></span>
-          <div id="guias-version" class="descarga-sel"></div>
         </div>
 
         <ul class="order-list" id="order-list" role="list"></ul>
@@ -226,6 +225,8 @@
       <button type="button" class="icon-btn sheet-close" data-action="close-sheet" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
+      <!-- Menú principal -->
+      <div class="cuenta-vista" data-vista="menu">
       <div class="account-header">
         <span class="account-avatar" aria-hidden="true" data-yo="iniciales"></span>
         <div>
@@ -233,14 +234,16 @@
           <p class="account-role" data-yo="usuario"></p>
         </div>
       </div>
-      <dl class="detail-list">
-        <div class="detail-row"><div><dt>Dirección de recogida</dt><dd data-yo="direccion">—</dd></div>
-          <button type="button" class="edit-btn" data-action="edit-field" data-campo="direccion" aria-label="Editar dirección"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
-        <div class="detail-row"><div><dt>Celular</dt><dd data-yo="celular"></dd></div>
-          <button type="button" class="edit-btn" data-action="edit-field" data-campo="celular" aria-label="Editar celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
-        <div class="detail-row"><div><dt>Correo</dt><dd data-yo="correo"></dd></div>
-          <button type="button" class="edit-btn" data-action="edit-field" data-campo="correo" aria-label="Editar correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
-      </dl>
+      <nav class="cuenta-menu" aria-label="Ajustes de la cuenta">
+        <button type="button" class="cuenta-item" data-action="cuenta-ir" data-vista="datos">
+          <span class="cuenta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+          <span class="cuenta-txt"><b>Mis datos</b><small>Usuario, dirección, celular y correo</small></span><svg class="cuenta-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+        <button type="button" class="cuenta-item" data-action="cuenta-ir" data-vista="impresion">
+          <span class="cuenta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="2.2"/><path d="M7 14h10v6.5H7z"/></svg></span>
+          <span class="cuenta-txt"><b>Guías e impresión</b><small data-pref="resumen">Blanco y negro · 2 columnas</small></span><svg class="cuenta-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </nav>
 
       <button type="button" class="btn btn-ghost btn-block sheet-action" data-action="abrir-historial" aria-haspopup="dialog">
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></svg>
@@ -256,10 +259,61 @@
         </div>
       </div>
 
+
       <button type="button" class="btn btn-ghost btn-block sheet-action" data-action="logout">
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
         Cerrar sesión
       </button>
+      </div>
+
+      <!-- Mis datos -->
+      <div class="cuenta-vista" data-vista="datos" hidden>
+        <button type="button" class="cuenta-atras" data-action="cuenta-ir" data-vista="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Mi cuenta</button>
+        <h2 class="sheet-title">Mis datos</h2>
+      <dl class="detail-list">
+        <div class="detail-row"><div><dt>Usuario</dt><dd data-yo="usuario"></dd></div></div>
+        <div class="detail-row"><div><dt>Nombre del comercio</dt><dd data-yo="nombre"></dd></div></div>
+        <div class="detail-row"><div><dt>Dirección de recogida</dt><dd data-yo="direccion">—</dd></div>
+          <button type="button" class="edit-btn" data-action="edit-field" data-campo="direccion" aria-label="Editar dirección"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+        <div class="detail-row"><div><dt>Celular</dt><dd data-yo="celular"></dd></div>
+          <button type="button" class="edit-btn" data-action="edit-field" data-campo="celular" aria-label="Editar celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+        <div class="detail-row"><div><dt>Correo</dt><dd data-yo="correo"></dd></div>
+          <button type="button" class="edit-btn" data-action="edit-field" data-campo="correo" aria-label="Editar correo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>
+      </dl>
+      </div>
+
+      <!-- Guías e impresión -->
+      <div class="cuenta-vista" data-vista="impresion" hidden>
+        <button type="button" class="cuenta-atras" data-action="cuenta-ir" data-vista="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Mi cuenta</button>
+        <h2 class="sheet-title">Guías e impresión</h2>
+        <p class="sheet-sub">Así salen tus guías al descargarlas o imprimirlas. Se guarda en tu cuenta.</p>
+        <div class="pref-grupo" role="radiogroup" aria-labelledby="pref-col-t">
+          <span class="settings-label" id="pref-col-t">Formato</span>
+          <div class="pref-ops">
+            <button type="button" class="pref-op" role="radio" aria-checked="false" data-action="pref-guia" data-campo="columnas" data-valor="1">
+              <svg class="pref-dib" viewBox="0 0 80 64" aria-hidden="true"><rect x="27" y="2" width="26" height="60" rx="3" class="d-papel"/><rect x="30" y="6" width="20" height="10" rx="1.5" class="d-guia"/><rect x="30" y="19" width="20" height="10" rx="1.5" class="d-guia"/><rect x="30" y="32" width="20" height="10" rx="1.5" class="d-guia"/><rect x="30" y="45" width="20" height="10" rx="1.5" class="d-guia d-tenue"/></svg>
+              <b>1 columna</b><small>Impresora térmica de etiquetas · una guía de 10 × 5 cm por página</small>
+            </button>
+            <button type="button" class="pref-op" role="radio" aria-checked="true" data-action="pref-guia" data-campo="columnas" data-valor="2">
+              <svg class="pref-dib" viewBox="0 0 80 64" aria-hidden="true"><rect x="18" y="2" width="44" height="60" rx="3" class="d-papel"/><rect x="21" y="6" width="18" height="10" rx="1.5" class="d-guia"/><rect x="41" y="6" width="18" height="10" rx="1.5" class="d-guia"/><rect x="21" y="19" width="18" height="10" rx="1.5" class="d-guia"/><rect x="41" y="19" width="18" height="10" rx="1.5" class="d-guia"/><rect x="21" y="32" width="18" height="10" rx="1.5" class="d-guia"/><rect x="41" y="32" width="18" height="10" rx="1.5" class="d-guia"/><rect x="21" y="45" width="18" height="10" rx="1.5" class="d-guia d-tenue"/><rect x="41" y="45" width="18" height="10" rx="1.5" class="d-guia d-tenue"/></svg>
+              <b>2 columnas</b><small>Hoja carta · impresora normal, con líneas de corte</small>
+            </button>
+          </div>
+        </div>
+        <div class="pref-grupo" role="radiogroup" aria-labelledby="pref-ver-t">
+          <span class="settings-label" id="pref-ver-t">Color</span>
+          <div class="pref-ops">
+            <button type="button" class="pref-op" role="radio" aria-checked="true" data-action="pref-guia" data-campo="version" data-valor="tinta">
+              <svg class="pref-dib" viewBox="0 0 80 64" aria-hidden="true"><rect x="10" y="14" width="60" height="36" rx="4" class="d-papel"/><rect x="15" y="19" width="18" height="5" rx="1.5" fill="#222"/><rect x="15" y="29" width="30" height="3" rx="1.5" fill="#888"/><rect x="15" y="35" width="24" height="3" rx="1.5" fill="#888"/><rect x="50" y="28" width="15" height="15" rx="2" fill="#222"/></svg>
+              <b>Blanco y negro</b><small>Ahorra tinta · para térmicas y láser</small>
+            </button>
+            <button type="button" class="pref-op" role="radio" aria-checked="false" data-action="pref-guia" data-campo="version" data-valor="color">
+              <svg class="pref-dib" viewBox="0 0 80 64" aria-hidden="true"><rect x="10" y="14" width="60" height="36" rx="4" class="d-papel"/><rect x="15" y="19" width="18" height="5" rx="1.5" fill="#3422A8"/><rect x="15" y="29" width="30" height="3" rx="1.5" fill="#8B80D9"/><rect x="15" y="35" width="24" height="3" rx="1.5" fill="#8B80D9"/><rect x="50" y="28" width="15" height="15" rx="2" fill="#3422A8"/><rect x="38" y="19" width="12" height="5" rx="2.5" fill="#B5DB2E"/></svg>
+              <b>Color</b><small>Con los colores de LoEntrego</small>
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -299,10 +353,10 @@
 </div>
 
 <script src="../Scripts/celebra.js?v=20261222g"></script>
-<script src="../Scripts/Scripts-app.js?v=20261222f"></script>
+<script src="../Scripts/Scripts-app.js?v=20261224a"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-stores.js?v=20261222g"></script>
+<script src="../Scripts/Scripts-stores.js?v=20261224a"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>
