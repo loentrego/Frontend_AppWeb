@@ -724,12 +724,14 @@
   }
 
   // Mi cuenta (comercio y repartidor): menú → submenús (Mis datos, Guías e impresión…) y de vuelta
+  const NIVEL = (v) => ({ menu: 0, ajustes: 1 }[v] ?? 2);   // menú → ajustes → cada tipo de ajuste
   function irCuenta(vista) {
     $$('#sheet-account .cuenta-vista').forEach((v) => {
       const es = v.dataset.vista === vista;
       v.hidden = !es;
-      if (es) { v.classList.remove('entra-der', 'entra-izq'); void v.offsetWidth; v.classList.add(vista === 'menu' ? 'entra-izq' : 'entra-der'); }
+      if (es) { v.classList.remove('entra-der', 'entra-izq'); void v.offsetWidth; v.classList.add(NIVEL(vista) < NIVEL(irCuenta.antes) ? 'entra-izq' : 'entra-der'); }
     });
+    irCuenta.antes = vista;
     $('#sheet-account .sheet')?.scrollTo?.(0, 0);
   }
   actions['cuenta-ir'] = (el) => irCuenta(el.dataset.vista);

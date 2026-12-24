@@ -186,7 +186,24 @@
         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5v14M7 5v14M10 5v14M14 5v14M16 5v14M20 5v14"/></svg>
         Mostrar mi código
       </button>
-      <nav class="cuenta-menu" aria-label="Ajustes de la cuenta">
+      <nav class="cuenta-menu" aria-label="Mi cuenta">
+        <button type="button" class="cuenta-item" data-action="cuenta-ir" data-vista="ajustes">
+          <span class="cuenta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>
+          <span class="cuenta-txt"><b>Ajustes</b><small>Mis datos y apariencia</small></span><svg class="cuenta-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+        </button>
+      </nav>
+
+      <button type="button" class="btn btn-ghost btn-block sheet-action" data-action="logout">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
+        Cerrar sesión
+      </button>
+      </div>
+
+      <!-- Ajustes: los tipos de ajustes -->
+      <div class="cuenta-vista" data-vista="ajustes" hidden>
+        <button type="button" class="cuenta-atras" data-action="cuenta-ir" data-vista="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Mi cuenta</button>
+        <h2 class="sheet-title">Ajustes</h2>
+      <nav class="cuenta-menu" aria-label="Tipos de ajustes">
         <button type="button" class="cuenta-item" data-action="cuenta-ir" data-vista="datos">
           <span class="cuenta-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
           <span class="cuenta-txt"><b>Mis datos</b><small>Usuario, celular y correo</small></span><svg class="cuenta-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -200,16 +217,11 @@
           <button type="button" class="theme-option" role="radio" aria-checked="true" data-action="set-theme" data-theme-value="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></svg>Auto</button>
         </div>
       </div>
-
-      <button type="button" class="btn btn-ghost btn-block sheet-action" data-action="logout">
-        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>
-        Cerrar sesión
-      </button>
       </div>
 
       <!-- Mis datos -->
       <div class="cuenta-vista" data-vista="datos" hidden>
-        <button type="button" class="cuenta-atras" data-action="cuenta-ir" data-vista="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Mi cuenta</button>
+        <button type="button" class="cuenta-atras" data-action="cuenta-ir" data-vista="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Ajustes</button>
         <h2 class="sheet-title">Mis datos</h2>
         <dl class="detail-list">
           <div class="detail-row"><div><dt>Usuario</dt><dd data-yo="usuario"></dd></div></div>
@@ -227,7 +239,7 @@
 </div>
 
 <script src="../Scripts/celebra.js?v=20261222g"></script>
-<script src="../Scripts/Scripts-app.js?v=20261224a"></script>
+<script src="../Scripts/Scripts-app.js?v=20261224b"></script>
 <script src="../Scripts/carnet.js?v=20261201c"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
