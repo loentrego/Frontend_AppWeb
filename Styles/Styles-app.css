@@ -524,7 +524,6 @@
   [data-role="comercio"] .stat-total { padding-left: 6px; padding-right: 6px; }
   [data-role="comercio"] .stat-total .stat-label { font-size: 10px; white-space: nowrap; }
   [data-role="comercio"] .stat-split .stat-value { font-size: 1.35rem; }
-  [data-role="comercio"] .stat-split .stat-label { font-size: 10px; gap: 3px; }
   [data-role="comercio"] .stat-split .stat { padding-left: 4px; padding-right: 4px; }
 }
 
