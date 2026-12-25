@@ -517,7 +517,7 @@
 .link-btn { display: block; margin: var(--space-md) auto 0; font-size: var(--fs-xs); font-weight: 600; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ============ RESPONSIVE ============ */
-@media (max-width: 360px) {
+@media (max-width: 340px) {
   .stats { grid-template-columns: 1fr; }
   .stat-total { flex-direction: row; align-items: center; gap: var(--space-sm); }
   .stat-total .stat-value { font-size: 2.25rem; order: -1; }
@@ -528,13 +528,13 @@
 /* Resumen: la tarjeta verde cede espacio para que las etiquetas queden en una línea */
 .stats { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr); }
 .stat-split .stat-label { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
-@media (max-width: 360px) {
+@media (max-width: 340px) {
   .stats, [data-role="repartidor"] .stats { grid-template-columns: 1fr; }
 }
 
 /* Tarjeta verde: etiqueta y número centrados */
 .stat-total { align-items: center; justify-content: center; text-align: center; gap: 2px; }
-@media (max-width: 360px) { .stat-total { gap: var(--space-sm); } }
+@media (max-width: 340px) { .stat-total { gap: var(--space-sm); } }
 @media (min-width: 560px) and (min-height: 700px) {
   .app { height: 100dvh; }
   .app-hero { padding-left: max(var(--space-lg), calc((100% - 540px) / 2)); padding-right: max(var(--space-lg), calc((100% - 540px) / 2)); }
