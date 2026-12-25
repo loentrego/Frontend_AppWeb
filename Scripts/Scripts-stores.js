@@ -224,6 +224,9 @@
     return (cotizacion = store.cotizar(dir, z.nombre).then((c) => {
       if (n !== cotizando) return;
       cotizada = c.tarifa; marcarCampo(form.direccion, ''); updateSummary(form);
+      // Lo que entendió Google, para que el comercio vea que es el lugar correcto
+      const field = form.direccion.closest('.field'), hint = field && $('.field-hint', field);
+      if (hint && c.direccion_encontrada) { field.dataset.state = 'ok'; hint.textContent = `Encontramos: ${String(c.direccion_encontrada).replace(/, Colombia$/, '')}`; }
     }).catch((e) => {
       if (n !== cotizando) return;
       marcarCampo(form.direccion, (e.campos && e.campos.direccion) || e.message); updateSummary(form);
@@ -794,6 +797,7 @@
       }
       if (input.dataset.format === 'phone') input.value = formatPhone(input.value);
       if (input.closest('.field')?.dataset.state === 'error') validateField(input);
+      if (input.name === 'direccion' && input.closest('.field')?.dataset.state === 'ok') marcarCampo(input, '');   // cambió: ya no es lo que se encontró
       updateSummary(form);
     });
 
