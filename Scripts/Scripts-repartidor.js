@@ -209,12 +209,7 @@
         ${swipeHTML(actual)}
         <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${actual.id}">No se pudo entregar</button>
       </article>
-      ${(() => { const sig = lista.slice(num, num + 6); return sig.length ? `<section class="ruta-sig"><h3 class="tab-sub">Después</h3><div class="ruta-sig-lista">${sig.map((x) => `
-        <button type="button" class="ruta-sig-item" data-action="elegir-parada" data-id="${x.id}">
-          <span class="paradas-n">${lista.indexOf(x) + 1}</span>
-          <span class="ruta-sig-txt"><b>${escapeHTML(x.nombre)}</b><small>${escapeHTML(x.direccion)}</small></span>
-          <span class="ruta-sig-cobro${x.cobro > 0 ? '' : ' pagado'}">${x.cobro > 0 ? money(x.cobro) : 'Pagado'}</span>
-        </button>`).join('')}</div></section>` : ''; })()}
+
       <div class="ruta-velo" data-action="ruta-toggle"></div>
       <div class="ruta-lado${rutaAbierta ? ' abierta' : ''}" id="ruta-lado" role="dialog" aria-label="Tu ruta">
       ${lista.length > 1 ? `<div class="ruta-lado-cab"><div class="ruta-lado-tit"><h3 class="tab-sub">Tu ruta · ${pl(lista.length, 'parada', 'paradas')}</h3><button type="button" class="ruta-cerrar" data-action="ruta-toggle" aria-label="Cerrar la ruta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
