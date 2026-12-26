@@ -212,9 +212,10 @@
         <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${actual.id}">No se pudo entregar</button>
       </article>
       <div class="ruta-lado">
-      ${lista.length > 1 ? `<div class="ruta-lado-cab"><h3 class="tab-sub">Tu ruta · toca una para verla</h3>
-        ${lista.length > 5 ? `<label class="ruta-buscar">${icon.search}<input type="search" id="ruta-buscar" placeholder="Buscar cliente, dirección o guía" value="${escapeHTML(rutaBusca)}" autocomplete="off"></label>` : ''}</div>
-      <ol class="paradas" role="list">${lista.map((x, i) => `
+      ${lista.length > 1 ? `<div class="ruta-lado-cab"><h3 class="tab-sub">Tu ruta · ${pl(lista.length, 'parada', 'paradas')}</h3>
+        ${lista.length > 5 ? `<label class="ruta-buscar">${icon.search}<input type="search" id="ruta-buscar" placeholder="Buscar cliente, dirección o guía" value="${escapeHTML(rutaBusca)}" autocomplete="off"></label>` : ''}</div>` : '<div class="ruta-lado-cab"><h3 class="tab-sub">Tu ruta</h3></div>'}
+      <div class="ruta-lado-scroll">
+      ${lista.length > 1 ? `<ol class="paradas" role="list">${lista.map((x, i) => `
         <li${pasa(x) ? '' : ' hidden'} data-busca="${escapeHTML([x.nombre, x.direccion, x.codigo, formatGuia(x.codigo)].join(' ').toLowerCase())}"><button type="button" data-action="elegir-parada" data-id="${x.id}" aria-current="${x.id === actual.id}">
           <span class="paradas-n">${i + 1}</span>
           <span class="paradas-txt"><b>${escapeHTML(x.nombre)}</b><small>${escapeHTML(x.direccion)}</small></span>
@@ -222,6 +223,7 @@
         </button></li>`).join('')}</ol>` : ''}
       ${devolucionesHTML(n)}
       ${hechosHTML(n)}
+      </div>
       </div>
       </div>`;
   }
