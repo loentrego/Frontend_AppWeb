@@ -88,6 +88,7 @@
     entregar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><path d="m9.5 9.8 2.5-1.4 2.5 1.4v2.8l-2.5 1.4-2.5-1.4Z"/></svg>',
   };
   const TABS = [['recoger', 'Recoger'], ['entregar', 'Entregar']];   // la bodega no es una pestaña: es el final de Recoger y el inicio de Entregar
+  let rutaBusca = '';   // buscar dentro de la ruta (laptop)
   let tab = '';          // la pestaña que eligió él ('' = la que sugiere la app)
   let elegida = null;    // la parada de entrega que eligió (por defecto, la primera de la ruta)
   const solCod = (c) => (c ? `${c.slice(0, 3)}·${c.slice(3)}` : '');
@@ -185,37 +186,44 @@
     }
     const actual = lista.find((o) => o.id === elegida) || lista[0];
     const hechos = n.entregadas.length, total = hechos + lista.length;
-    const nav = mapsUrl(actual);
+    const nav = mapsUrl(actual), num = lista.indexOf(actual) + 1;
+    const q = rutaBusca.trim().toLowerCase();
+    const pasa = (x) => !q || [x.nombre, x.direccion, x.codigo, formatGuia(x.codigo)].some((v) => String(v || '').toLowerCase().includes(q));
     return `
       <div class="ruta-cab"><span><b>${pl(lista.length, 'parada', 'paradas')}</b> por entregar · ${hechos} de ${total} hechas</span>
         <span class="ruta-cab-acc">
-          <button type="button" class="ruta-btn" data-action="abrir-escaner" ${bloqueo ? 'disabled title="Primero termina tus recogidas"' : ''} aria-label="Escanear más pedidos">${icon.scan}</button>
-          <button type="button" class="ruta-btn" data-action="foco-abrir" aria-label="Pantalla completa">${icon.expand}</button>
+          <button type="button" class="ruta-btn" data-action="abrir-escaner" ${bloqueo ? 'disabled title="Primero termina tus recogidas"' : ''} aria-label="Escanear más pedidos">${icon.scan}<span class="ruta-btn-txt">Escanear</span></button>
+          <button type="button" class="ruta-btn" data-action="foco-abrir" aria-label="Pantalla completa">${icon.expand}<span class="ruta-btn-txt">Modo ruta</span></button>
         </span></div>
       <span class="ruta-barra entrega-barra" aria-hidden="true"><i style="--p:${total ? hechos / total : 0}"></i></span>
+      <div class="ruta-grid">
       <article class="parada" data-id="${actual.id}">
-        <div class="parada-cab"><span class="ticket-code">${formatGuia(actual.codigo)}</span>${actual.reintentos > 0 ? `<span class="ticket-intento">Intento ${actual.reintentos + 1}</span>` : ''}
+        <div class="parada-cab"><span class="parada-num">${num}</span><span class="ticket-code">${formatGuia(actual.codigo)}</span>${actual.reintentos > 0 ? `<span class="ticket-intento">Intento ${actual.reintentos + 1}</span>` : ''}
           <span class="parada-cobro${actual.cobro > 0 ? '' : ' pagado'}">${actual.cobro > 0 ? `Cobrar <b>${money(actual.cobro)}</b>` : 'Ya pagado'}</span></div>
         <h3 class="parada-nombre">${escapeHTML(actual.nombre)}</h3>
         <p class="parada-dir">${escapeHTML(actual.direccion)}</p>
         ${actual.notas ? `<p class="parada-nota">${escapeHTML(actual.notas)}</p>` : ''}
         <div class="parada-acc">
           <a class="parada-mini parada-maps" href="${nav}" target="_blank" rel="noopener" aria-label="Abrir en Maps">${icon.map}<span>Maps</span></a>
-          ${actual.telefono ? `<a class="parada-mini" href="tel:+57${actual.telefono}" aria-label="Llamar a ${escapeHTML(actual.nombre)}">${icon.phone}</a>` : ''}
-          <button type="button" class="parada-mini" data-action="open-job" data-id="${actual.id}" aria-label="Ver el detalle">${icon.info}</button>
+          ${actual.telefono ? `<a class="parada-mini" href="tel:+57${actual.telefono}" aria-label="Llamar a ${escapeHTML(actual.nombre)}">${icon.phone}<span class="parada-mini-txt">Llamar</span></a>` : ''}
+          <button type="button" class="parada-mini" data-action="open-job" data-id="${actual.id}" aria-label="Ver el detalle">${icon.info}<span class="parada-mini-txt">Detalle</span></button>
         </div>
         ${swipeHTML(actual)}
         <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${actual.id}">No se pudo entregar</button>
       </article>
-      ${lista.length > 1 ? `<h3 class="tab-sub">Tu ruta · toca una para ir a esa</h3>
+      <div class="ruta-lado">
+      ${lista.length > 1 ? `<div class="ruta-lado-cab"><h3 class="tab-sub">Tu ruta · toca una para verla</h3>
+        ${lista.length > 5 ? `<label class="ruta-buscar">${icon.search}<input type="search" id="ruta-buscar" placeholder="Buscar cliente, dirección o guía" value="${escapeHTML(rutaBusca)}" autocomplete="off"></label>` : ''}</div>
       <ol class="paradas" role="list">${lista.map((x, i) => `
-        <li><button type="button" data-action="elegir-parada" data-id="${x.id}" aria-current="${x.id === actual.id}">
+        <li${pasa(x) ? '' : ' hidden'} data-busca="${escapeHTML([x.nombre, x.direccion, x.codigo, formatGuia(x.codigo)].join(' ').toLowerCase())}"><button type="button" data-action="elegir-parada" data-id="${x.id}" aria-current="${x.id === actual.id}">
           <span class="paradas-n">${i + 1}</span>
           <span class="paradas-txt"><b>${escapeHTML(x.nombre)}</b><small>${escapeHTML(x.direccion)}</small></span>
           <span class="paradas-cobro${x.cobro > 0 ? '' : ' pagado'}">${x.cobro > 0 ? money(x.cobro) : 'Pagado'}</span>
         </button></li>`).join('')}</ol>` : ''}
       ${devolucionesHTML(n)}
-      ${hechosHTML(n)}`;
+      ${hechosHTML(n)}
+      </div>
+      </div>`;
   }
   const hechosHTML = (n) => (n.hecho.length ? `<details class="hechos"><summary>Hechos hoy <span class="count-chip">${n.hecho.length}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <ul class="job-list" role="list">${ordenar(n.hecho).map((o) => jobHTML(o)).join('')}</ul></details>` : '');
@@ -252,6 +260,8 @@
     celular: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>',
     nav: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.6 3.4a1 1 0 0 0-1.06-.23l-16 6a1 1 0 0 0 .05 1.9l6.65 2.04 2.04 6.65a1 1 0 0 0 1.9.05l6-16a1 1 0 0 0-.23-1.06Z"/></svg>',
     flecha: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>',
+    lista: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg>',
     expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
     camara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.6l1.3-2h5.2l1.3 2h1.6A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.5"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
@@ -343,38 +353,42 @@
     }[o.estado];
     const kicker = recoger ? 'Recoger en' : enReparto ? 'Entregar a' : (ESTADOS[o.estado]?.label || '') + ' ·';
 
+    // Ficha del pedido: cada dato una sola vez — quién y dónde, cuánto cobrar, qué hacer, y el seguimiento
+    const nombreLugar = recoger ? com.nombre : o.nombre;
+    const meta = [
+      ['Entrega', window.LE.fechaEntrega(o)],
+      !recoger && com.nombre ? ['Comercio', escapeHTML(com.nombre)] : null,
+      o.reintentos > 0 ? ['Intento', String(o.reintentos + (o.estado === 'devolucion' ? 0 : 1))] : null,
+      o.motivo ? ['Última novedad', `${MOTIVOS[o.motivo] || '—'}${o.nota ? ' · ' + escapeHTML(o.nota) : ''}`] : null,
+    ].filter(Boolean);
     $('#job-detail').innerHTML = `
-      <div class="ticket">
-        <div>${statusPill(o.estado)}<span class="ticket-code">${formatGuia(o.codigo)}</span>${o.reintentos > 0 ? `<span class="ticket-intento">Intento ${o.reintentos + (o.estado === 'devolucion' ? 0 : 1)}</span>` : ''}</div>
-        <p class="ticket-kicker">${kicker}</p>
-        <h2 class="ticket-name" id="job-name">${escapeHTML(recoger ? com.nombre : o.nombre)}</h2>
-        <p class="ticket-amount"><span>${o.cobro > 0 ? (recoger ? 'Se cobra al entregar' : 'Cobrar al cliente') : 'Pedido ya pagado'}</span> <strong>${o.cobro > 0 ? money(o.cobro) : 'No cobrar'}</strong></p>
+      <header class="jd-cab">
+        <div class="jd-chips">${statusPill(o.estado)}<span class="jd-guia">${formatGuia(o.codigo)}</span></div>
+        <p class="jd-kicker">${kicker}</p>
+        <h2 class="jd-nombre" id="job-name">${escapeHTML(nombreLugar)}</h2>
+      </header>
+      <section class="jd-lugar">
+        <div class="jd-lugar-txt">
+          <p class="jd-dir">${escapeHTML(destino.direccion || '—')}</p>
+          ${tel ? `<a class="jd-tel" href="tel:+57${tel}">${formatPhone(tel)}</a>` : ''}
+        </div>
+        ${finalizado ? '' : `<div class="jd-lugar-acc">
+          <a class="jd-ico" href="${mapsUrl(destino)}" target="_blank" rel="noopener" aria-label="Abrir en Maps">${icon.map}<span>Maps</span></a>
+          ${tel ? `<a class="jd-ico" href="tel:+57${tel}" aria-label="Llamar">${icon.phone}<span>Llamar</span></a>` : ''}
+        </div>`}
+        ${!recoger && o.notas ? `<p class="jd-nota">${escapeHTML(o.notas)}</p>` : ''}
+        ${recoger ? `<p class="jd-para">Va para <b>${escapeHTML(o.nombre)}</b> · ${escapeHTML(o.direccion)}</p>` : ''}
+      </section>
+      <div class="jd-cobro${o.cobro > 0 ? '' : ' pagado'}"><span>${o.cobro > 0 ? (o.estado === 'entregado' ? 'Cobrado' : recoger ? 'Se cobra al entregar' : 'Cobrar al cliente') : 'Pedido ya pagado'}</span><strong>${o.cobro > 0 ? money(o.cobro) : 'No cobrar'}</strong></div>
+      ${guia ? `<p class="jd-guia-txt">${guia}</p>` : ''}
+      <div class="jd-acciones">
+        ${['por_recoger', 'recogido', 'en_bodega', 'devolucion'].includes(o.estado) && (meToca(o).recoger || meToca(o).entregar) ? `<button type="button" class="btn btn-primary btn-block" data-action="ver-carnet">${icon.barras} Mostrar mi código</button>` : ''}
+        ${!finalizado && enReparto ? `${swipeHTML(o)}<button type="button" class="btn btn-ghost btn-block fail-btn" data-action="open-fail">No se pudo entregar</button>` : ''}
+        ${!finalizado && devolucion ? '<button type="button" class="btn btn-ghost btn-block" data-action="entregar-al-final">El cliente apareció: entregado</button>' : ''}
       </div>
-      <div class="job-where">
-        <p class="job-address">${escapeHTML(destino.direccion)}</p>
-        ${recoger ? `<p class="job-for">Para: <b>${escapeHTML(o.nombre)}</b> · ${escapeHTML(o.direccion)}</p>` : ''}
-        ${!recoger && o.notas ? `<p class="job-note">${escapeHTML(o.notas)}</p>` : ''}
-      </div>
-      ${guia ? `<p class="job-note job-guia">${guia}</p>` : ''}
-      ${['por_recoger', 'recogido', 'en_bodega', 'devolucion'].includes(o.estado) && (meToca(o).recoger || meToca(o).entregar) ? `<button type="button" class="btn btn-ghost btn-block" data-action="ver-carnet">${icon.barras} Mostrar mi código</button>` : ''}
-      ${finalizado ? '' : `
-      <div class="quick-actions">
-        ${tel ? `<a class="quick" href="tel:+57${tel}">${icon.phone}<span>Llamar</span></a>` : ''}
-        <a class="quick" href="${mapsUrl(destino)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>
-      </div>
-      ${enReparto ? `${swipeHTML(o)}
-      <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="open-fail">No se pudo entregar</button>` : ''}
-      ${devolucion ? '<button type="button" class="btn btn-primary btn-block" data-action="entregar-al-final">El cliente apareció: entregado</button>' : ''}`}
-      <span class="sheet-section-label">Seguimiento</span>
-      <div class="detail-list">${timelineHTML(o)}</div>
-      <span class="sheet-section-label">Datos del cliente</span>
-      <dl class="detail-list">
-        <div class="detail-row"><div><dt>Recibe</dt><dd>${escapeHTML(o.nombre)}</dd></div></div>
-        <div class="detail-row"><div><dt>Celular</dt><dd><a href="tel:+57${o.telefono}">${formatPhone(o.telefono)}</a></dd></div></div>
-        <div class="detail-row"><div><dt>Fecha de entrega</dt><dd>${window.LE.fechaEntrega(o)}</dd></div></div>
-        <div class="detail-row"><div><dt>Dirección de entrega</dt><dd>${escapeHTML(o.direccion)}</dd></div></div>
-        ${o.motivo ? `<div class="detail-row"><div><dt>Última novedad</dt><dd>${MOTIVOS[o.motivo] || '—'}${o.nota ? ' · ' + escapeHTML(o.nota) : ''}</dd></div></div>` : ''}
-      </dl>`;
+      ${meta.length ? `<dl class="jd-meta">${meta.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>` : ''}
+      <details class="jd-seg"${finalizado ? ' open' : ''}><summary>Seguimiento<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="detail-list">${timelineHTML(o)}</div></details>`;
   }
   function openJob(id) {
     currentId = id; renderJob(id); openSheet('sheet-job');
@@ -680,10 +694,10 @@
     ocultarConAnim($('#foco'), () => { if ($('#codigo-full').hidden) document.documentElement.classList.remove('foco-abierto'); });
     render();
   }
-  function moverFoco(n) {
-    const j = foco.i + n;
-    if (j < 0 || j >= foco.ids.length) return;
-    foco.i = j; pintarFoco(true);
+  // Ir a una parada desde la lista (no hay anterior / siguiente: al terminar una, sigue sola con la próxima)
+  function irFoco(i) {
+    if (i < 0 || i >= foco.ids.length) return;
+    foco.i = i; $('#foco').classList.remove('ver-lista'); pintarFoco(true);
   }
   function siguientePendiente() {
     const k = foco.ids.findIndex((id, j) => j > foco.i && ACTIVAS.includes(tarea(store.get(id) || {})));
@@ -699,8 +713,18 @@
     const listos = foco.ids.filter((id) => !ACTIVAS.includes(tarea(store.get(id) || {}))).length;
     $('#foco-cuenta').innerHTML = `<b>${foco.i + 1}</b> de ${foco.ids.length}`;
     $('#foco-barra').style.setProperty('--p', foco.ids.length ? listos / foco.ids.length : 0);
-    $('#foco-ant').disabled = foco.i === 0;
-    $('#foco-sig').disabled = foco.i >= foco.ids.length - 1;
+    // La lista de paradas: para consultar cualquiera (en laptop siempre a la izquierda; en el celular, con el botón de arriba)
+    const lista = foco.ids.map((id, j) => {
+      const x = store.get(id); if (!x) return '';
+      const hecho = !ACTIVAS.includes(tarea(x));
+      return `<li><button type="button" data-action="foco-ir" data-i="${j}" aria-current="${j === foco.i}"${hecho ? ' data-hecho' : ''}>
+        <span class="paradas-n">${hecho ? icon.check : j + 1}</span>
+        <span class="paradas-txt"><b>${escapeHTML(x.nombre)}</b><small>${hecho ? escapeHTML(ESTADOS[x.estado]?.label || 'Listo') : escapeHTML(x.direccion)}</small></span>
+        ${!hecho && x.cobro > 0 ? `<span class="paradas-cobro">${money(x.cobro)}</span>` : ''}</button></li>`;
+    }).join('');
+    const fl = $('#foco-lista');
+    if (fl._html !== lista) { fl._html = lista; fl.innerHTML = `<p class="foco-lista-tit">Paradas · ${listos} de ${foco.ids.length} hechas</p><ol class="paradas foco-paradas" role="list">${lista}</ol>`; }
+    $('#foco-ver-lista').innerHTML = `${icon.lista}<span>Paradas</span><b>${foco.ids.length - listos}</b>`;
     const cerrado = !ACTIVAS.includes(t);
     const html = `
       <article class="foco-card${cerrado ? ' foco-cerrado' : ''}" data-tarea="${t}">
@@ -728,22 +752,12 @@
   }
   on('foco-abrir', abrirFoco);
   on('foco-cerrar', cerrarFoco);
-  on('foco-mover', (el) => moverFoco(Number(el.dataset.n)));
+  on('foco-ir', (el) => irFoco(Number(el.dataset.i)));
+  on('foco-lista', () => $('#foco').classList.toggle('ver-lista'));
   document.addEventListener('keydown', (e) => {
     if ($('#foco').hidden || $$('.sheet-overlay[data-state="open"]').length) return;
-    if (e.key === 'Escape') cerrarFoco();
-    else if (e.key === 'ArrowRight') moverFoco(1);
-    else if (e.key === 'ArrowLeft') moverFoco(-1);
+    if (e.key === 'Escape') { if ($('#foco').classList.contains('ver-lista')) $('#foco').classList.remove('ver-lista'); else cerrarFoco(); }
   });
-  // Deslizar de lado (fuera del botón de entregado) cambia de pedido
-  let x0 = null;
-  document.addEventListener('pointerdown', (e) => { x0 = e.target.closest?.('#foco-cuerpo') && !e.target.closest('.swipe') ? [e.clientX, e.clientY] : null; });
-  document.addEventListener('pointerup', (e) => {
-    if (!x0) return;
-    const dx = e.clientX - x0[0], dy = e.clientY - x0[1]; x0 = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) moverFoco(dx < 0 ? 1 : -1);
-  });
-
   // ---------- Acciones ----------
   on('open-job', (el) => openJob(el.dataset.id));
   on('open-fail', openFail);
@@ -753,6 +767,11 @@
   on('ruta-fail', (el) => { currentId = el.dataset.id; openFail(); });
   on('entregar-al-final', () => { const o = store.get(currentId); if (o) abrirPrueba(o); });
   document.addEventListener('le:orders', () => render());
+  document.addEventListener('input', (e) => {
+    if (e.target.id !== 'ruta-buscar') return;
+    rutaBusca = e.target.value; const q = rutaBusca.trim().toLowerCase();
+    $$('.ruta-lado .paradas li').forEach((li) => { li.hidden = !!q && !li.dataset.busca.includes(q); });
+  });
 
   document.addEventListener('DOMContentLoaded', () => {
     render();
