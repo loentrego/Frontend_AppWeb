@@ -961,3 +961,26 @@ details[open] > summary svg { transform: rotate(180deg); }
 @media (min-width: 768px) { [data-disp="escritorio"] .fab-escanear { right: 40px; bottom: 32px; } }
 .tab-cuerpo[data-tab="entregar"] { padding-bottom: 88px; }
 .ruta-cab { min-height: 40px; }
+
+/* ============ La ruta: panel a la derecha, oculto hasta tocar «Ver ruta» ============ */
+.ruta-cab { display: flex; align-items: center; justify-content: space-between; }
+.ruta-ver { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 8px 0 14px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary); font-weight: 700; font-size: var(--fs-sm); box-shadow: var(--shadow-card); }
+.ruta-ver svg { width: 18px; height: 18px; color: var(--brand-azul); }
+:root[data-theme="dark"] .ruta-ver svg { color: var(--accent); }
+.ruta-ver b { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 9px; background: var(--brand-azul); color: #fff; font-size: .75rem; }
+:root[data-theme="dark"] .ruta-ver b { background: var(--accent); color: var(--accent-ink); }
+.ruta-grid { display: block !important; }
+.ruta-grid > .parada { position: static !important; max-width: 760px; margin: 0 auto; }
+.ruta-lado, [data-disp="escritorio"] .ruta-lado { position: fixed !important; z-index: 260; top: 0 !important; right: 0; bottom: 0; width: min(420px, 92vw); max-height: none !important; margin: 0; display: grid !important; grid-template-rows: auto minmax(0, 1fr); gap: 0; padding: 0 !important; overflow: hidden !important; border-radius: 26px 0 0 26px !important; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-right: 0; box-shadow: -24px 0 60px -24px rgba(11, 8, 38, .6) !important; transform: translateX(104%); visibility: hidden; transition: transform var(--dur-med) var(--ease), visibility 0s linear var(--dur-med); }
+.ruta-lado.abierta { transform: none; visibility: visible; transition: transform var(--dur-med) var(--ease); }
+.ruta-velo { position: fixed; inset: 0; z-index: 255; background: rgba(11, 8, 38, .35); opacity: 0; pointer-events: none; transition: opacity var(--dur-med) var(--ease); }
+.ruta-lado.abierta ~ .ruta-velo, .ruta-velo:has(+ .ruta-lado.abierta) { opacity: 1; pointer-events: auto; }
+.ruta-lado-cab { padding: calc(env(safe-area-inset-top, 0px) + 18px) 16px 12px !important; border-bottom: 1px solid var(--border-subtle); display: grid; gap: 10px; }
+.ruta-lado-tit { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ruta-lado-tit .tab-sub { margin: 0; }
+.ruta-cerrar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--bg-subtle); color: var(--text-primary); }
+.ruta-cerrar svg { width: 18px; height: 18px; }
+.ruta-lado-scroll { overflow-y: auto; padding: 10px 10px max(18px, env(safe-area-inset-bottom)); display: grid; gap: var(--space-sm); align-content: start; }
+@media (prefers-reduced-motion: reduce) { .ruta-lado, .ruta-velo { transition: none; } }
+[data-disp="escritorio"] .tab-cuerpo[data-tab="entregar"] { container-type: normal; }
+.ruta-ver { white-space: nowrap; flex: none; } .ruta-cab > span { min-width: 0; }

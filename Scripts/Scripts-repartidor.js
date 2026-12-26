@@ -88,7 +88,7 @@
     entregar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><path d="m9.5 9.8 2.5-1.4 2.5 1.4v2.8l-2.5 1.4-2.5-1.4Z"/></svg>',
   };
   const TABS = [['recoger', 'Recoger'], ['entregar', 'Entregar']];   // la bodega no es una pestaña: es el final de Recoger y el inicio de Entregar
-  let rutaBusca = '';   // buscar dentro de la ruta (laptop)
+  let rutaBusca = '', rutaAbierta = false;   // la ruta: panel a la derecha que se abre con «Ver ruta»   // buscar dentro de la ruta (laptop)
   let tab = '';          // la pestaña que eligió él ('' = la que sugiere la app)
   let elegida = null;    // la parada de entrega que eligió (por defecto, la primera de la ruta)
   const solCod = (c) => (c ? `${c.slice(0, 3)}·${c.slice(3)}` : '');
@@ -191,6 +191,7 @@
     const pasa = (x) => !q || [x.nombre, x.direccion, x.codigo, formatGuia(x.codigo)].some((v) => String(v || '').toLowerCase().includes(q));
     return `
       <div class="ruta-cab"><span><b>${pl(lista.length, 'parada', 'paradas')}</b> por entregar · ${hechos} de ${total} hechas</span>
+        <button type="button" class="ruta-ver" data-action="ruta-toggle" aria-expanded="${rutaAbierta}" aria-controls="ruta-lado">${icon.lista}<span>Ver ruta</span><b>${lista.length + n.devolver.length}</b></button>
 </div>
       <span class="ruta-barra entrega-barra" aria-hidden="true"><i style="--p:${total ? hechos / total : 0}"></i></span>
       <div class="ruta-grid">
@@ -208,9 +209,10 @@
         ${swipeHTML(actual)}
         <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${actual.id}">No se pudo entregar</button>
       </article>
-      <div class="ruta-lado">
-      ${lista.length > 1 ? `<div class="ruta-lado-cab"><h3 class="tab-sub">Tu ruta · ${pl(lista.length, 'parada', 'paradas')}</h3>
-        ${lista.length > 5 ? `<label class="ruta-buscar">${icon.search}<input type="search" id="ruta-buscar" placeholder="Buscar cliente, dirección o guía" value="${escapeHTML(rutaBusca)}" autocomplete="off"></label>` : ''}</div>` : '<div class="ruta-lado-cab"><h3 class="tab-sub">Tu ruta</h3></div>'}
+      <div class="ruta-velo" data-action="ruta-toggle"></div>
+      <div class="ruta-lado${rutaAbierta ? ' abierta' : ''}" id="ruta-lado" role="dialog" aria-label="Tu ruta">
+      ${lista.length > 1 ? `<div class="ruta-lado-cab"><div class="ruta-lado-tit"><h3 class="tab-sub">Tu ruta · ${pl(lista.length, 'parada', 'paradas')}</h3><button type="button" class="ruta-cerrar" data-action="ruta-toggle" aria-label="Cerrar la ruta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+        ${lista.length > 5 ? `<label class="ruta-buscar">${icon.search}<input type="search" id="ruta-buscar" placeholder="Buscar cliente, dirección o guía" value="${escapeHTML(rutaBusca)}" autocomplete="off"></label>` : ''}</div>` : '<div class="ruta-lado-cab"><div class="ruta-lado-tit"><h3 class="tab-sub">Tu ruta</h3><button type="button" class="ruta-cerrar" data-action="ruta-toggle" aria-label="Cerrar la ruta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>'}
       <div class="ruta-lado-scroll">
       ${lista.length > 1 ? `<ol class="paradas" role="list">${lista.map((x, i) => `
         <li${pasa(x) ? '' : ' hidden'} data-busca="${escapeHTML([x.nombre, x.direccion, x.codigo, formatGuia(x.codigo)].join(' ').toLowerCase())}"><button type="button" data-action="elegir-parada" data-id="${x.id}" aria-current="${x.id === actual.id}">
@@ -243,9 +245,12 @@
     // Solo repinta si cambió: así no se corta el deslizar ni se cierran las listas abiertas
     const el = $('#momento');
     if (el._html === html) return;
-    const abiertos = $$('details[open]', el).map((d) => d.querySelector('summary')?.textContent);
+    const panel = $('#ruta-panel') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ruta-panel' }));
+    const abiertos = $$('details[open]', el).concat($$('details[open]', panel)).map((d) => d.querySelector('summary')?.textContent);
     el._html = html; el.innerHTML = html;
-    $$('details', el).forEach((d) => { if (abiertos.includes(d.querySelector('summary')?.textContent)) d.open = true; });
+    // El panel de la ruta vive fuera del contenido (a la derecha de la pantalla), no dentro de la tarjeta animada
+    panel.replaceChildren(...[$('.ruta-velo', el), $('.ruta-lado', el)].filter(Boolean));
+    $$('details', el).concat($$('details', panel)).forEach((d) => { if (abiertos.includes(d.querySelector('summary')?.textContent)) d.open = true; });
   }
 
   const icon = {
@@ -274,7 +279,14 @@
     render({ animate: true });
     const nav = $('.tabs-dia'); if (nav && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
-  on('elegir-parada', (el) => { elegida = el.dataset.id; render({ animate: true }); $('.parada')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+  on('elegir-parada', (el) => { elegida = el.dataset.id; if (!window.LE.esLaptop()) rutaAbierta = false; render({ animate: true }); $('.parada')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+  on('ruta-toggle', () => {
+    rutaAbierta = !rutaAbierta;
+    $('#ruta-lado')?.classList.toggle('abierta', rutaAbierta);
+    $$('[data-action="ruta-toggle"][aria-expanded]').forEach((b) => b.setAttribute('aria-expanded', String(rutaAbierta)));
+    if (rutaAbierta) setTimeout(() => $('#ruta-lado [aria-current="true"]')?.scrollIntoView({ block: 'nearest' }), 280);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rutaAbierta && !$$('.sheet-overlay[data-state="open"]').length) $('.ruta-cerrar')?.click(); });
 
   // ---------- Encabezado ----------
   function renderHero(all) {
