@@ -939,3 +939,18 @@ details[open] > summary svg { transform: rotate(180deg); }
   [data-disp="escritorio"] .ruta-lado .paradas button[aria-current="true"] { background: color-mix(in srgb, var(--brand-azul) 9%, var(--bg-surface)); box-shadow: inset 0 0 0 1.5px var(--brand-azul); }
   :root[data-theme="dark"] [data-disp="escritorio"] .ruta-lado .paradas button[aria-current="true"] { background: color-mix(in srgb, var(--accent) 10%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 }
+
+/* Ficha: el recuadro de lugar como filas (dirección · celular · nota), cada una con su acción */
+.jd-lugar { display: grid; grid-template-columns: none; gap: 0; padding: 4px 14px; }
+.jd-fila { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 0; }
+.jd-fila + .jd-fila { border-top: 1px solid var(--border-subtle); }
+.jd-fila-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--bg-surface); color: var(--brand-azul); }
+:root[data-theme="dark"] .jd-fila-ico { color: var(--accent); background: rgba(255, 255, 255, .06); }
+.jd-fila-ico svg { width: 18px; height: 18px; }
+.jd-fila-txt { min-width: 0; }
+.jd-fila-txt small { display: block; font-size: .6875rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-secondary); }
+.jd-fila-txt b { display: block; margin-top: 1px; font-size: var(--fs-md); font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.jd-fila-txt p { margin: 2px 0 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-primary); }
+.jd-fila-nota { align-items: start; }
+.jd-btn { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 12px; background: var(--brand-azul); color: #fff; font-size: var(--fs-sm); font-weight: 700; text-decoration: none; }
+:root[data-theme="dark"] .jd-btn { background: var(--accent); color: var(--accent-ink); }

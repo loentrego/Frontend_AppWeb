@@ -370,16 +370,24 @@
         <h2 class="jd-nombre" id="job-name">${escapeHTML(nombreLugar)}</h2>
       </header>
       <section class="jd-lugar">
-        <div class="jd-lugar-txt">
-          <p class="jd-dir">${escapeHTML(destino.direccion || '—')}</p>
-          ${tel ? `<a class="jd-tel" href="tel:+57${tel}">${formatPhone(tel)}</a>` : ''}
+        <div class="jd-fila">
+          <span class="jd-fila-ico">${icon.map}</span>
+          <div class="jd-fila-txt"><small>${recoger ? 'Recoger en' : 'Dirección'}</small><b>${escapeHTML(destino.direccion || '—')}</b></div>
+          ${finalizado ? '' : `<a class="jd-btn" href="${mapsUrl(destino)}" target="_blank" rel="noopener">Maps</a>`}
         </div>
-        ${finalizado ? '' : `<div class="jd-lugar-acc">
-          <a class="jd-ico" href="${mapsUrl(destino)}" target="_blank" rel="noopener" aria-label="Abrir en Maps">${icon.map}<span>Maps</span></a>
-          ${tel ? `<a class="jd-ico" href="tel:+57${tel}" aria-label="Llamar">${icon.phone}<span>Llamar</span></a>` : ''}
-        </div>`}
-        ${!recoger && o.notas ? `<p class="jd-nota">${escapeHTML(o.notas)}</p>` : ''}
-        ${recoger ? `<p class="jd-para">Va para <b>${escapeHTML(o.nombre)}</b> · ${escapeHTML(o.direccion)}</p>` : ''}
+        ${tel ? `<div class="jd-fila">
+          <span class="jd-fila-ico">${icon.phone}</span>
+          <div class="jd-fila-txt"><small>Celular</small><b>${formatPhone(tel)}</b></div>
+          ${finalizado ? '' : `<a class="jd-btn" href="tel:+57${tel}">Llamar</a>`}
+        </div>` : ''}
+        ${!recoger && o.notas ? `<div class="jd-fila jd-fila-nota">
+          <span class="jd-fila-ico">${icon.info}</span>
+          <div class="jd-fila-txt"><small>Nota del cliente</small><p>${escapeHTML(o.notas)}</p></div>
+        </div>` : ''}
+        ${recoger ? `<div class="jd-fila jd-fila-nota">
+          <span class="jd-fila-ico">${icon.flecha}</span>
+          <div class="jd-fila-txt"><small>Va para</small><p><b>${escapeHTML(o.nombre)}</b> · ${escapeHTML(o.direccion)}</p></div>
+        </div>` : ''}
       </section>
       <div class="jd-cobro${o.cobro > 0 ? '' : ' pagado'}"><span>${o.cobro > 0 ? (o.estado === 'entregado' ? 'Cobrado' : recoger ? 'Se cobra al entregar' : 'Cobrar al cliente') : 'Pedido ya pagado'}</span><strong>${o.cobro > 0 ? money(o.cobro) : 'No cobrar'}</strong></div>
       ${guia ? `<p class="jd-guia-txt">${guia}</p>` : ''}
