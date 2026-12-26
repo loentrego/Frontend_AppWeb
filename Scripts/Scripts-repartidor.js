@@ -87,7 +87,7 @@
     bodega: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5 12 4l9 5.5V20H3Z"/><path d="M7 20v-7h10v7M7 16.5h10"/></svg>',
     entregar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><path d="m9.5 9.8 2.5-1.4 2.5 1.4v2.8l-2.5 1.4-2.5-1.4Z"/></svg>',
   };
-  const TABS = [['recoger', 'Recoger'], ['bodega', 'Bodega'], ['entregar', 'Entregar']];
+  const TABS = [['recoger', 'Recoger'], ['entregar', 'Entregar']];   // la bodega no es una pestaña: es el final de Recoger y el inicio de Entregar
   let tab = '';          // la pestaña que eligió él ('' = la que sugiere la app)
   let elegida = null;    // la parada de entrega que eligió (por defecto, la primera de la ruta)
   const solCod = (c) => (c ? `${c.slice(0, 3)}·${c.slice(3)}` : '');
@@ -101,9 +101,9 @@
     return n;
   }
   // Dónde le conviene seguir (la que se abre si no ha elegido otra)
-  const sugerida = (n) => (n.recoger.length ? 'recoger' : (n.llevar.length || n.devolver.length) ? 'bodega' : n.repartir.length ? 'entregar' : n.recibir.length ? 'entregar' : 'bodega');
+  const sugerida = (n) => (n.recoger.length || n.llevar.length ? 'recoger' : 'entregar');
   function tabsHTML(n, actual, sug) {
-    const cuenta = { recoger: n.recoger.length, bodega: n.llevar.length + n.devolver.length, entregar: n.repartir.length };
+    const cuenta = { recoger: n.recoger.length + n.llevar.length, entregar: n.repartir.length + n.devolver.length };
     return `<nav class="tabs-dia" role="tablist" aria-label="Tu día">${TABS.map(([k, t]) => `
       <button type="button" role="tab" class="tab-dia" data-action="tab" data-tab="${k}" aria-selected="${actual === k}"${k === sug && k !== actual ? ' data-sugerida' : ''}>
         <span class="tab-ico">${PASO_ICONO[k]}</span><span class="tab-txt">${t}</span>${cuenta[k] ? `<span class="tab-n">${cuenta[k]}</span>` : ''}
@@ -147,48 +147,41 @@
   const nota = (titulo, texto, accion = '', tono = '') => `<div class="nota-dia"${tono ? ` data-tono="${tono}"` : ''}><span class="nota-ico">${PASO_ICONO[tono === 'bodega' ? 'bodega' : tono === 'entregar' ? 'entregar' : 'recoger']}</span><div><b>${titulo}</b>${texto ? `<p>${texto}</p>` : ''}${accion}</div></div>`;
   const irA = (k, txt) => `<button type="button" class="link-btn nota-ir" data-action="tab" data-tab="${k}">${txt}${icon.flecha}</button>`;
 
+  // Recoger: las solicitudes asignadas; al terminar, el último paso es dejarlos en la bodega (dentro de esta misma pestaña)
   function recogerHTML(n) {
     const mias = [...n.recoger, ...n.llevar, ...n.recogidosHoy.filter((o) => !n.llevar.includes(o))];
     const unicas = [...new Map(mias.map((o) => [o.id, o])).values()];
     const grupos = solicitudes(unicas);
     const pend = grupos.filter((g) => g.pedidos.some((o) => tarea(o) === 'recoger')), hechas = grupos.filter((g) => !pend.includes(g));
-    if (!grupos.length) return nota('Hoy no tienes recogidas', 'Desplázate directamente a la bodega para cargar tus entregas.', irA('bodega', 'Ir a Bodega'), 'bodega');
+    if (!grupos.length) return nota('Hoy no tienes recogidas', 'Ve directo a la bodega a cargar tus entregas.', irA('entregar', 'Ir a Entregar'), 'entregar');
+    // Último paso: llevar a la bodega lo que ya recogió
+    const aBodega = !pend.length && n.llevar.length ? bodegaHTML(n.llevar)
+      : !pend.length ? nota('Recogidas listas', `Ya dejaste ${pl(n.enBodegaHoy.length || hechas.reduce((t, g) => t + g.pedidos.length, 0), 'paquete', 'paquetes')} en la bodega.`, irA('entregar', 'Ir a Entregar'), 'bodega') : '';
     return `
       ${pend.length ? `<p class="tab-resumen"><b>${pl(pend.length, 'recogida', 'recogidas')}</b> por recoger · ${pl(n.recoger.length, 'paquete', 'paquetes')}</p>` : ''}
-      ${!pend.length ? nota('¡Recogiste todo!', 'Ahora ve a la bodega con los paquetes.', irA('bodega', 'Ir a Bodega'), 'bodega') : ''}
+      ${aBodega}
       <div class="sol-lista">${pend.map(solicitudHTML).join('')}</div>
-      ${hechas.length ? `<h3 class="tab-sub">Recogidas hoy</h3><div class="sol-lista">${hechas.map(solicitudHTML).join('')}</div>` : ''}
-      ${pend.length ? `<p class="tab-pie">${icon.flecha}Cuando termines, dirígete a la bodega.</p>` : ''}`;
+      ${pend.length ? `<p class="tab-pie">${icon.flecha}Cuando termines, llévalos a la bodega${n.llevar.length ? ` (ya llevas ${pl(n.llevar.length, 'paquete', 'paquetes')})` : ''}.</p>` : ''}
+      ${hechas.length ? `<h3 class="tab-sub">Recogidas hoy</h3><div class="sol-lista">${hechas.map(solicitudHTML).join('')}</div>` : ''}`;
   }
 
-  // ---------- Bodega ----------
-  function bodegaTabHTML(n) {
-    const partes = [];
-    if (n.llevar.length) partes.push(bodegaHTML(n.llevar));
-    else if (n.recoger.length) partes.push(nota('Primero tus recogidas', `Te ${n.recoger.length === 1 ? 'falta 1 paquete' : `faltan ${n.recoger.length} paquetes`} por recoger. Cuando termines, tráelos aquí.`, irA('recoger', 'Ver recogidas'), 'bodega'));
-    else {
-      partes.push(`<article class="bodega-card bodega-ir">
-        <div class="bodega-top"><span class="bodega-ico" aria-hidden="true">${PASO_ICONO.bodega}</span><div><span class="prep-kicker">${n.enBodegaHoy.length ? 'Listo' : 'Siguiente'}</span><b>${n.enBodegaHoy.length ? 'Ya entregaste en bodega' : 'Desplázate a la bodega'}</b></div></div>
-        <p class="bodega-ayuda">${n.recibir.length ? `${pl(n.recibir.length, 'pedido tuyo ya está', 'pedidos tuyos ya están')} en bodega. ` : ''}Allí escaneas los paquetes que vas a entregar.</p>
+  // Devoluciones: lo que no se pudo entregar vuelve a la bodega (se muestra en Entregar)
+  const devolucionesHTML = (n) => (n.devolver.length ? `<h3 class="tab-sub">Devolver en bodega · ${n.devolver.length}</h3><p class="tab-resumen">No se pudieron entregar: déjalos hoy en la bodega mostrando tu código. Si el cliente aparece, entrégalo desde el pedido.</p>
+        <ul class="job-list" role="list">${n.devolver.map((o) => jobHTML(o)).join('')}</ul>` : '');
+  const cargarHTML = (n) => `<article class="bodega-card bodega-ir">
+        <div class="bodega-top"><span class="bodega-ico" aria-hidden="true">${PASO_ICONO.bodega}</span><div><span class="prep-kicker">En la bodega</span><b>Carga tus entregas</b></div></div>
+        <p class="bodega-ayuda">${n.recibir.length ? `${pl(n.recibir.length, 'pedido tuyo ya está', 'pedidos tuyos ya están')} en bodega. ` : ''}Desplázate a la bodega y escanea cada paquete que vas a llevar.</p>
         <button type="button" class="btn btn-primary bodega-codigo" data-action="abrir-escaner">${icon.scan}<span>Escanear pedidos</span></button>
-      </article>`);
-    }
-    if (n.devolver.length) {
-      partes.push(`<h3 class="tab-sub">Devoluciones · ${n.devolver.length}</h3><p class="tab-resumen">No se pudieron entregar: déjalos hoy en la bodega mostrando tu código. Si el cliente aparece, entrégalo desde el pedido.</p>
-        <ul class="job-list" role="list">${n.devolver.map((o) => jobHTML(o)).join('')}</ul>`);
-    }
-    if (n.enBodegaHoy.length && n.llevar.length) partes.push(`<p class="tab-pie">${icon.check}Hoy ya entregaste ${pl(n.enBodegaHoy.length, 'paquete', 'paquetes')} en bodega.</p>`);
-    return partes.join('');
-  }
+      </article>`;
 
   // ---------- Entregar: escanear en bodega y la ruta (cualquier parada, no solo la siguiente) ----------
   function entregarHTML(all, n) {
     const bloqueo = n.recoger.length + n.llevar.length;
     const lista = ruta(all);
     if (!lista.length) {
-      if (bloqueo) return nota('Primero termina tus recogidas', `Te ${bloqueo === 1 ? 'falta 1 paquete' : `faltan ${bloqueo} paquetes`} por recoger o llevar a la bodega. Después escaneas aquí lo que vas a entregar.`, irA(n.recoger.length ? 'recoger' : 'bodega', n.recoger.length ? 'Ver recogidas' : 'Ir a Bodega'), 'entregar');
-      if (n.entregadas.length) return `${nota('¡Terminaste tu ruta!', 'Si hay más paquetes en la bodega, escanéalos para seguir.', `<button type="button" class="btn btn-primary nota-btn" data-action="abrir-escaner">${icon.scan}<span>Escanear pedidos</span></button>`, 'entregar')}${hechosHTML(n)}`;
-      return `${nota('Carga tus pedidos', `En la bodega, escanea cada paquete que vas a llevar.${n.recibir.length ? ` ${pl(n.recibir.length, 'pedido tuyo ya está', 'pedidos tuyos ya están')} allá.` : ''}`, `<button type="button" class="btn btn-primary nota-btn" data-action="abrir-escaner">${icon.scan}<span>Escanear pedidos</span></button>`, 'entregar')}`;
+      if (bloqueo) return nota('Primero termina tus recogidas', `Te ${bloqueo === 1 ? 'falta 1 paquete' : `faltan ${bloqueo} paquetes`} por recoger o llevar a la bodega. Después cargas aquí lo que vas a entregar.`, irA('recoger', 'Ver recogidas'), 'entregar') + devolucionesHTML(n);
+      if (n.entregadas.length) return `${nota('¡Terminaste tu ruta!', 'Si hay más paquetes en la bodega, escanéalos para seguir.', `<button type="button" class="btn btn-primary nota-btn" data-action="abrir-escaner">${icon.scan}<span>Escanear pedidos</span></button>`, 'entregar')}${devolucionesHTML(n)}${hechosHTML(n)}`;
+      return cargarHTML(n) + devolucionesHTML(n);
     }
     const actual = lista.find((o) => o.id === elegida) || lista[0];
     const hechos = n.entregadas.length, total = hechos + lista.length;
@@ -221,6 +214,7 @@
           <span class="paradas-txt"><b>${escapeHTML(x.nombre)}</b><small>${escapeHTML(x.direccion)}</small></span>
           <span class="paradas-cobro${x.cobro > 0 ? '' : ' pagado'}">${x.cobro > 0 ? money(x.cobro) : 'Pagado'}</span>
         </button></li>`).join('')}</ol>` : ''}
+      ${devolucionesHTML(n)}
       ${hechosHTML(n)}`;
   }
   const hechosHTML = (n) => (n.hecho.length ? `<details class="hechos"><summary>Hechos hoy <span class="count-chip">${n.hecho.length}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -229,14 +223,15 @@
   // ---------- Pintar la pestaña ----------
   let sugPrevia = '';
   function pintarMomento(all) {
+    if (tab === 'bodega') tab = 'entregar';
     const n = diaDe(all), sug = sugerida(n), actual = tab || sug;
     // Cuando la app cambia lo que sugiere (p. ej. terminó de recoger), lo dice con un aviso y no lo saca de donde está
-    if (sugPrevia && sugPrevia !== sug && tab && tab !== sug) toast({ bodega: '¡Recogiste todo! Siguiente: Bodega', entregar: 'Listo en bodega. Siguiente: Entregar', recoger: 'Tienes recogidas nuevas' }[sug] || 'Hay algo nuevo');
+    if (sugPrevia && sugPrevia !== sug && tab && tab !== sug) toast({ entregar: 'Listo en bodega. Siguiente: Entregar', recoger: 'Tienes recogidas nuevas' }[sug] || 'Hay algo nuevo');
     sugPrevia = sug;
     const enRecuadro = window.LE.esLaptop(), tabs = tabsHTML(n, actual, sug);
     const ph = $('#pasos-hero');
     if (ph) ph.innerHTML = enRecuadro ? tabs : '';
-    const cuerpo = actual === 'recoger' ? recogerHTML(n) : actual === 'bodega' ? bodegaTabHTML(n) : entregarHTML(all, n);
+    const cuerpo = actual === 'recoger' ? recogerHTML(n) : entregarHTML(all, n);
     const html = `${enRecuadro ? '' : tabs}<section class="tab-cuerpo" data-tab="${actual}">${cuerpo}</section>`.replace(/__SCAN__/g, icon.scan);
     // Solo repinta si cambió: así no se corta el deslizar ni se cierran las listas abiertas
     const el = $('#momento');

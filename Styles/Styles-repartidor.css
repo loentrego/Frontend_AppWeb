@@ -715,7 +715,7 @@ details[open] > summary svg { transform: rotate(180deg); }
 .bodega-lista li button:hover { background: rgba(255, 255, 255, .06); }
 
 /* ============ El día en pestañas libres: Recoger · Bodega · Entregar ============ */
-.tabs-dia { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px;
+.tabs-dia { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px); z-index: 5; display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 4px;
   margin-bottom: var(--space-md); border-radius: 18px; background: color-mix(in srgb, var(--bg-surface) 88%, transparent); border: 1px solid var(--border-subtle);
   box-shadow: 0 10px 24px -18px rgba(20, 14, 90, .5); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .tab-dia { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 6px 8px; border-radius: 14px;
