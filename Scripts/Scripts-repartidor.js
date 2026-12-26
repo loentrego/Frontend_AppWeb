@@ -126,7 +126,7 @@
     return `
       <article class="sol" data-hecha="${hecha}">
         <header class="sol-cab">
-          ${g.codigo ? `<span class="sol-cod"><small>Solicitud</small><b>${solCod(g.codigo)}</b></span>` : '<span class="sol-cod"><small>Recoger en</small></span>'}
+          <span class="sol-cod"><small>Recoger en</small></span>
           <span class="sol-estado">${hecha ? `${icon.check}Recogida` : pend.length < total ? `${total - pend.length} de ${total} recogidos` : pl(total, 'paquete', 'paquetes')}</span>
         </header>
         <h3 class="sol-com">${escapeHTML(g.nombre)}</h3>
@@ -154,7 +154,7 @@
     const pend = grupos.filter((g) => g.pedidos.some((o) => tarea(o) === 'recoger')), hechas = grupos.filter((g) => !pend.includes(g));
     if (!grupos.length) return nota('Hoy no tienes recogidas', 'Desplázate directamente a la bodega para cargar tus entregas.', irA('bodega', 'Ir a Bodega'), 'bodega');
     return `
-      ${pend.length ? `<p class="tab-resumen"><b>${pl(pend.length, 'solicitud', 'solicitudes')}</b> por recoger · ${pl(n.recoger.length, 'paquete', 'paquetes')}</p>` : ''}
+      ${pend.length ? `<p class="tab-resumen"><b>${pl(pend.length, 'recogida', 'recogidas')}</b> por recoger · ${pl(n.recoger.length, 'paquete', 'paquetes')}</p>` : ''}
       ${!pend.length ? nota('¡Recogiste todo!', 'Ahora ve a la bodega con los paquetes.', irA('bodega', 'Ir a Bodega'), 'bodega') : ''}
       <div class="sol-lista">${pend.map(solicitudHTML).join('')}</div>
       ${hechas.length ? `<h3 class="tab-sub">Recogidas hoy</h3><div class="sol-lista">${hechas.map(solicitudHTML).join('')}</div>` : ''}
