@@ -954,3 +954,10 @@ details[open] > summary svg { transform: rotate(180deg); }
 .jd-fila-nota { align-items: start; }
 .jd-btn { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 12px; background: var(--brand-azul); color: #fff; font-size: var(--fs-sm); font-weight: 700; text-decoration: none; }
 :root[data-theme="dark"] .jd-btn { background: var(--accent); color: var(--accent-ink); }
+
+/* Escanear pedidos: botón flotante como «Nuevo pedido» del comercio */
+.fab-escanear[hidden] { display: none; }
+.fab-escanear { position: fixed; }
+@media (min-width: 768px) { [data-disp="escritorio"] .fab-escanear { right: 40px; bottom: 32px; } }
+.tab-cuerpo[data-tab="entregar"] { padding-bottom: 88px; }
+.ruta-cab { min-height: 40px; }

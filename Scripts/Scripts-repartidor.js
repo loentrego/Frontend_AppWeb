@@ -191,10 +191,7 @@
     const pasa = (x) => !q || [x.nombre, x.direccion, x.codigo, formatGuia(x.codigo)].some((v) => String(v || '').toLowerCase().includes(q));
     return `
       <div class="ruta-cab"><span><b>${pl(lista.length, 'parada', 'paradas')}</b> por entregar · ${hechos} de ${total} hechas</span>
-        <span class="ruta-cab-acc">
-          <button type="button" class="ruta-btn" data-action="abrir-escaner" ${bloqueo ? 'disabled title="Primero termina tus recogidas"' : ''} aria-label="Escanear más pedidos">${icon.scan}<span class="ruta-btn-txt">Escanear</span></button>
-          <button type="button" class="ruta-btn" data-action="foco-abrir" aria-label="Pantalla completa">${icon.expand}<span class="ruta-btn-txt">Modo ruta</span></button>
-        </span></div>
+</div>
       <span class="ruta-barra entrega-barra" aria-hidden="true"><i style="--p:${total ? hechos / total : 0}"></i></span>
       <div class="ruta-grid">
       <article class="parada" data-id="${actual.id}">
@@ -333,7 +330,7 @@
     pintarMomento(all);
     if (animate) window.LoEntregoMotion?.listChanged($$('.sol, .parada, .nota-dia, .bodega-card', $('#momento')));
     if (currentId && $('#sheet-job').dataset.state === 'open') renderJob(currentId);
-    if (!$('#foco').hidden) pintarFoco();
+    pintarFab(all);
   }
 
   // ---------- Hoja del pedido ----------
@@ -491,6 +488,7 @@
   }
   async function confirmarEntrega(btn) {
     const o = store.get(prueba.id);
+    const antesLista = ruta(store.all()).map((x) => x.id);   // para seguir con la parada que venía después
     btn.disabled = true;
     let r;
     try { r = REAL ? await store.cambiarEstado(o.id, 'entregado', { metodo_pago: o.cobro > 0 ? prueba.metodo : 'ya_pagado', ...(prueba.metodo === 'efectivo' && o.cobro > 0 ? { efectivo_recibido: prueba.recibido } : {}) }) : store.setEstado(o.id, 'entregado'); }
@@ -500,10 +498,13 @@
     closeSheet($('#sheet-prueba'));
     const hechas = entregasHechas(store.all()), quedan = ruta(store.all()).length;
     // la ventanita va pegada bajo la cabecera que se está viendo (paso a paso o la lista) y se mueve con ella
-    const cabecera = !$('#foco').hidden ? $('#foco .foco-top') : $('.app-hero .app-header');
+    const cabecera = $('.app-hero .app-header');
     window.LE.chispa({ desde: cabecera || { getBoundingClientRect: () => origen }, lado: cabecera ? 'abajo' : 'centro', texto: quedan ? '¡Entregado!' : '¡Ruta completa!',
       sub: r.cobro > 0 ? `+${money(r.cobro)} cobrados` : `${hechas} ${hechas === 1 ? 'entrega' : 'entregas'} hoy` });
-    if (!$('#foco').hidden) siguientePendiente();
+    // Paso a paso en la misma pantalla: queda elegida la siguiente parada pendiente
+    const lista = ruta(store.all()), i = antesLista.indexOf(o.id);
+    elegida = (antesLista.slice(i + 1).find((id) => lista.some((x) => x.id === id))) || lista[0]?.id || '';
+    render();
   }
   on('entregar', (el) => { const o = store.get(el.dataset.id); if (o) abrirPrueba(o); });
   // ---------- Deslizar para entregar (como en las apps de domicilios): al llegar al final se abren las fotos ----------
@@ -596,7 +597,7 @@
   }
   function cerrarCodigo() {
     if (!codigoAbierto()) return;
-    ocultarConAnim($('#codigo-full'), () => { if ($('#foco').hidden) document.documentElement.classList.remove('foco-abierto'); });
+    ocultarConAnim($('#codigo-full'), () => document.documentElement.classList.remove('foco-abierto'));
     clearInterval(carnetTimer);
     despierta?.release?.(); despierta = null;
   }
@@ -678,102 +679,26 @@
   }
   document.addEventListener('le:sheet-close', (e) => { if (e.detail?.id === 'sheet-escaner') cerrarCam(); });
 
-  // ---------- Pantalla completa: un pedido a la vez ----------
-  //  Recorre los pedidos pendientes en el mismo orden de la lista. Lo que se va cerrando queda marcado y se sigue con el próximo.
-  const foco = { ids: [], i: 0 };
-  function abrirFoco() {
-    const pend = ruta(store.all());
-    if (!pend.length) return;
-    const antes = foco.ids[foco.i];
-    foco.ids = pend.map((o) => o.id);
-    foco.i = Math.max(0, foco.ids.indexOf(antes));
-    if (tarea(store.get(foco.ids[foco.i])) === 'hecho') foco.i = 0;
-    clearTimeout($('#foco')._cierre); $('#foco').classList.remove('cerrando');
-    $('#foco').hidden = false;
-    document.documentElement.classList.add('foco-abierto');
-    pintarFoco();
-    $('#foco [data-action="foco-cerrar"]').focus({ preventScroll: true });
-  }
   // Oculta una pantalla completa después de su animación de salida
   function ocultarConAnim(el, luego) {
     el.classList.add('cerrando');
     el._cierre = setTimeout(() => { el.hidden = true; el.classList.remove('cerrando'); luego?.(); }, 260);
   }
-  function cerrarFoco() {
-    if ($('#foco').hidden || $('#foco').classList.contains('cerrando')) return;
-    ocultarConAnim($('#foco'), () => { if ($('#codigo-full').hidden) document.documentElement.classList.remove('foco-abierto'); });
-    render();
+  // Botón flotante «Escanear pedidos» (como «Nuevo pedido» del comercio): en Entregar, cuando ya puede cargar
+  function pintarFab(all) {
+    const fab = $('#fab-escanear');
+    if (!fab) return;
+    const n = diaDe(all), actual = tab || sugerida(n);
+    // sin ruta todavía, la tarjeta «Carga tus entregas» ya trae el botón grande: no se repite
+    fab.hidden = !(actual === 'entregar' && !(n.recoger.length + n.llevar.length) && ruta(all).length);
   }
-  // Ir a una parada desde la lista (no hay anterior / siguiente: al terminar una, sigue sola con la próxima)
-  function irFoco(i) {
-    if (i < 0 || i >= foco.ids.length) return;
-    foco.i = i; $('#foco').classList.remove('ver-lista'); pintarFoco(true);
-  }
-  function siguientePendiente() {
-    const k = foco.ids.findIndex((id, j) => j > foco.i && ACTIVAS.includes(tarea(store.get(id) || {})));
-    const k0 = k >= 0 ? k : foco.ids.findIndex((id) => ACTIVAS.includes(tarea(store.get(id) || {})));
-    if (k0 < 0) { cerrarFoco(); toast('¡Listo! No te quedan pedidos pendientes'); return; }
-    foco.i = k0; pintarFoco(true);
-  }
-  function pintarFoco(nuevo = false) {
-    const o = store.get(foco.ids[foco.i]);
-    if (!o) { cerrarFoco(); return; }
-    const t = tarea(o), recoger = mioRecoger(o), com = comercioDe(o);
-    const lugar = recoger ? com : o;
-    const listos = foco.ids.filter((id) => !ACTIVAS.includes(tarea(store.get(id) || {}))).length;
-    $('#foco-cuenta').innerHTML = `<b>${foco.i + 1}</b> de ${foco.ids.length}`;
-    $('#foco-barra').style.setProperty('--p', foco.ids.length ? listos / foco.ids.length : 0);
-    // La lista de paradas: para consultar cualquiera (en laptop siempre a la izquierda; en el celular, con el botón de arriba)
-    const lista = foco.ids.map((id, j) => {
-      const x = store.get(id); if (!x) return '';
-      const hecho = !ACTIVAS.includes(tarea(x));
-      return `<li><button type="button" data-action="foco-ir" data-i="${j}" aria-current="${j === foco.i}"${hecho ? ' data-hecho' : ''}>
-        <span class="paradas-n">${hecho ? icon.check : j + 1}</span>
-        <span class="paradas-txt"><b>${escapeHTML(x.nombre)}</b><small>${hecho ? escapeHTML(ESTADOS[x.estado]?.label || 'Listo') : escapeHTML(x.direccion)}</small></span>
-        ${!hecho && x.cobro > 0 ? `<span class="paradas-cobro">${money(x.cobro)}</span>` : ''}</button></li>`;
-    }).join('');
-    const fl = $('#foco-lista');
-    if (fl._html !== lista) { fl._html = lista; fl.innerHTML = `<p class="foco-lista-tit">Paradas · ${listos} de ${foco.ids.length} hechas</p><ol class="paradas foco-paradas" role="list">${lista}</ol>`; }
-    $('#foco-ver-lista').innerHTML = `${icon.lista}<span>Paradas</span><b>${foco.ids.length - listos}</b>`;
-    const cerrado = !ACTIVAS.includes(t);
-    const html = `
-      <article class="foco-card${cerrado ? ' foco-cerrado' : ''}" data-tarea="${t}">
-        <div class="foco-cab"><span class="foco-num">${foco.i + 1}</span><span class="foco-hint">${pista(o)}</span>${o.reintentos > 0 ? `<span class="ticket-intento">Intento ${o.reintentos + 1}</span>` : ''}</div>
-        <p class="foco-guia">${formatGuia(o.codigo)}</p>
-        <h2 class="foco-nombre" id="foco-nombre">${escapeHTML(o.nombre)}</h2>
-        <p class="foco-dir">${escapeHTML(o.direccion)}</p>
-        ${recoger ? `<p class="foco-donde">Lo recoges en <b>${escapeHTML(com.nombre)}</b>${com.direccion ? ` · ${escapeHTML(com.direccion)}` : ''}</p>` : ''}
-        ${o.notas && !recoger ? `<p class="ruta-nota">${escapeHTML(o.notas)}</p>` : ''}
-        <p class="foco-cobro"><span>${o.cobro > 0 ? (o.estado === 'entregado' ? 'Cobrado' : t === 'repartir' || t === 'devolver' ? 'Cobrar al cliente' : 'Se cobra al entregar') : 'Pedido ya pagado'}</span><strong>${o.cobro > 0 ? money(o.cobro) : 'No cobrar'}</strong></p>
-        ${cerrado ? `<p class="foco-listo">${icon.check}<span>${ESTADOS[o.estado]?.label || 'Listo'}</span></p>` : `
-        <div class="quick-actions">
-          ${(recoger ? com.telefono : o.telefono) ? `<a class="quick" href="tel:+57${recoger ? com.telefono : o.telefono}">${icon.phone}<span>Llamar</span></a>` : ''}
-          <a class="quick" href="${mapsUrl(lugar)}" target="_blank" rel="noopener">${icon.map}<span>Cómo llegar</span></a>
-          <button type="button" class="quick" data-action="open-job" data-id="${o.id}">${icon.info}<span>Detalle</span></button>
-        </div>
-        ${t === 'repartir' ? `${swipeHTML(o)}
-        <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${o.id}">No se pudo entregar</button>` : ''}
-        ${['recoger', 'llevar', 'recibir', 'devolver'].includes(t) ? `<button type="button" class="guia-codigo foco-codigo" data-action="ver-carnet">${icon.barras}<span><b>Mostrar mi código</b><small>${t === 'recoger' ? 'el comercio lo escanea y te entrega todo' : 'en la bodega lo escanean y listo'}</small></span></button>` : ''}`}
-      </article>`;
-    const cuerpo = $('#foco-cuerpo');
-    if (cuerpo._html === html) return;   // sin cambios: no se corta el deslizar
-    cuerpo._html = html; cuerpo.innerHTML = html;
-    if (nuevo) { cuerpo.scrollTop = 0; cuerpo.firstElementChild.classList.add('foco-entra'); }
-  }
-  on('foco-abrir', abrirFoco);
-  on('foco-cerrar', cerrarFoco);
-  on('foco-ir', (el) => irFoco(Number(el.dataset.i)));
-  on('foco-lista', () => $('#foco').classList.toggle('ver-lista'));
-  document.addEventListener('keydown', (e) => {
-    if ($('#foco').hidden || $$('.sheet-overlay[data-state="open"]').length) return;
-    if (e.key === 'Escape') { if ($('#foco').classList.contains('ver-lista')) $('#foco').classList.remove('ver-lista'); else cerrarFoco(); }
-  });
+
   // ---------- Acciones ----------
   on('open-job', (el) => openJob(el.dataset.id));
   on('open-fail', openFail);
   on('ver-carnet', verCarnet);
   on('abrir-escaner', abrirEscaner);
-  on('esc-listo', () => { closeSheet($('#sheet-escaner')); render(); abrirFoco(); });
+  on('esc-listo', () => { closeSheet($('#sheet-escaner')); render(); });
   on('ruta-fail', (el) => { currentId = el.dataset.id; openFail(); });
   on('entregar-al-final', () => { const o = store.get(currentId); if (o) abrirPrueba(o); });
   document.addEventListener('le:orders', () => render());

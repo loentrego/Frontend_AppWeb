@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261224g">
-<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261226g">
+<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261226h">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -67,6 +67,12 @@
     </div>
   </main>
 
+  <!-- ============ BOTÓN FLOTANTE: escanear lo que va a entregar ============ -->
+  <button type="button" class="fab fab-escanear" id="fab-escanear" data-action="abrir-escaner" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M7 12h10"/></svg>
+    <span class="fab-label">Escanear pedidos</span>
+  </button>
+
   <!-- ============ CELEBRACIÓN DE ENTREGA ============ -->
   <div class="done-layer" id="done-layer" aria-hidden="true">
     <div class="done-badge">
@@ -86,17 +92,6 @@
     <button type="button" class="icon-btn codigo-cerrar" data-action="codigo-cerrar" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <h2 class="solo-lector" id="codigo-full-titulo">Mi código</h2>
     <div class="codigo-cuerpo" id="carnet-cuerpo"><p class="codigo-ayuda">Cargando…</p></div>
-  </div>
-
-  <!-- ============ PANTALLA COMPLETA: un pedido a la vez ============ -->
-  <div class="foco" id="foco" role="dialog" aria-modal="true" aria-labelledby="foco-nombre" hidden>
-    <header class="foco-top">
-      <button type="button" class="icon-btn" data-action="foco-cerrar" aria-label="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-      <div class="foco-progreso"><span id="foco-cuenta"></span><span class="ruta-barra" aria-hidden="true"><i id="foco-barra"></i></span></div>
-      <button type="button" class="foco-ver-lista" id="foco-ver-lista" data-action="foco-lista" aria-controls="foco-lista">Paradas</button>
-    </header>
-    <div class="foco-cuerpo" id="foco-cuerpo" aria-live="polite"></div>
-    <aside class="foco-lista" id="foco-lista" aria-label="Paradas"></aside>
   </div>
 
   <!-- ============ HOJA: NO SE PUDO ENTREGAR ============ -->
@@ -241,7 +236,7 @@
 <script src="../Scripts/carnet.js?v=20261201c"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-repartidor.js?v=20261226g"></script>
+<script src="../Scripts/Scripts-repartidor.js?v=20261226h"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>
