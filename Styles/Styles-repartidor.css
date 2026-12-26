@@ -917,3 +917,9 @@ details[open] > summary svg { transform: rotate(180deg); }
 }
 .ruta-btn-txt { white-space: nowrap; }
 .ruta-cab { gap: 12px; }
+
+/* «Mi código» siempre en una línea (el botón toma el espacio que sobra; Maps queda solo con el ícono si no cabe) */
+.sol { container-type: inline-size; }
+.sol-codigo { flex: 1 1 auto; min-width: 0; white-space: nowrap; }
+.sol-codigo span { white-space: nowrap; }
+@container (max-width: 300px) { .sol-acc .parada-maps span { display: none; } .sol-acc .parada-maps { width: 50px; padding: 0; } }
