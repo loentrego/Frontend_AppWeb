@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../Styles/Styles-base.css?v=20261201c">
 <link rel="stylesheet" href="../Styles/Styles-app.css?v=20261224g">
-<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261226j">
+<link rel="stylesheet" href="../Styles/Styles-repartidor.css?v=20261226n">
 <link rel="icon" href="../img/icons/icon-192.png">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../img/icons/apple-touch-icon.png">
@@ -130,6 +130,7 @@
         <span class="esc-cuenta" id="esc-cuenta" aria-live="polite">0</span>
       </header>
       <div class="esc-cuerpo">
+        <div class="esc-izq">
         <div class="escaner" id="esc-camara"><video muted playsinline></video><span class="escaner-marco" aria-hidden="true"></span><span class="esc-flash" id="esc-flash" aria-hidden="true"></span></div>
         <p class="esc-error" id="esc-error" role="alert" hidden></p>
         <form id="esc-form" class="esc-form" novalidate>
@@ -139,8 +140,16 @@
             <button type="submit" class="btn btn-ghost">Agregar</button>
           </div>
         </form>
-        <p class="esc-vacio" id="esc-vacio">Los pedidos aparecen aquí a medida que los escaneas.</p>
-        <ol class="esc-lista" id="esc-lista" aria-live="polite"></ol>
+        <div class="esc-ayuda">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>
+          <div><b>¿Tienes lector de códigos?</b><p>Deja el cursor en la casilla y dispara: cada guía entra sola, sin tocar nada más.</p></div>
+        </div>
+        </div>
+        <div class="esc-der">
+          <h3 class="esc-der-tit">Escaneados <span id="esc-der-n"></span></h3>
+          <p class="esc-vacio" id="esc-vacio">Los pedidos aparecen aquí a medida que los escaneas.</p>
+          <ol class="esc-lista" id="esc-lista" aria-live="polite"></ol>
+        </div>
       </div>
       <footer class="esc-pie">
         <button type="button" class="btn btn-primary btn-block" id="esc-listo" data-action="esc-listo" disabled>Empezar a entregar</button>
@@ -236,7 +245,7 @@
 <script src="../Scripts/carnet.js?v=20261201c"></script>
 <script src="../libs/zxing/zxing.min.js?v=0.23.0"></script>
 <script src="../Scripts/escaner.js?v=20261204a"></script>
-<script src="../Scripts/Scripts-repartidor.js?v=20261226i"></script>
+<script src="../Scripts/Scripts-repartidor.js?v=20261226l"></script>
 <script src="../libs/gsap/gsap.min.js"></script>
 <script src="../libs/gsap/ScrollTrigger.min.js"></script>
 <script src="../libs/gsap/SplitText.min.js"></script>

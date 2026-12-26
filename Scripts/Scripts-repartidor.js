@@ -209,6 +209,12 @@
         ${swipeHTML(actual)}
         <button type="button" class="btn btn-ghost btn-block fail-btn" data-action="ruta-fail" data-id="${actual.id}">No se pudo entregar</button>
       </article>
+      ${(() => { const sig = lista.slice(num, num + 6); return sig.length ? `<section class="ruta-sig"><h3 class="tab-sub">Después</h3><div class="ruta-sig-lista">${sig.map((x) => `
+        <button type="button" class="ruta-sig-item" data-action="elegir-parada" data-id="${x.id}">
+          <span class="paradas-n">${lista.indexOf(x) + 1}</span>
+          <span class="ruta-sig-txt"><b>${escapeHTML(x.nombre)}</b><small>${escapeHTML(x.direccion)}</small></span>
+          <span class="ruta-sig-cobro${x.cobro > 0 ? '' : ' pagado'}">${x.cobro > 0 ? money(x.cobro) : 'Pagado'}</span>
+        </button>`).join('')}</div></section>` : ''; })()}
       <div class="ruta-velo" data-action="ruta-toggle"></div>
       <div class="ruta-lado${rutaAbierta ? ' abierta' : ''}" id="ruta-lado" role="dialog" aria-label="Tu ruta">
       ${lista.length > 1 ? `<div class="ruta-lado-cab"><div class="ruta-lado-tit"><h3 class="tab-sub">Tu ruta · ${pl(lista.length, 'parada', 'paradas')}</h3><button type="button" class="ruta-cerrar" data-action="ruta-toggle" aria-label="Cerrar la ruta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
@@ -229,6 +235,51 @@
   const hechosHTML = (n) => (n.hecho.length ? `<details class="hechos"><summary>Hechos hoy <span class="count-chip">${n.hecho.length}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
       <ul class="job-list" role="list">${ordenar(n.hecho).map((o) => jobHTML(o)).join('')}</ul></details>` : '');
 
+  // ---------- Panel de la derecha (laptop): el día en tres pasos y la plata / las recogidas ----------
+  function asideHTML(all, n, actual) {
+    const lista = ruta(all), hechasEnt = n.entregadas.length, totalEnt = hechasEnt + lista.length;
+    const misRec = [...new Map([...n.recoger, ...n.llevar, ...n.recogidosHoy].map((o) => [o.id, o])).values()];
+    const recHechos = misRec.filter((o) => o.estado !== 'por_recoger').length;
+    const enBodega = n.enBodegaHoy.length, porLlevar = n.llevar.length;
+    const paso = (k, titulo, sub, estado) => `<li class="dia-paso" data-estado="${estado}"><span class="dia-paso-ico">${estado === 'hecho' ? icon.check : PASO_ICONO[k]}</span><span><b>${titulo}</b><small>${sub}</small></span></li>`;
+    const estRec = !misRec.length ? 'hecho' : n.recoger.length ? 'actual' : 'hecho';
+    const estBod = porLlevar ? 'actual' : (misRec.length && !n.recoger.length) || n.recibir.length || lista.length || hechasEnt ? 'hecho' : 'pendiente';
+    const estEnt = lista.length ? 'actual' : hechasEnt ? 'hecho' : 'pendiente';
+    const dia = `<section class="aside-card"><h3 class="aside-tit">Tu día</h3><ol class="dia-pasos" role="list">
+      ${paso('recoger', 'Recoger', misRec.length ? `${recHechos} de ${misRec.length} paquetes` : 'Hoy no tienes', estRec)}
+      ${paso('bodega', 'Bodega', porLlevar ? `Llevar ${pl(porLlevar, 'paquete', 'paquetes')}` : enBodega ? `Dejaste ${pl(enBodega, 'paquete', 'paquetes')}` : 'Cargar tus entregas', estBod)}
+      ${paso('entregar', 'Entregar', totalEnt ? `${hechasEnt} de ${totalEnt} entregas` : 'Aún sin ruta', estEnt)}
+    </ol></section>`;
+    if (actual === 'recoger') {
+      const comercios = new Set(misRec.map((o) => comercioDe(o).nombre)).size;
+      const cobrar = misRec.filter((o) => o.estado !== 'cancelado').reduce((t, o) => t + (o.cobro || 0), 0);
+      return dia + `<section class="aside-card"><h3 class="aside-tit">Tus recogidas</h3>
+        <div class="aside-cifras"><div><b>${comercios}</b><small>${comercios === 1 ? 'comercio' : 'comercios'}</small></div><div><b>${misRec.length}</b><small>paquetes</small></div></div>
+        <span class="ruta-barra" aria-hidden="true"><i style="--p:${misRec.length ? recHechos / misRec.length : 0}"></i></span>
+        <dl class="aside-filas"><div><dt>Recogidos</dt><dd>${recHechos} de ${misRec.length}</dd></div><div><dt>Se cobra al entregar</dt><dd>${money(cobrar)}</dd></div></dl>
+        <p class="aside-pie">${icon.flecha}Al terminar, todo va a la Bodega LoEntrego.</p></section>`;
+    }
+    const ent = all.filter((o) => o.estado === 'entregado' && meToca(o).entregar && o.cobro > 0);
+    const efectivo = ent.filter((o) => o.metodo_pago !== 'virtual').reduce((t, o) => t + o.cobro, 0);
+    const virtual = ent.filter((o) => o.metodo_pago === 'virtual').reduce((t, o) => t + o.cobro, 0);
+    const conCobro = lista.filter((o) => o.cobro > 0);
+    const pc = totalEnt ? hechasEnt / totalEnt : 0, R = 34, C = 2 * Math.PI * R;
+    return dia + `<section class="aside-card"><h3 class="aside-tit">Tu ruta</h3>
+      <div class="aside-anillo"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="${R}" class="fondo"/><circle cx="40" cy="40" r="${R}" class="avance" style="stroke-dasharray:${C};stroke-dashoffset:${C * (1 - pc)}"/></svg>
+        <span><b>${hechasEnt}<small>/${totalEnt}</small></b><small>entregadas</small></span></div>
+      <dl class="aside-filas">
+        <div><dt>Por cobrar en ruta</dt><dd>${money(conCobro.reduce((t, o) => t + o.cobro, 0))}<small>${pl(conCobro.length, 'parada', 'paradas')}</small></dd></div>
+        <div><dt>Ya pagados</dt><dd>${lista.length - conCobro.length}</dd></div>
+        ${n.devolver.length ? `<div><dt>Devolver en bodega</dt><dd class="alerta">${n.devolver.length}</dd></div>` : ''}
+      </dl></section>
+      <section class="aside-card"><h3 class="aside-tit">Plata de hoy</h3>
+      <dl class="aside-filas">
+        <div><dt>Efectivo en mano</dt><dd class="fuerte">${money(efectivo)}</dd></div>
+        <div><dt>Transferencias</dt><dd>${money(virtual)}</dd></div>
+      </dl>
+      ${efectivo ? '<p class="aside-pie">El efectivo lo entregas en la bodega al cerrar el día.</p>' : ''}</section>`;
+  }
+
   // ---------- Pintar la pestaña ----------
   let sugPrevia = '';
   function pintarMomento(all) {
@@ -241,7 +292,7 @@
     const ph = $('#pasos-hero');
     if (ph) ph.innerHTML = enRecuadro ? tabs : '';
     const cuerpo = actual === 'recoger' ? recogerHTML(n) : entregarHTML(all, n);
-    const html = `${enRecuadro ? '' : tabs}<section class="tab-cuerpo" data-tab="${actual}">${cuerpo}</section>`.replace(/__SCAN__/g, icon.scan);
+    const html = `${enRecuadro ? '' : tabs}<section class="tab-cuerpo" data-tab="${actual}"><div class="tab-layout"><div class="tab-main">${cuerpo}</div>${enRecuadro ? `<aside class="tab-aside">${asideHTML(all, n, actual)}</aside>` : ''}</div></section>`.replace(/__SCAN__/g, icon.scan);
     // Solo repinta si cambió: así no se corta el deslizar ni se cierran las listas abiertas
     const el = $('#momento');
     if (el._html === html) return;
@@ -646,6 +697,7 @@
   function cerrarCam() { if (pararCam) { pararCam(); pararCam = null; } }
   function pintarEscaneados() {
     $('#esc-cuenta').textContent = tomados.length;
+    if ($('#esc-der-n')) $('#esc-der-n').textContent = tomados.length || '';
     $('#esc-vacio').hidden = tomados.length > 0;
     $('#esc-lista').innerHTML = tomados.map((o, i) => `<li><span class="esc-n">${i + 1}</span><span><b>${escapeHTML(o.nombre)}</b><small>${formatGuia(o.codigo)} · ${escapeHTML(o.direccion)}</small></span></li>`).join('');
     const b = $('#esc-listo');
